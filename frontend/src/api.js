@@ -1,0 +1,151 @@
+const API_BASE_URL = "http://127.0.0.1:8000/api";
+
+// --- Helper Manajemen Token & User Session ---
+export function getToken() {
+  return localStorage.getItem("kamus_token");
+}
+
+export function getSavedUser() {
+  const raw = localStorage.getItem("kamus_user");
+  return raw ? JSON.parse(raw) : null;
+}
+
+export function saveAuthSession(token, user) {
+  localStorage.setItem("kamus_token", token);
+  localStorage.setItem("kamus_user", JSON.stringify(user));
+}
+
+export function clearAuthSession() {
+  localStorage.removeItem("kamus_token");
+  localStorage.removeItem("kamus_user");
+}
+
+// Helper Fetch dengan Header Authorization Otomatis
+async function authFetch(endpoint, options = {}) {
+  const token = getToken();
+  const headers = {
+    ...(options.headers || {}),
+  };
+
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  // Jangan set Content-Type manual jika body adalah FormData (upload file)
+  if (!(options.body instanceof FormData) && !headers["Content-Type"]) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || `Terjadi kesalahan (${response.status})`);
+  }
+
+  return response.json();
+}
+
+// ==========================================
+// 1. ENDPOINT AUTENTIKASI & USER
+// ==========================================
+
+export async function registerUser({ username, email, password }) {
+  return authFetch("/users/register", {
+    method: "POST",
+    body: JSON.stringify({ username, email, password }),
+  });
+}
+
+export async function loginUser(usernameOrEmail, password) {
+  // FastAPI OAuth2PasswordRequestForm menggunakan format x-www-form-urlencoded
+  const formBody = new URLSearchParams();
+  formBody.append("username", usernameOrEmail);
+  formBody.append("password", password);
+
+  const response = await fetch(`${API_BASE_URL}/users/login`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: formBody,
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Login gagal");
+  }
+
+  const data = await response.json();
+  saveAuthSession(data.access_token, data.user);
+  return data;
+}
+
+export async function getUserBookmarks() {
+  return authFetch("/users/bookmarks");
+}
+
+export async function toggleBookmark(wordId) {
+  return authFetch(`/users/bookmarks/${wordId}`, {
+    method: "POST",
+  });
+}
+
+// ==========================================
+// 2. ENDPOINT KAMUS PUBLIK (PENCARIAN)
+// ==========================================
+
+export async function searchWords({ q = "", jlpt = "", page = 1, limit = 20 } = {}) {
+  const params = new URLSearchParams();
+  if (q) params.append("q", q);
+  if (jlpt) params.append("jlpt", jlpt);
+  params.append("page", String(page));
+  params.append("limit", String(limit));
+
+  return authFetch(`/words/?${params.toString()}`);
+}
+
+export async function getWordDetail(wordId) {
+  return authFetch(`/words/${wordId}`);
+}
+
+// ==========================================
+// 3. ENDPOINT KHUSUS ADMIN (BULK IMPORT & CRUD)
+// ==========================================
+
+export function getCsvTemplateUrl() {
+  return `${API_BASE_URL}/words/admin/template-csv`;
+}
+
+export async function importWordsCsv(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  return authFetch("/words/admin/import-csv", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function createWord(wordData) {
+  return authFetch("/words/", {
+    method: "POST",
+    body: JSON.stringify(wordData),
+  });
+}
+
+export async function updateWord(wordId, wordData) {
+  return authFetch(`/words/${wordId}`, {
+    method: "PUT",
+    body: JSON.stringify(wordData),
+  });
+}
+
+export async function deleteWord(wordId) {
+  return authFetch(`/words/${wordId}`, {
+    method: "DELETE",
+  });
+}

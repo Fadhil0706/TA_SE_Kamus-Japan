@@ -1,0 +1,6 @@
+kanji,kana,romaji,meaning_id,part_of_speech,jlpt_level,example_jp,example_romaji,example_id
+食べる,たべる,taberu,makan,Kata Kerja (Gol 2),N5,朝ごはんを食べます。,Asagohan o tabemasu.,Saya makan sarapan.
+飲む,のむ,nomu,minum,Kata Kerja (Gol 1),N5,水を飲みます。,Mizu o nomimasu.,Saya minum air.
+行く,いく,iku,pergi,Kata Kerja (Gol 1),N5,学校へ行きます。,Gakkou e ikimasu.,Saya pergi ke sekolah.
+新しい,あたらしい,atarashii,baru,Kata Sifat-i,N5,新しい靴を買いました。,Atarashii kutsu o kaimashita.,Saya membeli sepatu baru.
+静か,しずか,shizuka,tenang; sepi,Kata Sifat-na,N5,図書館は静かです。,Toshokan wa shizuka desu.,Perpustakaan itu tenang.

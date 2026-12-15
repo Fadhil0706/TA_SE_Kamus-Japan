@@ -1,0 +1,32 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from .database import engine, Base
+from .routers import words, users
+
+# Pastikan tabel sinkron dengan model
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(
+    title="API Kamus Bahasa Jepang",
+    description="Backend kamus Jepang-Indonesia dengan sistem Admin Bulk Import & User Bookmark",
+    version="1.0.0",
+)
+
+# Izinkan akses dari Frontend React (Vite default port 5173)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Daftarkan router (akan kita isi di langkah berikutnya)
+app.include_router(users.router, prefix="/api/users", tags=["Users & Auth"])
+app.include_router(words.router, prefix="/api/words", tags=["Words & Kamus"])
+
+
+@app.get("/")
+def root():
+    return {"status": "ok", "message": "API Kamus Bahasa Jepang aktif"}

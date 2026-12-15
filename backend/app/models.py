@@ -1,0 +1,63 @@
+from sqlalchemy import Column, Integer, String, Text, Enum, TIMESTAMP, ForeignKey, UniqueConstraint
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
+from .database import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(50), unique=True, nullable=False)
+    email = Column(String(100), unique=True, nullable=False)
+    password_hash = Column(String(255), nullable=False)
+    role = Column(Enum("admin", "user", name="user_roles"), nullable=False, default="user")
+    created_at = Column(TIMESTAMP, server_default=func.now())
+
+    bookmarks = relationship("Bookmark", back_populates="user", cascade="all, delete-orphan")
+
+
+class Word(Base):
+    __tablename__ = "words"
+    __table_args__ = (UniqueConstraint("kanji", "kana", name="unique_word"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    kanji = Column(String(100), nullable=True)
+    kana = Column(String(100), nullable=False, index=True)
+    romaji = Column(String(100), nullable=False, index=True)
+    meaning_id = Column(Text, nullable=False)
+    part_of_speech = Column(String(50), nullable=True)
+    jlpt_level = Column(
+        Enum("N5", "N4", "N3", "N2", "N1", "Umum", name="jlpt_levels"),
+        default="Umum",
+    )
+    created_at = Column(TIMESTAMP, server_default=func.now())
+    updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
+
+    examples = relationship("Example", back_populates="word", cascade="all, delete-orphan")
+    bookmarks = relationship("Bookmark", back_populates="word", cascade="all, delete-orphan")
+
+
+class Example(Base):
+    __tablename__ = "examples"
+
+    id = Column(Integer, primary_key=True, index=True)
+    word_id = Column(Integer, ForeignKey("words.id", ondelete="CASCADE"), nullable=False)
+    sentence_jp = Column(Text, nullable=False)
+    sentence_romaji = Column(Text, nullable=True)
+    sentence_id = Column(Text, nullable=False)
+
+    word = relationship("Word", back_populates="examples")
+
+
+class Bookmark(Base):
+    __tablename__ = "bookmarks"
+    __table_args__ = (UniqueConstraint("user_id", "word_id", name="unique_bookmark"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    word_id = Column(Integer, ForeignKey("words.id", ondelete="CASCADE"), nullable=False)
+    created_at = Column(TIMESTAMP, server_default=func.now())
+
+    user = relationship("User", back_populates="bookmarks")
+    word = relationship("Word", back_populates="bookmarks")

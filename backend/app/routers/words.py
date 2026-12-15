@@ -1,0 +1,365 @@
+import csv
+import io
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+from sqlalchemy import or_
+from sqlalchemy.dialects.mysql import insert as mysql_insert
+from sqlalchemy.orm import Session, joinedload
+
+from ..auth import get_current_admin
+from ..database import get_db
+from ..models import Example, User, Word
+
+router = APIRouter()
+
+VALID_JLPT = {"N5", "N4", "N3", "N2", "N1", "Umum"}
+
+
+# --- Pydantic Schemas ---
+class ExampleSchema(BaseModel):
+    id: Optional[int] = None
+    sentence_jp: str
+    sentence_romaji: Optional[str] = None
+    sentence_id: str
+
+    class Config:
+        from_attributes = True
+
+
+class WordCreateUpdate(BaseModel):
+    kanji: Optional[str] = None
+    kana: str
+    romaji: str
+    meaning_id: str
+    part_of_speech: Optional[str] = None
+    jlpt_level: str = "Umum"
+    examples: List[ExampleSchema] = []
+
+
+class WordResponse(BaseModel):
+    id: int
+    kanji: Optional[str]
+    kana: str
+    romaji: str
+    meaning_id: str
+    part_of_speech: Optional[str]
+    jlpt_level: str
+    examples: List[ExampleSchema] = []
+
+    class Config:
+        from_attributes = True
+
+
+class PaginatedWordsResponse(BaseModel):
+    total: int
+    page: int
+    limit: int
+    items: List[WordResponse]
+
+
+# ==========================================
+# ENDPOINT PUBLIK / USER (PENCARIAN & DETAIL)
+# ==========================================
+
+
+@router.get("/", response_model=PaginatedWordsResponse)
+def search_words(
+    q: Optional[str] = Query(None, description="Cari Kanji, Kana, Romaji, atau Arti"),
+    jlpt: Optional[str] = Query(None, description="Filter level: N5, N4, N3, N2, N1, Umum"),
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Word).options(joinedload(Word.examples))
+
+    if q and q.strip():
+        keyword = f"%{q.strip()}%"
+        query = query.filter(
+            or_(
+                Word.kanji.ilike(keyword),
+                Word.kana.ilike(keyword),
+                Word.romaji.ilike(keyword),
+                Word.meaning_id.ilike(keyword),
+            )
+        )
+
+    if jlpt and jlpt in VALID_JLPT:
+        query = query.filter(Word.jlpt_level == jlpt)
+
+    total = query.count()
+    offset = (page - 1) * limit
+    items = (
+        query.order_by(Word.id.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+    return {
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "items": items,
+    }
+
+
+@router.get("/admin/template-csv")
+def download_csv_template():
+    """Mengunduh file template CSV siap pakai untuk Admin."""
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "kanji",
+        "kana",
+        "romaji",
+        "meaning_id",
+        "part_of_speech",
+        "jlpt_level",
+        "example_jp",
+        "example_romaji",
+        "example_id",
+    ])
+    writer.writerow([
+        "食べる",
+        "たべる",
+        "taberu",
+        "makan",
+        "Kata Kerja (Gol 2)",
+        "N5",
+        "朝ごはんを食べます。",
+        "Asagohan o tabemasu.",
+        "Saya makan sarapan.",
+    ])
+
+    # Tambahkan BOM UTF-8 agar tidak berantakan jika dibuka langsung di Microsoft Excel
+    csv_bytes = ("\ufeff" + output.getvalue()).encode("utf-8")
+    return StreamingResponse(
+        io.BytesIO(csv_bytes),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=template_kamus_jepang.csv"},
+    )
+
+
+@router.get("/{word_id}", response_model=WordResponse)
+def get_word_detail(word_id: int, db: Session = Depends(get_db)):
+    word = (
+        db.query(Word)
+        .options(joinedload(Word.examples))
+        .filter(Word.id == word_id)
+        .first()
+    )
+    if not word:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Kosakata tidak ditemukan",
+        )
+    return word
+
+
+# ==========================================
+# ENDPOINT KHUSUS ADMIN (BULK IMPORT & CRUD)
+# ==========================================
+
+
+@router.post("/admin/import-csv")
+async def import_words_csv(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    if not file.filename.lower().endswith(".csv"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Format file wajib .csv (UTF-8)",
+        )
+
+    raw_bytes = await file.read()
+    try:
+        decoded_text = raw_bytes.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Encoding file tidak valid. Simpan CSV dengan format UTF-8.",
+        )
+
+    reader = csv.DictReader(io.StringIO(decoded_text))
+    required_cols = {"kana", "romaji", "meaning_id"}
+    if not reader.fieldnames or not required_cols.issubset(set(reader.fieldnames)):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Header CSV wajib memiliki kolom minimal: {', '.join(required_cols)}",
+        )
+
+    processed_count = 0
+    skipped_rows = []
+
+    for row_num, row in enumerate(reader, start=2):
+        kana = (row.get("kana") or "").strip()
+        romaji = (row.get("romaji") or "").strip()
+        meaning_id = (row.get("meaning_id") or "").strip()
+
+        if not kana or not romaji or not meaning_id:
+            skipped_rows.append(row_num)
+            continue
+
+        # Catatan MySQL UNIQUE KEY: NULL != NULL di MySQL, jadi kosong diisi string ''
+        kanji = (row.get("kanji") or "").strip()
+        part_of_speech = (row.get("part_of_speech") or "").strip() or None
+        raw_jlpt = (row.get("jlpt_level") or "Umum").strip().upper()
+        jlpt_level = raw_jlpt if raw_jlpt in VALID_JLPT else "Umum"
+
+        # 1. UPSERT ke tabel words (anti-duplikat berdasarkan kombinasi kanji + kana)
+        stmt = mysql_insert(Word).values(
+            kanji=kanji,
+            kana=kana,
+            romaji=romaji,
+            meaning_id=meaning_id,
+            part_of_speech=part_of_speech,
+            jlpt_level=jlpt_level,
+        )
+        upsert_stmt = stmt.on_duplicate_key_update(
+            romaji=stmt.inserted.romaji,
+            meaning_id=stmt.inserted.meaning_id,
+            part_of_speech=stmt.inserted.part_of_speech,
+            jlpt_level=stmt.inserted.jlpt_level,
+        )
+        db.execute(upsert_stmt)
+        db.flush()
+
+        # 2. Ambil ID kata yang baru masuk / diperbarui untuk menyisipkan contoh kalimat
+        word_obj = (
+            db.query(Word)
+            .filter(Word.kanji == kanji, Word.kana == kana)
+            .first()
+        )
+
+        example_jp = (row.get("example_jp") or "").strip()
+        example_romaji = (row.get("example_romaji") or "").strip() or None
+        example_id = (row.get("example_id") or "").strip()
+
+        if word_obj and example_jp and example_id:
+            existing_ex = (
+                db.query(Example)
+                .filter(
+                    Example.word_id == word_obj.id,
+                    Example.sentence_jp == example_jp,
+                )
+                .first()
+            )
+            if not existing_ex:
+                db.add(
+                    Example(
+                        word_id=word_obj.id,
+                        sentence_jp=example_jp,
+                        sentence_romaji=example_romaji,
+                        sentence_id=example_id,
+                    )
+                )
+
+        processed_count += 1
+
+    db.commit()
+
+    return {
+        "message": f"Berhasil memproses {processed_count} kosakata.",
+        "processed": processed_count,
+        "skipped_rows": skipped_rows,
+    }
+
+
+@router.post("/", response_model=WordResponse, status_code=status.HTTP_201_CREATED)
+def create_word(
+    payload: WordCreateUpdate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    kanji_val = (payload.kanji or "").strip()
+    existing = (
+        db.query(Word)
+        .filter(Word.kanji == kanji_val, Word.kana == payload.kana.strip())
+        .first()
+    )
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Kosakata dengan Kanji dan Kana tersebut sudah ada.",
+        )
+
+    new_word = Word(
+        kanji=kanji_val,
+        kana=payload.kana.strip(),
+        romaji=payload.romaji.strip(),
+        meaning_id=payload.meaning_id.strip(),
+        part_of_speech=payload.part_of_speech,
+        jlpt_level=payload.jlpt_level if payload.jlpt_level in VALID_JLPT else "Umum",
+    )
+    db.add(new_word)
+    db.flush()
+
+    for ex in payload.examples:
+        db.add(
+            Example(
+                word_id=new_word.id,
+                sentence_jp=ex.sentence_jp,
+                sentence_romaji=ex.sentence_romaji,
+                sentence_id=ex.sentence_id,
+            )
+        )
+
+    db.commit()
+    db.refresh(new_word)
+    return new_word
+
+
+@router.put("/{word_id}", response_model=WordResponse)
+def update_word(
+    word_id: int,
+    payload: WordCreateUpdate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    word = db.query(Word).filter(Word.id == word_id).first()
+    if not word:
+        raise HTTPException(status_code=404, detail="Kosakata tidak ditemukan")
+
+    word.kanji = (payload.kanji or "").strip()
+    word.kana = payload.kana.strip()
+    word.romaji = payload.romaji.strip()
+    word.meaning_id = payload.meaning_id.strip()
+    word.part_of_speech = payload.part_of_speech
+    word.jlpt_level = payload.jlpt_level if payload.jlpt_level in VALID_JLPT else "Umum"
+
+    # Perbarui contoh kalimat jika dikirimkan
+    if payload.examples is not None:
+        db.query(Example).filter(Example.word_id == word.id).delete()
+        for ex in payload.examples:
+            db.add(
+                Example(
+                    word_id=word.id,
+                    sentence_jp=ex.sentence_jp,
+                    sentence_romaji=ex.sentence_romaji,
+                    sentence_id=ex.sentence_id,
+                )
+            )
+
+    db.commit()
+    db.refresh(word)
+    return word
+
+
+@router.delete("/{word_id}")
+def delete_word(
+    word_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    word = db.query(Word).filter(Word.id == word_id).first()
+    if not word:
+        raise HTTPException(status_code=404, detail="Kosakata tidak ditemukan")
+
+    db.delete(word)
+    db.commit()
+    return {"message": f"Kosakata '{word.kana}' berhasil dihapus"}

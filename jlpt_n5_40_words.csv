@@ -1,0 +1,41 @@
+kanji,kana,romaji,meaning_id,part_of_speech,jlpt_level,example_jp,example_romaji,example_id
+食べる,たべる,taberu,makan,Kata Kerja (Gol 2),N5,朝ごはんを食べます。,Asagohan o tabemasu.,Saya makan sarapan.
+飲む,のむ,nomu,minum,Kata Kerja (Gol 1),N5,毎日水を飲みます。,Mainichi mizu o nomimasu.,Setiap hari saya minum air.
+行く,いく,iku,pergi,Kata Kerja (Gol 1),N5,明日東京へ行きます。,Ashita Toukyou e ikimasu.,Besok saya pergi ke Tokyo.
+来る,くる,kuru,datang,Kata Kerja (Gol 3),N5,友達が家に来ます。,Tomodachi ga ie ni kimasu.,Teman datang ke rumah.
+帰る,かえる,kaeru,pulang,Kata Kerja (Gol 1),N5,六時にうちへ帰ります。,Rokuji ni uchi e kaerimasu.,Saya pulang ke rumah jam 6.
+見る,みる,miru,melihat; menonton,Kata Kerja (Gol 2),N5,テレビを見ます。,Terebi o mimasu.,Saya menonton televisi.
+聞く,きく,kiku,mendengar; bertanya,Kata Kerja (Gol 1),N5,音楽を聞きます。,Ongaku o kikimasu.,Saya mendengarkan musik.
+読む,よむ,yomu,membaca,Kata Kerja (Gol 1),N5,図書館で本を読みます。,Toshokan de hon o yomimasu.,Saya membaca buku di perpustakaan.
+書く,かく,kaku,menulis; menggambar,Kata Kerja (Gol 1),N5,ノートに名前を書きます。,Nooto ni namae o kakimasu.,Saya menulis nama di buku catatan.
+話す,はなす,hanasu,berbicara,Kata Kerja (Gol 1),N5,日本語を話します。,Nihongo o hanashimasu.,Saya berbicara bahasa Jepang.
+買う,かう,kau,membeli,Kata Kerja (Gol 1),N5,スーパーでりんごを買います。,Suupaa de ringo o kaimasu.,Saya membeli apel di supermarket.
+する,する,suru,melakukan; mengerjakan,Kata Kerja (Gol 3),N5,毎日勉強をします。,Mainichi benkyou o shimasu.,Setiap hari saya belajar.
+起きる,おきる,okiru,bangun tidur,Kata Kerja (Gol 2),N5,毎朝五時に起きます。,Maiasa goji ni okimasu.,Setiap pagi saya bangun jam 5.
+寝る,ねる,neru,tidur,Kata Kerja (Gol 2),N5,十一時に寝ます。,Juuichiji ni nemasu.,Saya tidur jam 11.
+大きい,おおきい,ookii,besar,Kata Sifat-i,N5,この部屋は大きいです。,Kono heya wa ookii desu.,Kamar ini besar.
+小さい,ちいさい,chiisai,kecil,Kata Sifat-i,N5,小さい猫がいます。,Chiisai neko ga imasu.,Ada kucing kecil.
+新しい,あたらしい,atarashii,baru,Kata Sifat-i,N5,新しいパソコンを買いました。,Atarashii pasokon o kaimashita.,Saya membeli laptop baru.
+古い,ふるい,furui,lama; tua (benda),Kata Sifat-i,N5,これは古い車です。,Kore wa furui kuruma desu.,Ini adalah mobil tua.
+暑い,あつい,atsui,panas (cuaca),Kata Sifat-i,N5,今日はとても暑いです。,Kyou wa totemo atsui desu.,Hari ini sangat panas.
+寒い,さむい,samui,dingin (cuaca),Kata Sifat-i,N5,冬は寒いです。,Fuyu wa samui desu.,Musim dingin itu dingin.
+美味しい,おいしい,oishii,enak; lezat,Kata Sifat-i,N5,このラーメンは美味しいです。,Kono raamen wa oishii desu.,Ramen ini enak.
+高い,たかい,takai,mahal; tinggi,Kata Sifat-i,N5,その時計は高いです。,Sono tokei wa takai desu.,Jam tangan itu mahal.
+安い,やすい,yasui,murah,Kata Sifat-i,N5,この店は安いです。,Kono mise wa yasui desu.,Toko ini murah.
+忙しい,いそがしい,isogashii,sibuk,Kata Sifat-i,N5,今週は忙しいです。,Konshuu wa isogashii desu.,Minggu ini saya sibuk.
+静か,しずか,shizuka,tenang; sepi,Kata Sifat-na,N5,ここは静かな公園です。,Koko wa shizuka na kouen desu.,Ini adalah taman yang tenang.
+綺麗,きれい,kirei,cantik; bersih,Kata Sifat-na,N5,部屋を綺麗に掃除します。,Heya o kirei ni souji shimasu.,Saya membersihkan kamar hingga bersih.
+元気,げんき,genki,sehat; bersemangat,Kata Sifat-na,N5,はい、元気です。,Hai, genki desu.,Ya, saya sehat.
+好き,すき,suki,suka,Kata Sifat-na,N5,私は猫が好きです。,Watashi wa neko ga suki desu.,Saya suka kucing.
+上手,じょうず,jouzu,pandai; mahir,Kata Sifat-na,N5,田中さんは料理が上手です。,Tanaka-san wa ryouri ga jouzu desu.,Saudara Tanaka pandai memasak.
+便利,べんり,benri,praktis,Kata Sifat-na,N5,このアプリはとても便利です。,Kono apuri wa totemo benri desu.,Aplikasi ini sangat praktis.
+学校,がっこう,gakkou,sekolah,Kata Benda,N5,バスで学校へ行きます。,Basu de gakkou e ikimasu.,Saya pergi ke sekolah naik bus.
+先生,せんせい,sensei,guru; dosen,Kata Benda,N5,山本先生は優しいです。,Yamamoto-sensei wa yasashii desu.,Guru Yamamoto baik hati.
+学生,がくせい,gakusei,siswa; mahasiswa,Kata Benda,N5,私は大学の学生です。,Watashi wa daigaku no gakusei desu.,Saya adalah mahasiswa universitas.
+会社,かいしゃ,kaisha,perusahaan; kantor,Kata Benda,N5,父は会社で働いています。,Chichi wa kaisha de hataraite imasu.,Ayah bekerja di perusahaan.
+駅,えき,eki,stasiun,Kata Benda,N5,駅まで歩いて十分です。,Eki made aruite juppun desu.,Jalan kaki ke stasiun memakan waktu 10 menit.
+電車,でんしゃ,densha,kereta listrik,Kata Benda,N5,電車で東京へ行きます。,Densha de Toukyou e ikimasu.,Saya pergi ke Tokyo naik kereta.
+水,みず,mizu,air,Kata Benda,N5,冷たい水をください。,Tsumetai mizu o kudasai.,Tolong beri saya air dingin.
+本,ほん,hon,buku,Kata Benda,N5,机の上に本があります。,Tsukue no ue ni hon ga arimasu.,Di atas meja ada buku.
+時間,じかん,jikan,waktu; jam,Kata Benda,N5,今は時間がありません。,Ima wa jikan ga arimasen.,Sekarang saya tidak punya waktu.
+今日,きょう,kyou,hari ini,Kata Benda,N5,今日はいい天気ですね。,Kyou wa ii tenki desu ne.,Hari ini cuacanya cerah ya.
