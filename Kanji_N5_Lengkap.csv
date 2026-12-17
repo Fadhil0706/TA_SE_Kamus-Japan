@@ -1,0 +1,328 @@
+﻿kanji,kana,romaji,meaning_id,part_of_speech,jlpt_level,example_jp,example_romaji,example_id
+先生,せんせい,sensei,guru; dosen,Kata Benda,N5,先生は毎日日本語を教えています。,Sensei wa mainichi Nihongo o oshiete imasu.,Guru mengajar bahasa Jepang setiap hari.
+先月,せんげつ,sengetsu,bulan lalu,Kata Benda,N5,先月、日本へ行きました。,"Sengetsu, Nihon e ikimashita.",Bulan lalu saya pergi ke Jepang.
+先週,せんしゅう,senshuu,minggu lalu,Kata Benda,N5,先週、友達に会いました。,"Senshuu, tomodachi ni aimashita.",Minggu lalu saya bertemu teman.
+学生,がくせい,gakusei,pelajar; mahasiswa,Kata Benda,N5,わたしは大学の学生です。,Watashi wa daigaku no gakusei desu.,Saya mahasiswa universitas.
+生まれる,うまれる,umareru,lahir,Kata Kerja (Gol 2),N5,わたしは東京で生まれました。,Watashi wa Toukyou de umaremashita.,Saya lahir di Tokyo.
+誕生日,たんじょうび,tanjoubi,ulang tahun,Kata Benda,N5,あしたは友達の誕生日です。,Ashita wa tomodachi no tanjoubi desu.,Besok ulang tahun teman saya.
+大きい,おおきい,ookii,besar,Kata Sifat-i,N5,大きい犬がいます。,Ookii inu ga imasu.,Ada anjing besar.
+大学,だいがく,daigaku,universitas,Kata Benda,N5,兄は大学で勉強しています。,Ani wa daigaku de benkyou shite imasu.,Kakak laki-laki saya belajar di universitas.
+大切（な）,たいせつ（な）,taisetsu (na),penting,Kata Sifat-na,N5,家族は大切です。,Kazoku wa taisetsu desu.,Keluarga itu penting.
+学校,がっこう,gakkou,sekolah,Kata Benda,N5,学校は八時に始まります。,Gakkou wa hachiji ni hajimarimasu.,Sekolah dimulai jam delapan.
+人,ひと,hito,orang,Kata Benda,N5,あの人はだれですか。,Ano hito wa dare desu ka.,Siapa orang itu?
+日本人,にほんじん,nihonjin,orang Jepang,Kata Benda,N5,田中さんは日本人です。,Tanaka-san wa Nihonjin desu.,Tanaka-san orang Jepang.
+三人,さんにん,sannin,tiga orang,Kata Benda,N5,家族は三人です。,Kazoku wa sannin desu.,Keluarga saya tiga orang.
+方,かた,kata,orang (sopan),Kata Benda,N5,あの方は先生です。,Ano kata wa sensei desu.,Beliau itu guru.
+読み方,よみかた,yomikata,cara membaca,Kata Benda,N5,この漢字の読み方を教えてください。,Kono kanji no yomikata o oshiete kudasai.,Tolong ajari saya cara membaca kanji ini.
+両方,りょうほう,ryouhou,kedua-duanya,Kata Benda,N5,肉も魚も両方好きです。,Niku mo sakana mo ryouhou suki desu.,"Saya suka daging maupun ikan, kedua-duanya."
+名前,なまえ,namae,nama,Kata Benda,N5,あなたの名前は何ですか。,Anata no namae wa nan desu ka.,Siapa namamu?
+有名（な）,ゆうめい（な）,yuumei (na),terkenal,Kata Sifat-na,N5,京都は有名な町です。,Kyouto wa yuumei na machi desu.,Kyoto adalah kota yang terkenal.
+名刺,めいし,meishi,kartu nama,Kata Benda,N5,会社の人に名刺をもらいました。,Kaisha no hito ni meishi o moraimashita.,Saya menerima kartu nama dari orang kantor.
+午前,ごぜん,gozen,pagi (AM),Kata Benda,N5,午前九時に学校へ行きます。,Gozen kuji ni gakkou e ikimasu.,Saya pergi ke sekolah jam 9 pagi.
+前,まえ,mae,depan; sebelum,Kata Benda,N5,駅の前で待っています。,Eki no mae de matte imasu.,Saya menunggu di depan stasiun.
+本,ほん,hon,buku,Kata Benda,N5,この本はおもしろいです。,Kono hon wa omoshiroi desu.,Buku ini menarik.
+本屋,ほんや,hon'ya,toko buku,Kata Benda,N5,本屋で雑誌を買いました。,Hon'ya de zasshi o kaimashita.,Saya membeli majalah di toko buku.
+一本,いっぽん,ippon,satu batang,Kata Benda,N5,ペンを一本ください。,Pen o ippon kudasai.,Tolong satu pena.
+車,くるま,kuruma,mobil,Kata Benda,N5,父は毎日車で会社へ行きます。,Chichi wa mainichi kuruma de kaisha e ikimasu.,Ayah pergi ke kantor naik mobil setiap hari.
+電車,でんしゃ,densha,kereta listrik,Kata Benda,N5,電車で学校へ行きます。,Densha de gakkou e ikimasu.,Saya pergi ke sekolah naik kereta.
+自転車,じてんしゃ,jitensha,sepeda,Kata Benda,N5,自転車で駅まで行きます。,Jitensha de eki made ikimasu.,Saya pergi ke stasiun naik sepeda.
+何,なに／なん,nani / nan,apa,Kata Tanya,N5,これは何ですか。,Kore wa nan desu ka.,Ini apa?
+何人,なんにん,nannin,berapa orang,Kata Tanya,N5,家族は何人ですか。,Kazoku wa nannin desu ka.,Keluarga Anda berapa orang?
+何時,なんじ,nanji,jam berapa,Kata Tanya,N5,今、何時ですか。,"Ima, nanji desu ka.",Sekarang jam berapa?
+山,やま,yama,gunung,Kata Benda,N5,夏休みに山へ行きます。,Natsuyasumi ni yama e ikimasu.,Saat liburan musim panas saya pergi ke gunung.
+富士山,ふじさん,fujisan,Gunung Fuji,Kata Benda,N5,富士山は日本でいちばん高い山です。,Fujisan wa Nihon de ichiban takai yama desu.,Gunung Fuji adalah gunung tertinggi di Jepang.
+火山,かざん,kazan,gunung berapi,Kata Benda,N5,日本には火山がたくさんあります。,Nihon ni wa kazan ga takusan arimasu.,Di Jepang banyak gunung berapi.
+山田さん,やまださん,yamadasan,Bapak/Ibu Yamada,Kata Benda,N5,山田さんは会社員です。,Yamada-san wa kaishain desu.,Yamada-san adalah karyawan.
+田中さん,たなかさん,tanakasan,Bapak/Ibu Tanaka,Kata Benda,N5,田中さんは先生です。,Tanaka-san wa sensei desu.,Tanaka-san adalah guru.
+田んぼ,たんぼ,tanbo,sawah,Kata Benda,N5,田んぼに水を入れます。,Tanbo ni mizu o iremasu.,Air dimasukkan ke sawah.
+電気,でんき,denki,listrik; lampu,Kata Benda,N5,電気をつけてください。,Denki o tsukete kudasai.,Tolong nyalakan lampu.
+電話,でんわ,denwa,telepon,Kata Benda,N5,母に電話をかけます。,Haha ni denwa o kakemasu.,Saya menelepon ibu.
+話す,はなす,hanasu,berbicara,Kata Kerja (Gol 1),N5,友達と日本語で話します。,Tomodachi to Nihongo de hanashimasu.,Saya berbicara dengan teman dalam bahasa Jepang.
+会話,かいわ,kaiwa,percakapan,Kata Benda,N5,毎日、日本語で会話の練習をします。,"Mainichi, Nihongo de kaiwa no renshuu o shimasu.",Setiap hari saya latihan percakapan dalam bahasa Jepang.
+国,くに,kuni,negara,Kata Benda,N5,あなたの国はどこですか。,Anata no kuni wa doko desu ka.,Negaramu di mana?
+外国,がいこく,gaikoku,luar negeri,Kata Benda,N5,外国へ旅行に行きたいです。,Gaikoku e ryokou ni ikitai desu.,Saya ingin bepergian ke luar negeri.
+中国,ちゅうごく,chuugoku,Tiongkok,Kata Benda,N5,中国のお茶を飲みました。,Chuugoku no ocha o nomimashita.,Saya minum teh dari Tiongkok.
+月曜日,げつようび,getsuyoubi,hari Senin,Kata Benda,N5,月曜日は学校が休みです。,Getsuyoubi wa gakkou ga yasumi desu.,Hari Senin sekolah libur.
+一月,いちがつ,ichigatsu,Januari,Kata Benda,N5,一月はとても寒いです。,Ichigatsu wa totemo samui desu.,Januari sangat dingin.
+月,つき,tsuki,bulan (satelit),Kata Benda,N5,今夜は月がきれいです。,Kon'ya wa tsuki ga kirei desu.,Malam ini bulannya cantik.
+火曜日,かようび,kayoubi,hari Selasa,Kata Benda,N5,火曜日に友達に会います。,Kayoubi ni tomodachi ni aimasu.,Hari Selasa saya bertemu teman.
+火,ひ,hi,api,Kata Benda,N5,火に気をつけてください。,Hi ni ki o tsukete kudasai.,Hati-hati dengan api.
+火事,かじ,kaji,kebakaran,Kata Benda,N5,きのう近くで火事がありました。,Kinou chikaku de kaji ga arimashita.,Kemarin ada kebakaran di dekat sini.
+水曜日,すいようび,suiyoubi,hari Rabu,Kata Benda,N5,水曜日に日本語の授業があります。,Suiyoubi ni Nihongo no jugyou ga arimasu.,Hari Rabu ada pelajaran bahasa Jepang.
+水,みず,mizu,air,Kata Benda,N5,冷たい水をください。,Tsumetai mizu o kudasai.,Tolong beri saya air dingin.
+水道,すいどう,suidou,saluran air,Kata Benda,N5,この町は水道の水が飲めます。,Kono machi wa suidou no mizu ga nomemasu.,Air ledeng di kota ini bisa diminum.
+木曜日,もくようび,mokuyoubi,hari Kamis,Kata Benda,N5,木曜日は仕事が早く終わります。,Mokuyoubi wa shigoto ga hayaku owarimasu.,Hari Kamis pekerjaan selesai lebih awal.
+木,き,ki,pohon,Kata Benda,N5,大きい木の下で休みました。,Ookii ki no shita de yasumimashita.,Saya beristirahat di bawah pohon besar.
+木村さん,きむらさん,kimurasan,Bapak/Ibu Kimura,Kata Benda,N5,木村さんは新しい先生です。,Kimura-san wa atarashii sensei desu.,Kimura-san adalah guru baru.
+金曜日,きんようび,kin'youbi,hari Jumat,Kata Benda,N5,金曜日に友達と食事します。,Kinyoubi ni tomodachi to shokuji shimasu.,Hari Jumat saya makan bersama teman.
+お金,おかね,okane,uang,Kata Benda,N5,今日はお金がありません。,Kyou wa okane ga arimasen.,Hari ini saya tidak punya uang.
+金,きん,kin,emas,Kata Benda,N5,この時計は金です。,Kono tokei wa kin desu.,Jam ini terbuat dari emas.
+土曜日,どようび,doyoubi,hari Sabtu,Kata Benda,N5,土曜日は買い物に行きます。,Doyoubi wa kaimono ni ikimasu.,Hari Sabtu saya pergi berbelanja.
+土,つち,tsuchi,tanah,Kata Benda,N5,雨で土がぬれています。,Ame de tsuchi ga nurete imasu.,Tanahnya basah karena hujan.
+土地,とち,tochi,lahan; tanah,Kata Benda,N5,この町は土地が高いです。,Kono machi wa tochi ga takai desu.,Harga tanah di kota ini mahal.
+日曜日,にちようび,nichiyoubi,hari Minggu,Kata Benda,N5,日曜日は家で休みます。,Nichiyoubi wa ie de yasumimasu.,Hari Minggu saya beristirahat di rumah.
+日本,にほん,nihon,Jepang,Kata Benda,N5,日本の食べ物が好きです。,Nihon no tabemono ga suki desu.,Saya suka makanan Jepang.
+毎日,まいにち,mainichi,setiap hari,Kata Benda,N5,毎日、日本語を勉強します。,"Mainichi, Nihongo o benkyou shimasu.",Setiap hari saya belajar bahasa Jepang.
+今日,きょう,kyou,hari ini,Kata Benda,N5,今日は天気がいいです。,Kyou wa tenki ga ii desu.,Hari ini cuacanya bagus.
+今,いま,ima,sekarang,Kata Benda,N5,今、友達と話しています。,"Ima, tomodachi to hanashite imasu.",Sekarang saya sedang berbicara dengan teman.
+今月,こんげつ,kongetsu,bulan ini,Kata Benda,N5,今月は忙しいです。,Kongetsu wa isogashii desu.,Bulan ini saya sibuk.
+今朝,けさ,kesa,pagi ini,Kata Benda,N5,今朝は六時に起きました。,Kesa wa rokuji ni okimashita.,Pagi ini saya bangun jam enam.
+時間,じかん,jikan,waktu; jam,Kata Benda,N5,時間がありません。,Jikan ga arimasen.,Saya tidak punya waktu.
+三時,さんじ,sanji,jam 3,Kata Benda,N5,三時に友達が来ます。,Sanji ni tomodachi ga kimasu.,Teman saya datang jam tiga.
+時々,ときどき,tokidoki,kadang-kadang,Kata Keterangan,N5,時々、友達と映画を見ます。,"Tokidoki, tomodachi to eiga o mimasu.",Kadang-kadang saya menonton film bersama teman.
+五分,ごふん,gofun,5 menit,Kata Benda,N5,あと五分で電車が来ます。,Ato gofun de densha ga kimasu.,Lima menit lagi kereta datang.
+分かる,わかる,wakaru,mengerti,Kata Kerja (Gol 1),N5,日本語が少し分かります。,Nihongo ga sukoshi wakarimasu.,Saya sedikit mengerti bahasa Jepang.
+自分,じぶん,jibun,diri sendiri,Kata Ganti,N5,自分で料理を作ります。,Jibun de ryouri o tsukurimasu.,Saya memasak sendiri.
+半,はん,han,setengah,Kata Benda,N5,今、二時半です。,"Ima, nijihan desu.",Sekarang jam setengah tiga.
+半分,はんぶん,hanbun,separuh,Kata Benda,N5,ケーキを半分食べました。,Keeki o hanbun tabemashita.,Saya makan setengah kue.
+二時半,にじはん,nijihan,jam 2.30,Kata Benda,N5,二時半に会いましょう。,Nijihan ni aimashou.,Mari bertemu jam 2.30.
+休む,やすむ,yasumu,istirahat; libur,Kata Kerja (Gol 1),N5,あしたは学校を休みます。,Ashita wa gakkou o yasumimasu.,Besok saya tidak masuk sekolah.
+休み,やすみ,yasumi,libur,Kata Benda,N5,夏休みに海へ行きます。,Natsuyasumi ni umi e ikimasu.,Saat liburan musim panas saya pergi ke laut.
+休日,きゅうじつ,kyuujitsu,hari libur,Kata Benda,N5,休日は家族と過ごします。,Kyuujitsu wa kazoku to sugoshimasu.,Hari libur saya habiskan bersama keluarga.
+行く,いく,iku,pergi,Kata Kerja (Gol 1),N5,あした友達と映画に行きます。,Ashita tomodachi to eiga ni ikimasu.,Besok saya pergi menonton film dengan teman.
+銀行,ぎんこう,ginkou,bank,Kata Benda,N5,銀行でお金を出しました。,Ginkou de okane o dashimashita.,Saya mengambil uang di bank.
+旅行,りょこう,ryokou,perjalanan,Kata Benda,N5,来月、家族と旅行に行きます。,"Raigetsu, kazoku to ryokou ni ikimasu.",Bulan depan saya bepergian bersama keluarga.
+来る,くる,kuru,datang,Kata Kerja (Gol 3),N5,友達が家に来ます。,Tomodachi ga ie ni kimasu.,Teman saya datang ke rumah.
+来週,らいしゅう,raishuu,minggu depan,Kata Benda,N5,来週、テストがあります。,"Raishuu, tesuto ga arimasu.",Minggu depan ada ujian.
+来月,らいげつ,raigetsu,bulan depan,Kata Benda,N5,来月、日本へ行きます。,"Raigetsu, Nihon e ikimasu.",Bulan depan saya pergi ke Jepang.
+帰る,かえる,kaeru,pulang,Kata Kerja (Gol 1),N5,七時に家に帰ります。,Shichiji ni ie ni kaerimasu.,Saya pulang ke rumah jam tujuh.
+帰国,きこく,kikoku,pulang ke negara asal,Kata Benda,N5,来年、帰国します。,"Rainen, kikoku shimasu.",Tahun depan saya pulang ke negara asal.
+お帰りなさい,おかえりなさい,okaerinasai,selamat datang kembali,Ungkapan,N5,「ただいま。」「お帰りなさい。」,"""Tadaima."" ""Okaerinasai.""","""Aku pulang."" ""Selamat datang kembali."""
+今年,ことし,kotoshi,tahun ini,Kata Benda,N5,今年は去年より暑いです。,Kotoshi wa kyonen yori atsui desu.,Tahun ini lebih panas daripada tahun lalu.
+来年,らいねん,rainen,tahun depan,Kata Benda,N5,来年、大学に入ります。,"Rainen, daigaku ni hairimasu.",Tahun depan saya masuk universitas.
+去年,きょねん,kyonen,tahun lalu,Kata Benda,N5,去年、日本語の勉強を始めました。,"Kyonen, Nihongo no benkyou o hajimemashita.",Tahun lalu saya mulai belajar bahasa Jepang.
+年,とし,toshi,tahun; usia,Kata Benda,N5,一年に二回、国へ帰ります。,"Ichinen ni nikai, kuni e kaerimasu.",Saya pulang ke negara saya dua kali setahun.
+友達,ともだち,tomodachi,teman,Kata Benda,N5,友達と一緒にご飯を食べます。,Tomodachi to issho ni gohan o tabemasu.,Saya makan bersama teman.
+友人,ゆうじん,yuujin,kawan,Kata Benda,N5,大学の友人に会いました。,Daigaku no yuujin ni aimashita.,Saya bertemu kawan dari universitas.
+親友,しんゆう,shin'yuu,sahabat karib,Kata Benda,N5,彼女はわたしの親友です。,Kanojo wa watashi no shin'yuu desu.,Dia sahabat karib saya.
+先生達,せんせいたち,senseitachi,para guru,Kata Benda,N5,先生達は教室にいます。,Senseitachi wa kyoushitsu ni imasu.,Para guru ada di ruang kelas.
+配達,はいたつ,haitatsu,pengiriman,Kata Benda,N5,配達の人が荷物を持ってきました。,Haitatsu no hito ga nimotsu o motte kimashita.,Petugas pengiriman membawa paket.
+食べる,たべる,taberu,makan,Kata Kerja (Gol 2),N5,朝ご飯にパンを食べます。,Asagohan ni pan o tabemasu.,Saya makan roti untuk sarapan.
+食事,しょくじ,shokuji,makan,Kata Benda,N5,食事の前に手を洗います。,Shokuji no mae ni te o araimasu.,Sebelum makan saya cuci tangan.
+食堂,しょくどう,shokudou,kantin,Kata Benda,N5,学校の食堂で昼ご飯を食べます。,Gakkou no shokudou de hirugohan o tabemasu.,Saya makan siang di kantin sekolah.
+飲む,のむ,nomu,minum,Kata Kerja (Gol 1),N5,毎朝お茶を飲みます。,Maiasa ocha o nomimasu.,Setiap pagi saya minum teh.
+飲み物,のみもの,nomimono,minuman,Kata Benda,N5,飲み物は何がいいですか。,Nomimono wa nani ga ii desu ka.,Mau minum apa?
+飲み会,のみかい,nomikai,acara minum bersama,Kata Benda,N5,金曜日に会社の飲み会があります。,Kinyoubi ni kaisha no nomikai ga arimasu.,Hari Jumat ada acara minum bersama kantor.
+見る,みる,miru,melihat,Kata Kerja (Gol 2),N5,きのう友達と映画を見ました。,Kinou tomodachi to eiga o mimashita.,Kemarin saya menonton film bersama teman.
+見学,けんがく,kengaku,kunjungan belajar,Kata Benda,N5,工場を見学しました。,Koujou o kengaku shimashita.,Saya berkunjung (belajar) ke pabrik.
+花見,はなみ,hanami,melihat bunga sakura,Kata Benda,N5,春に友達と花見をします。,Haru ni tomodachi to hanami o shimasu.,Pada musim semi saya melihat bunga sakura bersama teman.
+聞く,きく,kiku,mendengar; bertanya,Kata Kerja (Gol 1),N5,毎日音楽を聞きます。,Mainichi ongaku o kikimasu.,Setiap hari saya mendengarkan musik.
+新聞,しんぶん,shinbun,koran,Kata Benda,N5,父は毎朝新聞を読みます。,Chichi wa maiasa shinbun o yomimasu.,Ayah membaca koran setiap pagi.
+聞こえる,きこえる,kikoeru,terdengar,Kata Kerja (Gol 2),N5,隣の部屋から音が聞こえます。,Tonari no heya kara oto ga kikoemasu.,Terdengar suara dari kamar sebelah.
+読む,よむ,yomu,membaca,Kata Kerja (Gol 1),N5,毎晩本を読みます。,Maiban hon o yomimasu.,Setiap malam saya membaca buku.
+読書,どくしょ,dokusho,membaca buku,Kata Benda,N5,わたしの趣味は読書です。,Watashi no shumi wa dokusho desu.,Hobi saya membaca buku.
+書く,かく,kaku,menulis,Kata Kerja (Gol 1),N5,先生に手紙を書きました。,Sensei ni tegami o kakimashita.,Saya menulis surat kepada guru.
+辞書,じしょ,jisho,kamus,Kata Benda,N5,辞書で言葉の意味を調べます。,Jisho de kotoba no imi o shirabemasu.,Saya mencari arti kata di kamus.
+図書館,としょかん,toshokan,perpustakaan,Kata Benda,N5,図書館で本を借ります。,Toshokan de hon o karimasu.,Saya meminjam buku di perpustakaan.
+買う,かう,kau,membeli,Kata Kerja (Gol 1),N5,新しい車を買いたいです。,Atarashii kuruma o kaitai desu.,Saya ingin membeli mobil baru.
+買い物,かいもの,kaimono,belanja,Kata Benda,N5,日曜日に買い物に行きます。,Nichiyoubi ni kaimono ni ikimasu.,Hari Minggu saya pergi berbelanja.
+買い手,かいて,kaite,pembeli,Kata Benda,N5,この店は買い手が多いです。,Kono mise wa kaite ga ooi desu.,Toko ini banyak pembelinya.
+会う,あう,au,bertemu,Kata Kerja (Gol 1),N5,あした駅で友達に会います。,Ashita eki de tomodachi ni aimasu.,Besok saya bertemu teman di stasiun.
+会社,かいしゃ,kaisha,perusahaan,Kata Benda,N5,兄は会社で働いています。,Ani wa kaisha de hataraite imasu.,Kakak laki-laki saya bekerja di perusahaan.
+魚,さかな,sakana,ikan,Kata Benda,N5,わたしは魚が好きです。,Watashi wa sakana ga suki desu.,Saya suka ikan.
+金魚,きんぎょ,kingyo,ikan mas koki,Kata Benda,N5,家で金魚を飼っています。,Ie de kingyo o katte imasu.,Saya memelihara ikan mas koki di rumah.
+魚屋,さかなや,sakanaya,toko ikan,Kata Benda,N5,魚屋で新しい魚を買いました。,Sakanaya de atarashii sakana o kaimashita.,Saya membeli ikan segar di toko ikan.
+花,はな,hana,bunga,Kata Benda,N5,庭にきれいな花があります。,Niwa ni kirei na hana ga arimasu.,Ada bunga cantik di taman.
+花火,はなび,hanabi,kembang api,Kata Benda,N5,夏に花火を見に行きます。,Natsu ni hanabi o mi ni ikimasu.,Saat musim panas saya pergi melihat kembang api.
+お茶,おちゃ,ocha,teh,Kata Benda,N5,朝、お茶を飲みます。,"Asa, ocha o nomimasu.",Pagi hari saya minum teh.
+紅茶,こうちゃ,koucha,teh hitam,Kata Benda,N5,紅茶に砂糖を入れます。,Koucha ni satou o iremasu.,Saya memasukkan gula ke teh hitam.
+茶色,ちゃいろ,chairo,cokelat,Kata Benda,N5,茶色のかばんを買いました。,Chairo no kaban o kaimashita.,Saya membeli tas cokelat.
+手,て,te,tangan,Kata Benda,N5,手を洗ってください。,Te o aratte kudasai.,Tolong cuci tangan.
+手紙,てがみ,tegami,surat,Kata Benda,N5,母に手紙を書きます。,Haha ni tegami o kakimasu.,Saya menulis surat kepada ibu.
+歌手,かしゅ,kashu,penyanyi,Kata Benda,N5,この歌手は有名です。,Kono kashu wa yuumei desu.,Penyanyi ini terkenal.
+母,はは,haha,ibu (saya),Kata Benda,N5,母は毎日料理を作ります。,Haha wa mainichi ryouri o tsukurimasu.,Ibu saya memasak setiap hari.
+お母さん,おかあさん,okaasan,ibu (orang lain),Kata Benda,N5,田中さんのお母さんは先生です。,Tanaka-san no okaasan wa sensei desu.,Ibu Tanaka-san adalah guru.
+祖母,そぼ,sobo,nenek,Kata Benda,N5,祖母は九十歳です。,Sobo wa kyuujussai desu.,Nenek saya berumur 90 tahun.
+父,ちち,chichi,ayah (saya),Kata Benda,N5,父は会社で働いています。,Chichi wa kaisha de hataraite imasu.,Ayah saya bekerja di perusahaan.
+お父さん,おとうさん,otousan,ayah (orang lain),Kata Benda,N5,友達のお父さんは医者です。,Tomodachi no otousan wa isha desu.,Ayah teman saya adalah dokter.
+祖父,そふ,sofu,kakek,Kata Benda,N5,祖父は毎朝散歩します。,Sofu wa maiasa sanpo shimasu.,Kakek saya jalan-jalan setiap pagi.
+高い,たかい,takai,mahal; tinggi,Kata Sifat-i,N5,この車は高いです。,Kono kuruma wa takai desu.,Mobil ini mahal.
+高校,こうこう,koukou,SMA,Kata Benda,N5,妹は高校に通っています。,Imouto wa koukou ni kayotte imasu.,Adik perempuan saya bersekolah di SMA.
+高校生,こうこうせい,koukousei,siswa SMA,Kata Benda,N5,弟は高校生です。,Otouto wa koukousei desu.,Adik laki-laki saya siswa SMA.
+安い,やすい,yasui,murah,Kata Sifat-i,N5,あの店は安くておいしいです。,Ano mise wa yasukute oishii desu.,Toko itu murah dan enak.
+安全（な）,あんぜん（な）,anzen (na),aman,Kata Sifat-na,N5,この道は安全です。,Kono michi wa anzen desu.,Jalan ini aman.
+安心,あんしん,anshin,tenang; lega,Kata Benda,N5,母の声を聞いて安心しました。,Haha no koe o kiite anshin shimashita.,Saya lega mendengar suara ibu.
+新しい,あたらしい,atarashii,baru,Kata Sifat-i,N5,新しい車を買いました。,Atarashii kuruma o kaimashita.,Saya membeli mobil baru.
+新年,しんねん,shinnen,tahun baru,Kata Benda,N5,新年おめでとうございます。,Shinnen omedetou gozaimasu.,Selamat tahun baru.
+古い,ふるい,furui,lama; tua,Kata Sifat-i,N5,この家は古いです。,Kono ie wa furui desu.,Rumah ini sudah tua.
+中古,ちゅうこ,chuuko,bekas,Kata Benda,N5,中古の車を買いました。,Chuuko no kuruma o kaimashita.,Saya membeli mobil bekas.
+古本,ふるほん,furuhon,buku bekas,Kata Benda,N5,古本屋で本を買いました。,Furuhon'ya de hon o kaimashita.,Saya membeli buku di toko buku bekas.
+小さい,ちいさい,chiisai,kecil,Kata Sifat-i,N5,小さい犬が好きです。,Chiisai inu ga suki desu.,Saya suka anjing kecil.
+小学校,しょうがっこう,shougakkou,sekolah dasar,Kata Benda,N5,弟は小学校に行っています。,Otouto wa shougakkou ni itte imasu.,Adik laki-laki saya bersekolah di sekolah dasar.
+小鳥,ことり,kotori,burung kecil,Kata Benda,N5,木の上に小鳥がいます。,Ki no ue ni kotori ga imasu.,Ada burung kecil di atas pohon.
+元気（な）,げんき（な）,genki (na),sehat; semangat,Kata Sifat-na,N5,おじいさんは元気です。,Ojiisan wa genki desu.,Kakek saya sehat.
+元日,がんじつ,ganjitsu,hari Tahun Baru,Kata Benda,N5,元日は家族と過ごします。,Ganjitsu wa kazoku to sugoshimasu.,Pada hari Tahun Baru saya bersama keluarga.
+地元,じもと,jimoto,daerah asal,Kata Benda,N5,わたしの地元は小さい町です。,Watashi no jimoto wa chiisai machi desu.,Daerah asal saya adalah kota kecil.
+天気,てんき,tenki,cuaca,Kata Benda,N5,今日はいい天気です。,Kyou wa ii tenki desu.,Hari ini cuacanya bagus.
+気持ち,きもち,kimochi,perasaan,Kata Benda,N5,いい気持ちです。,Ii kimochi desu.,Perasaan saya enak.
+町,まち,machi,kota,Kata Benda,N5,わたしの町は小さいです。,Watashi no machi wa chiisai desu.,Kota saya kecil.
+町中,まちなか,machinaka,pusat kota,Kata Benda,N5,町中に大きい店があります。,Machinaka ni ookii mise ga arimasu.,Ada toko besar di pusat kota.
+港町,みなとまち,minatomachi,kota pelabuhan,Kata Benda,N5,横浜は港町です。,Yokohama wa minatomachi desu.,Yokohama adalah kota pelabuhan.
+好き（な）,すき（な）,suki (na),suka,Kata Sifat-na,N5,わたしは魚が好きです。,Watashi wa sakana ga suki desu.,Saya suka ikan.
+大好き（な）,だいすき（な）,daisuki (na),sangat suka,Kata Sifat-na,N5,母の料理が大好きです。,Haha no ryouri ga daisuki desu.,Saya sangat suka masakan ibu.
+好物,こうぶつ,koubutsu,makanan kesukaan,Kata Benda,N5,カレーはわたしの好物です。,Karee wa watashi no koubutsu desu.,Kari adalah makanan kesukaan saya.
+少し,すこし,sukoshi,sedikit,Kata Keterangan,N5,日本語が少し分かります。,Nihongo ga sukoshi wakarimasu.,Saya sedikit mengerti bahasa Jepang.
+少ない,すくない,sukunai,sedikit (jumlah),Kata Sifat-i,N5,今日は人が少ないです。,Kyou wa hito ga sukunai desu.,Hari ini orangnya sedikit.
+少年,しょうねん,shounen,remaja laki-laki,Kata Benda,N5,あの少年は十二歳です。,Ano shounen wa juunisai desu.,Anak laki-laki itu berumur dua belas tahun.
+女,おんな,onna,wanita,Kata Benda,N5,その女は有名な歌手です。,Sono onna wa yuumei na kashu desu.,Wanita itu penyanyi terkenal.
+女の人,おんなのひと,onnanohito,perempuan,Kata Benda,N5,あの女の人は先生です。,Ano onna no hito wa sensei desu.,Perempuan itu guru.
+彼女,かのじょ,kanojo,dia (perempuan),Kata Ganti,N5,彼女は大学生です。,Kanojo wa daigakusei desu.,Dia (perempuan) mahasiswa.
+男,おとこ,otoko,pria,Kata Benda,N5,その男は先生です。,Sono otoko wa sensei desu.,Pria itu guru.
+男の人,おとこのひと,otokonohito,laki-laki,Kata Benda,N5,男の人が駅で待っています。,Otoko no hito ga eki de matte imasu.,Seorang laki-laki menunggu di stasiun.
+男の子,おとこのこ,otokonoko,anak laki-laki,Kata Benda,N5,あの男の子はわたしの友達です。,Ano otoko no ko wa watashi no tomodachi desu.,Anak laki-laki itu teman saya.
+上,うえ,ue,atas,Kata Benda,N5,机の上に本があります。,Tsukue no ue ni hon ga arimasu.,Di atas meja ada buku.
+上手（な）,じょうず（な）,jouzu (na),pandai,Kata Sifat-na,N5,田中さんは日本語が上手です。,Tanaka-san wa Nihongo ga jouzu desu.,Tanaka-san pandai berbahasa Jepang.
+上がる,あがる,agaru,naik,Kata Kerja (Gol 1),N5,二階に上がってください。,Nikai ni agatte kudasai.,Silakan naik ke lantai dua.
+下,した,shita,bawah,Kata Benda,N5,木の下に犬がいます。,Ki no shita ni inu ga imasu.,Ada anjing di bawah pohon.
+下手（な）,へた（な）,heta (na),kurang pandai,Kata Sifat-na,N5,わたしは歌が下手です。,Watashi wa uta ga heta desu.,Saya kurang pandai bernyanyi.
+下さい,ください,kudasai,tolong beri,Ungkapan,N5,水を下さい。,Mizu o kudasai.,Tolong beri saya air.
+右,みぎ,migi,kanan,Kata Benda,N5,駅は右にあります。,Eki wa migi ni arimasu.,Stasiun ada di sebelah kanan.
+右側,みぎがわ,migigawa,sisi kanan,Kata Benda,N5,右側を歩いてください。,Migigawa o aruite kudasai.,Silakan berjalan di sisi kanan.
+右手,みぎて,migite,tangan kanan,Kata Benda,N5,右手で手紙を書きます。,Migite de tegami o kakimasu.,Saya menulis surat dengan tangan kanan.
+左,ひだり,hidari,kiri,Kata Benda,N5,銀行は左にあります。,Ginkou wa hidari ni arimasu.,Bank ada di sebelah kiri.
+左側,ひだりがわ,hidarigawa,sisi kiri,Kata Benda,N5,車は左側を走ります。,Kuruma wa hidarigawa o hashirimasu.,Mobil berjalan di sisi kiri.
+左手,ひだりて,hidarite,tangan kiri,Kata Benda,N5,左手でボールを持ちます。,Hidarite de booru o mochimasu.,Saya memegang bola dengan tangan kiri.
+中,なか,naka,dalam,Kata Benda,N5,かばんの中に本があります。,Kaban no naka ni hon ga arimasu.,Di dalam tas ada buku.
+一日中,いちにちじゅう,ichinichijuu,seharian,Kata Benda,N5,今日は一日中雨でした。,Kyou wa ichinichijuu ame deshita.,Hari ini hujan seharian.
+外,そと,soto,luar,Kata Benda,N5,外は雨です。,Soto wa ame desu.,Di luar hujan.
+外国人,がいこくじん,gaikokujin,orang asing,Kata Benda,N5,学校に外国人の先生がいます。,Gakkou ni gaikokujin no sensei ga imasu.,Di sekolah ada guru orang asing.
+一時間,いちじかん,ichijikan,satu jam,Kata Benda,N5,毎日一時間勉強します。,Mainichi ichijikan benkyou shimasu.,Setiap hari saya belajar satu jam.
+間,あいだ,aida,di antara,Kata Benda,N5,駅と学校の間に公園があります。,Eki to gakkou no aida ni kouen ga arimasu.,Ada taman di antara stasiun dan sekolah.
+人間,にんげん,ningen,manusia,Kata Benda,N5,人間は水が必要です。,Ningen wa mizu ga hitsuyou desu.,Manusia membutuhkan air.
+近い,ちかい,chikai,dekat,Kata Sifat-i,N5,駅は家から近いです。,Eki wa ie kara chikai desu.,Stasiun dekat dari rumah.
+近く,ちかく,chikaku,dekat; sekitar,Kata Benda,N5,家の近くに公園があります。,Ie no chikaku ni kouen ga arimasu.,Ada taman dekat rumah.
+最近,さいきん,saikin,akhir-akhir ini,Kata Benda,N5,最近、とても忙しいです。,"Saikin, totemo isogashii desu.",Akhir-akhir ini saya sangat sibuk.
+物,もの,mono,barang,Kata Benda,N5,机の上に物がたくさんあります。,Tsukue no ue ni mono ga takusan arimasu.,Ada banyak barang di atas meja.
+食べ物,たべもの,tabemono,makanan,Kata Benda,N5,日本の食べ物が好きです。,Nihon no tabemono ga suki desu.,Saya suka makanan Jepang.
+子ども,こども,kodomo,anak,Kata Benda,N5,あの子どもは五歳です。,Ano kodomo wa gosai desu.,Anak itu berumur lima tahun.
+女の子,おんなのこ,onnanoko,anak perempuan,Kata Benda,N5,女の子が公園で遊んでいます。,Onna no ko ga kouen de asonde imasu.,Anak perempuan bermain di taman.
+犬,いぬ,inu,anjing,Kata Benda,N5,わたしの家に犬がいます。,Watashi no ie ni inu ga imasu.,Di rumah saya ada anjing.
+子犬,こいぬ,koinu,anak anjing,Kata Benda,N5,子犬がかわいいです。,Koinu ga kawaii desu.,Anak anjing itu lucu.
+犬小屋,いぬごや,inugoya,rumah anjing,Kata Benda,N5,庭に犬小屋があります。,Niwa ni inugoya ga arimasu.,Ada rumah anjing di taman.
+雨,あめ,ame,hujan,Kata Benda,N5,あしたは雨でしょう。,Ashita wa ame deshou.,Besok mungkin hujan.
+大雨,おおあめ,ooame,hujan lebat,Kata Benda,N5,大雨で電車が止まりました。,Ooame de densha ga tomarimashita.,Kereta berhenti karena hujan lebat.
+雨天,うてん,uten,cuaca hujan,Kata Benda,N5,雨天の日は遠足がありません。,Uten no hi wa ensoku ga arimasen.,Pada hari hujan tidak ada karyawisata.
+海,うみ,umi,laut,Kata Benda,N5,夏休みに海へ行きたいです。,Natsuyasumi ni umi e ikitai desu.,Saat liburan musim panas saya ingin pergi ke laut.
+海外,かいがい,kaigai,luar negeri,Kata Benda,N5,海外へ旅行に行きます。,Kaigai e ryokou ni ikimasu.,Saya bepergian ke luar negeri.
+日本海,にほんかい,nihonkai,Laut Jepang,Kata Benda,N5,日本海は冬に寒くなります。,Nihonkai wa fuyu ni samuku narimasu.,Laut Jepang menjadi dingin saat musim dingin.
+牛,うし,ushi,sapi,Kata Benda,N5,あそこに牛がいます。,Asoko ni ushi ga imasu.,Di sana ada sapi.
+牛肉,ぎゅうにく,gyuuniku,daging sapi,Kata Benda,N5,牛肉は少し高いです。,Gyuuniku wa sukoshi takai desu.,Daging sapi agak mahal.
+牛乳,ぎゅうにゅう,gyuunyuu,susu sapi,Kata Benda,N5,毎朝牛乳を飲みます。,Maiasa gyuunyuu o nomimasu.,Setiap pagi saya minum susu.
+肉,にく,niku,daging,Kata Benda,N5,わたしは肉が好きです。,Watashi wa niku ga suki desu.,Saya suka daging.
+豚肉,ぶたにく,butaniku,daging babi,Kata Benda,N5,豚肉を買いました。,Butaniku o kaimashita.,Saya membeli daging babi.
+鶏肉,とりにく,toriniku,daging ayam,Kata Benda,N5,鶏肉のカレーを作りました。,Toriniku no karee o tsukurimashita.,Saya membuat kari ayam.
+多い,おおい,ooi,banyak,Kata Sifat-i,N5,この町は人が多いです。,Kono machi wa hito ga ooi desu.,Kota ini banyak orangnya.
+多分,たぶん,tabun,mungkin,Kata Keterangan,N5,多分、あしたは雨です。,"Tabun, ashita wa ame desu.",Mungkin besok hujan.
+多数,たすう,tasuu,mayoritas; banyak,Kata Benda,N5,多数の人が駅にいます。,Tasuu no hito ga eki ni imasu.,Banyak orang berada di stasiun.
+川,かわ,kawa,sungai,Kata Benda,N5,川で魚を見ました。,Kawa de sakana o mimashita.,Saya melihat ikan di sungai.
+小川,おがわ,ogawa,anak sungai,Kata Benda,N5,家の近くに小川があります。,Ie no chikaku ni ogawa ga arimasu.,Ada anak sungai dekat rumah.
+川口,かわぐち,kawaguchi,muara sungai,Kata Benda,N5,川口で船を見ました。,Kawaguchi de fune o mimashita.,Saya melihat kapal di muara sungai.
+入る,はいる,hairu,masuk,Kata Kerja (Gol 1),N5,部屋に入ってください。,Heya ni haitte kudasai.,Silakan masuk ke kamar.
+入口,いりぐち,iriguchi,pintu masuk,Kata Benda,N5,入口は駅の前です。,Iriguchi wa eki no mae desu.,Pintu masuk ada di depan stasiun.
+入れる,いれる,ireru,memasukkan,Kata Kerja (Gol 2),N5,お茶に砂糖を入れます。,Ocha ni satou o iremasu.,Saya memasukkan gula ke teh.
+出る,でる,deru,keluar,Kata Kerja (Gol 2),N5,七時に家を出ます。,Shichiji ni ie o demasu.,Saya keluar rumah jam tujuh.
+出口,でぐち,deguchi,pintu keluar,Kata Benda,N5,出口はあちらです。,Deguchi wa achira desu.,Pintu keluar ada di sebelah sana.
+出す,だす,dasu,mengeluarkan,Kata Kerja (Gol 1),N5,ポケットから手を出してください。,Poketto kara te o dashite kudasai.,Tolong keluarkan tangan dari saku.
+立つ,たつ,tatsu,berdiri,Kata Kerja (Gol 1),N5,ここに立ってください。,Koko ni tatte kudasai.,Tolong berdiri di sini.
+立てる,たてる,tateru,mendirikan; menyusun (rencana),Kata Kerja (Gol 2),N5,旅行の予定を立てます。,Ryokou no yotei o tatemasu.,Saya menyusun rencana perjalanan.
+国立,こくりつ,kokuritsu,negeri (milik negara),Kata Benda,N5,国立大学に入りたいです。,Kokuritsu daigaku ni hairitai desu.,Saya ingin masuk universitas negeri.
+校長,こうちょう,kouchou,kepala sekolah,Kata Benda,N5,校長先生は優しい人です。,Kouchou sensei wa yasashii hito desu.,Kepala sekolah orangnya baik hati.
+足,あし,ashi,kaki,Kata Benda,N5,足が痛いです。,Ashi ga itai desu.,Kaki saya sakit.
+足りる,たりる,tariru,cukup,Kata Kerja (Gol 2),N5,お金が足りません。,Okane ga tarimasen.,Uang saya tidak cukup.
+遠足,えんそく,ensoku,karyawisata,Kata Benda,N5,あした小学校の遠足があります。,Ashita shougakkou no ensoku ga arimasu.,Besok ada karyawisata sekolah dasar.
+耳,みみ,mimi,telinga,Kata Benda,N5,犬の耳は大きいです。,Inu no mimi wa ookii desu.,Telinga anjing itu besar.
+耳鼻科,じびか,jibika,dokter THT,Kata Benda,N5,耳が痛いので耳鼻科に行きます。,Mimi ga itai node jibika ni ikimasu.,"Karena telinga sakit, saya pergi ke dokter THT."
+耳元,みみもと,mimimoto,dekat telinga,Kata Benda,N5,耳元で大きい声を出さないでください。,Mimimoto de ookii koe o dasanaide kudasai.,Jangan berteriak keras di dekat telinga.
+目,め,me,mata,Kata Benda,N5,あの子は目が大きいです。,Ano ko wa me ga ookii desu.,Mata anak itu besar.
+目的,もくてき,mokuteki,tujuan,Kata Benda,N5,旅行の目的は勉強です。,Ryokou no mokuteki wa benkyou desu.,Tujuan perjalanan adalah belajar.
+三番目,さんばんめ,sanbanme,yang ke-3,Kata Benda,N5,わたしは三番目の子どもです。,Watashi wa sanbanme no kodomo desu.,Saya anak ketiga.
+口,くち,kuchi,mulut,Kata Benda,N5,口を大きく開けてください。,Kuchi o ookiku akete kudasai.,Tolong buka mulut lebar-lebar.
+人口,じんこう,jinkou,jumlah penduduk,Kata Benda,N5,東京は人口が多いです。,Toukyou wa jinkou ga ooi desu.,Penduduk Tokyo banyak.
+長い,ながい,nagai,panjang,Kata Sifat-i,N5,彼女は髪が長いです。,Kanojo wa kami ga nagai desu.,Rambutnya panjang.
+社長,しゃちょう,shachou,direktur,Kata Benda,N5,社長は今、会議中です。,"Shachou wa ima, kaigichuu desu.",Direktur sedang rapat.
+明るい,あかるい,akarui,terang,Kata Sifat-i,N5,この部屋は明るいです。,Kono heya wa akarui desu.,Kamar ini terang.
+説明,せつめい,setsumei,penjelasan,Kata Benda,N5,先生が文法を説明します。,Sensei ga bunpou o setsumei shimasu.,Guru menjelaskan tata bahasa.
+明日,あした,ashita,besok,Kata Benda,N5,明日は休みです。,Ashita wa yasumi desu.,Besok libur.
+寺,てら,tera,kuil Buddha,Kata Benda,N5,京都で古い寺を見ました。,Kyouto de furui tera o mimashita.,Di Kyoto saya melihat kuil tua.
+お寺,おてら,otera,kuil,Kata Benda,N5,お寺で花見をしました。,Otera de hanami o shimashita.,Saya melihat bunga sakura di kuil.
+東大寺,とうだいじ,toudaiji,Kuil Todaiji,Kata Benda,N5,奈良で東大寺を見ました。,Nara de Toudaiji o mimashita.,Saya melihat Kuil Todaiji di Nara.
+暗い,くらい,kurai,gelap,Kata Sifat-i,N5,部屋が暗いので電気をつけます。,Heya ga kurai node denki o tsukemasu.,"Karena kamar gelap, saya menyalakan lampu."
+暗記,あんき,anki,menghafal,Kata Benda,N5,漢字を暗記します。,Kanji o anki shimasu.,Saya menghafal kanji.
+暗号,あんごう,angou,kode rahasia,Kata Benda,N5,この暗号は読めません。,Kono angou wa yomemasen.,Saya tidak bisa membaca kode rahasia ini.
+言う,いう,iu,mengatakan,Kata Kerja (Gol 1),N5,先生は明日休みだと言いました。,Sensei wa ashita yasumi da to iimashita.,Guru bilang besok libur.
+言葉,ことば,kotoba,kata; bahasa,Kata Benda,N5,日本の言葉を勉強しています。,Nihon no kotoba o benkyou shite imasu.,Saya sedang belajar bahasa Jepang.
+方言,ほうげん,hougen,dialek,Kata Benda,N5,大阪の方言はおもしろいです。,Oosaka no hougen wa omoshiroi desu.,Dialek Osaka menarik.
+体,からだ,karada,badan,Kata Benda,N5,体にいい物を食べます。,Karada ni ii mono o tabemasu.,Saya makan makanan yang baik untuk badan.
+体重,たいじゅう,taijuu,berat badan,Kata Benda,N5,最近、体重が増えました。,"Saikin, taijuu ga fuemashita.",Akhir-akhir ini berat badan saya naik.
+体育,たいいく,taiiku,pelajaran olahraga,Kata Benda,N5,体育の時間にサッカーをします。,Taiiku no jikan ni sakkaa o shimasu.,Pada pelajaran olahraga kami bermain sepak bola.
+音,おと,oto,suara,Kata Benda,N5,あの音は何ですか。,Ano oto wa nan desu ka.,Suara apa itu?
+音楽,おんがく,ongaku,musik,Kata Benda,N5,毎日音楽を聞きます。,Mainichi ongaku o kikimasu.,Setiap hari saya mendengarkan musik.
+発音,はつおん,hatsuon,pengucapan,Kata Benda,N5,日本語の発音は難しいです。,Nihongo no hatsuon wa muzukashii desu.,Pengucapan bahasa Jepang sulit.
+一,いち,ichi,satu,Kata Benda,N5,一から十まで数えます。,Ichi kara juu made kazoemasu.,Saya menghitung dari satu sampai sepuluh.
+一つ,ひとつ,hitotsu,satu (benda),Kata Benda,N5,りんごを一つください。,Ringo o hitotsu kudasai.,Tolong satu apel.
+一人,ひとり,hitori,satu orang,Kata Benda,N5,わたしは一人で住んでいます。,Watashi wa hitori de sunde imasu.,Saya tinggal sendirian.
+二,に,ni,dua,Kata Benda,N5,二と三で五です。,Ni to san de go desu.,Dua dan tiga jadi lima.
+二つ,ふたつ,futatsu,dua (benda),Kata Benda,N5,コーヒーを二つください。,Koohii o futatsu kudasai.,Tolong dua kopi.
+二人,ふたり,futari,dua orang,Kata Benda,N5,二人で映画を見ます。,Futari de eiga o mimasu.,Kami berdua menonton film.
+三,さん,san,tiga,Kata Benda,N5,三と四で七です。,San to yon de nana desu.,Tiga dan empat jadi tujuh.
+三つ,みっつ,mittsu,tiga (benda),Kata Benda,N5,パンを三つ買いました。,Pan o mittsu kaimashita.,Saya membeli tiga roti.
+三月,さんがつ,sangatsu,Maret,Kata Benda,N5,三月に日本へ行きます。,Sangatsu ni Nihon e ikimasu.,Bulan Maret saya pergi ke Jepang.
+四,し／よん,shi / yon,empat,Kata Benda,N5,四は「よん」とも「し」とも言います。,"Yon wa ""yon"" to mo ""shi"" to mo iimasu.","Angka empat bisa dibaca ""yon"" atau ""shi""."
+四つ,よっつ,yottsu,empat (benda),Kata Benda,N5,りんごを四つ買いました。,Ringo o yottsu kaimashita.,Saya membeli empat apel.
+四月,しがつ,shigatsu,April,Kata Benda,N5,四月に学校が始まります。,Shigatsu ni gakkou ga hajimarimasu.,Sekolah dimulai bulan April.
+五,ご,go,lima,Kata Benda,N5,五分待ってください。,Gofun matte kudasai.,Tolong tunggu lima menit.
+五つ,いつつ,itsutsu,lima (benda),Kata Benda,N5,ケーキを五つ作りました。,Keeki o itsutsu tsukurimashita.,Saya membuat lima kue.
+五月,ごがつ,gogatsu,Mei,Kata Benda,N5,五月に旅行します。,Gogatsu ni ryokou shimasu.,Bulan Mei saya bepergian.
+六,ろく,roku,enam,Kata Benda,N5,六時に起きます。,Rokuji ni okimasu.,Saya bangun jam enam.
+六つ,むっつ,muttsu,enam (benda),Kata Benda,N5,みかんを六つ食べました。,Mikan o muttsu tabemashita.,Saya makan enam jeruk.
+六月,ろくがつ,rokugatsu,Juni,Kata Benda,N5,六月は雨が多いです。,Rokugatsu wa ame ga ooi desu.,Bulan Juni sering hujan.
+七,しち／なな,shichi / nana,tujuh,Kata Benda,N5,七時に家を出ます。,Shichiji ni ie o demasu.,Saya keluar rumah jam tujuh.
+七つ,ななつ,nanatsu,tujuh (benda),Kata Benda,N5,卵を七つ買いました。,Tamago o nanatsu kaimashita.,Saya membeli tujuh telur.
+七月,しちがつ,shichigatsu,Juli,Kata Benda,N5,七月はとても暑いです。,Shichigatsu wa totemo atsui desu.,Bulan Juli sangat panas.
+八,はち,hachi,delapan,Kata Benda,N5,八時に学校へ行きます。,Hachiji ni gakkou e ikimasu.,Saya pergi ke sekolah jam delapan.
+八つ,やっつ,yattsu,delapan (benda),Kata Benda,N5,アイスクリームを八つ買いました。,Aisukuriimu o yattsu kaimashita.,Saya membeli delapan es krim.
+八月,はちがつ,hachigatsu,Agustus,Kata Benda,N5,八月に夏休みがあります。,Hachigatsu ni natsuyasumi ga arimasu.,Bulan Agustus ada liburan musim panas.
+九,きゅう／く,kyuu / ku,sembilan,Kata Benda,N5,九時に寝ます。,Kuji ni nemasu.,Saya tidur jam sembilan.
+九つ,ここのつ,kokonotsu,sembilan (benda),Kata Benda,N5,ケーキが九つあります。,Keeki ga kokonotsu arimasu.,Ada sembilan kue.
+九月,くがつ,kugatsu,September,Kata Benda,N5,九月に学校が始まります。,Kugatsu ni gakkou ga hajimarimasu.,Sekolah dimulai bulan September.
+十,じゅう,juu,sepuluh,Kata Benda,N5,十から一まで数えます。,Juu kara ichi made kazoemasu.,Saya menghitung mundur dari sepuluh sampai satu.
+十（とお）,とお,too,sepuluh (benda),Kata Benda,N5,卵が十あります。,Tamago ga too arimasu.,Ada sepuluh telur.
+十月,じゅうがつ,juugatsu,Oktober,Kata Benda,N5,十月に日本語の試験があります。,Juugatsu ni Nihongo no shiken ga arimasu.,Bulan Oktober ada ujian bahasa Jepang.
+百,ひゃく,hyaku,seratus,Kata Benda,N5,このノートは百円です。,Kono nooto wa hyakuen desu.,Buku catatan ini 100 yen.
+三百,さんびゃく,sanbyaku,tiga ratus,Kata Benda,N5,三百円です。,Sanbyakuen desu.,Harganya 300 yen.
+六百,ろっぴゃく,roppyaku,enam ratus,Kata Benda,N5,六百円のお弁当を買いました。,Roppyakuen no obentou o kaimashita.,Saya membeli bekal seharga 600 yen.
+千,せん,sen,seribu,Kata Benda,N5,この本は千円です。,Kono hon wa sen'en desu.,Buku ini 1.000 yen.
+三千,さんぜん,sanzen,tiga ribu,Kata Benda,N5,三千円です。,Sanzen'en desu.,Harganya 3.000 yen.
+八千,はっせん,hassen,delapan ribu,Kata Benda,N5,八千円のかばんを買いました。,Hassen'en no kaban o kaimashita.,Saya membeli tas seharga 8.000 yen.
+一万,いちまん,ichiman,sepuluh ribu,Kata Benda,N5,一万円ありますか。,Ichiman'en arimasu ka.,Apakah Anda punya 10.000 yen?
+万円,まんえん,man'en,sepuluh ribu yen,Kata Benda,N5,この時計は五万円です。,Kono tokei wa goman'en desu.,Jam ini 50.000 yen.
+百万,ひゃくまん,hyakuman,satu juta,Kata Benda,N5,この車は百万円です。,Kono kuruma wa hyakuman'en desu.,Mobil ini satu juta yen.
+円,えん,en,yen,Kata Benda,N5,これは二百円です。,Kore wa nihyakuen desu.,Ini 200 yen.
+百円,ひゃくえん,hyakuen,100 yen,Kata Benda,N5,百円のペンを買いました。,Hyakuen no pen o kaimashita.,Saya membeli pena 100 yen.
+円い,まるい,marui,bulat,Kata Sifat-i,N5,円いテーブルがあります。,Marui teeburu ga arimasu.,Ada meja bulat.
+午後,ごご,gogo,siang/sore (PM),Kata Benda,N5,午後は友達と買い物に行きます。,Gogo wa tomodachi to kaimono ni ikimasu.,Siang nanti saya berbelanja dengan teman.
+後ろ,うしろ,ushiro,belakang,Kata Benda,N5,駅の後ろに公園があります。,Eki no ushiro ni kouen ga arimasu.,Ada taman di belakang stasiun.
+後,あと,ato,nanti; setelah,Kata Benda,N5,食事の後で薬を飲みます。,Shokuji no ato de kusuri o nomimasu.,Setelah makan saya minum obat.
+正午,しょうご,shougo,tengah hari,Kata Benda,N5,正午に昼ご飯を食べます。,Shougo ni hirugohan o tabemasu.,Saya makan siang pada tengah hari.
+東,ひがし,higashi,timur,Kata Benda,N5,太陽は東から出ます。,Taiyou wa higashi kara demasu.,Matahari terbit dari timur.
+東京,とうきょう,toukyou,Tokyo,Kata Benda,N5,わたしは東京に住んでいます。,Watashi wa Toukyou ni sunde imasu.,Saya tinggal di Tokyo.
+東口,ひがしぐち,higashiguchi,pintu timur,Kata Benda,N5,東口で会いましょう。,Higashiguchi de aimashou.,Mari bertemu di pintu timur.
+西,にし,nishi,barat,Kata Benda,N5,駅の西に大きい公園があります。,Eki no nishi ni ookii kouen ga arimasu.,Di sebelah barat stasiun ada taman besar.
+西口,にしぐち,nishiguchi,pintu barat,Kata Benda,N5,西口に銀行があります。,Nishiguchi ni ginkou ga arimasu.,Ada bank di pintu barat.
+関西,かんさい,kansai,wilayah Kansai,Kata Benda,N5,大阪は関西にあります。,Oosaka wa Kansai ni arimasu.,Osaka berada di wilayah Kansai.
+南,みなみ,minami,selatan,Kata Benda,N5,家の南に川があります。,Ie no minami ni kawa ga arimasu.,Di selatan rumah ada sungai.
+南口,みなみぐち,minamiguchi,pintu selatan,Kata Benda,N5,南口から出てください。,Minamiguchi kara dete kudasai.,Silakan keluar lewat pintu selatan.
+南米,なんべい,nanbei,Amerika Selatan,Kata Benda,N5,南米へ旅行したいです。,Nanbei e ryokou shitai desu.,Saya ingin bepergian ke Amerika Selatan.
+北,きた,kita,utara,Kata Benda,N5,北海道は日本の北にあります。,Hokkaidou wa Nihon no kita ni arimasu.,Hokkaido ada di utara Jepang.
+北口,きたぐち,kitaguchi,pintu utara,Kata Benda,N5,北口で待っています。,Kitaguchi de matte imasu.,Saya menunggu di pintu utara.
+北海道,ほっかいどう,hokkaidou,Hokkaido,Kata Benda,N5,北海道は冬に雪がたくさん降ります。,Hokkaidou wa fuyu ni yuki ga takusan furimasu.,Di Hokkaido salju banyak turun saat musim dingin.
+日本語,にほんご,nihongo,bahasa Jepang,Kata Benda,N5,日本語を勉強しています。,Nihongo o benkyou shite imasu.,Saya sedang belajar bahasa Jepang.
+英語,えいご,eigo,bahasa Inggris,Kata Benda,N5,英語の本を読みます。,Eigo no hon o yomimasu.,Saya membaca buku bahasa Inggris.
+国語,こくご,kokugo,bahasa nasional,Kata Benda,N5,国語の授業は好きです。,Kokugo no jugyou wa suki desu.,Saya suka pelajaran bahasa nasional.
+毎朝,まいあさ,maiasa,setiap pagi,Kata Benda,N5,毎朝六時に起きます。,Maiasa rokuji ni okimasu.,Setiap pagi saya bangun jam enam.
+毎週,まいしゅう,maishuu,setiap minggu,Kata Benda,N5,毎週日曜日に買い物に行きます。,Maishuu nichiyoubi ni kaimono ni ikimasu.,Setiap hari Minggu saya berbelanja.
+白い,しろい,shiroi,putih,Kata Sifat-i,N5,白い車が好きです。,Shiroi kuruma ga suki desu.,Saya suka mobil putih.
+白,しろ,shiro,warna putih,Kata Benda,N5,白のシャツを着ます。,Shiro no shatsu o kimasu.,Saya memakai kemeja putih.
+白鳥,はくちょう,hakuchou,angsa,Kata Benda,N5,池に白鳥がいます。,Ike ni hakuchou ga imasu.,Ada angsa di kolam.
+天ぷら,てんぷら,tenpura,tempura,Kata Benda,N5,天ぷらを食べたことがあります。,Tenpura o tabeta koto ga arimasu.,Saya pernah makan tempura.
+天,てん,ten,langit,Kata Benda,N5,夜、天に星がたくさん見えます。,"Yoru, ten ni hoshi ga takusan miemasu.",Malam hari banyak bintang terlihat di langit.
