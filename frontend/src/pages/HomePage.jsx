@@ -80,7 +80,9 @@ export default function HomePage() {
   const [bookmarkedWords, setBookmarkedWords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showFlashcard, setShowFlashcard] = useState(false);
-  const [showSidebar, setShowSidebar] = useState(false);
+  const [showSidebar, setShowSidebar] = useState(
+    () => typeof window !== "undefined" && window.innerWidth >= 1024
+  );
 
   const limit = 15;
 
@@ -167,60 +169,57 @@ export default function HomePage() {
   const pageNumbers = getPageNumbers(page, totalPages);
 
   return (
-    <div style={styles.container}>
-      {/* Baris Tombol Menu Filter di Paling Atas */}
-      <div style={styles.topActionBar}>
+    <div className="page">
+      {/* Baris aksi atas: toggle filter + chip filter aktif */}
+      <div className="toolbar">
         <button
           type="button"
           onClick={() => setShowSidebar((prev) => !prev)}
-          className="btn-press"
-          style={{
-            ...styles.toggleSidebarBtn,
-            backgroundColor: showSidebar ? "#eef2ff" : "#0f172a",
-            color: showSidebar ? "#4f46e5" : "#ffffff",
-            borderColor: showSidebar ? "#c7d2fe" : "#0f172a",
-          }}
+          className={`btn btn--sm ${showSidebar ? "btn--soft" : "btn--dark"}`}
         >
-          {showSidebar ? "◀ Tutup Menu Filter" : "☰ Buka Menu Filter"}
+          {showSidebar ? "◀ Sembunyikan Filter" : "☰ Buka Menu Filter"}
         </button>
 
         {(jlpt || posFilter) && (
-          <div style={styles.activeFiltersRow}>
-            {jlpt && <span style={styles.activeTag}>JLPT {jlpt}</span>}
+          <div className="chip-row">
+            {jlpt && (
+              <span className="chip">
+                JLPT {jlpt}
+                <button type="button" onClick={() => setJlpt("")} title="Hapus filter level">
+                  ✕
+                </button>
+              </span>
+            )}
             {posFilter && (
-              <span style={styles.activeTag}>
+              <span className="chip">
                 {POS_CATEGORIES.find((c) => c.id === posFilter)?.label}
+                <button type="button" onClick={() => setPosFilter("")} title="Hapus filter jenis">
+                  ✕
+                </button>
               </span>
             )}
           </div>
         )}
       </div>
 
-      {/* Hero Banner EdTech */}
-      <div style={styles.heroBanner}>
-        <div style={styles.heroTop}>
-          <div>
-            <span style={styles.pillTag}>🇯🇵 PLATFORM BELAJAR BAHASA JEPANG</span>
-            <h1 style={styles.heroTitle}>
-              {user
-                ? `Selamat belajar kembali, ${user.username}!`
-                : "Kuasai Kosakata Jepang Lebih Cepat"}
-            </h1>
-            <p style={styles.heroSubtitle}>
-              Cari arti kata, pelajari urutan goresan Kanji, dengarkan audio asli, dan latih hafalanmu.
-            </p>
-          </div>
-        </div>
+      {/* Hero */}
+      <section className="hero animate-rise">
+        <span className="hero__eyebrow">🇯🇵 Platform Belajar Bahasa Jepang</span>
+        <h1 className="hero__title">
+          {user ? `Selamat belajar kembali, ${user.username}!` : "Kuasai kosakata Jepang lebih cepat"}
+        </h1>
+        <p className="hero__desc">
+          Cari arti kata, pelajari urutan goresan kanji, dengarkan audio asli, dan latih hafalanmu.
+        </p>
 
-        {/* Search Bar + Segmented Toggle Modern */}
-        <div style={styles.searchBox}>
-          <span style={styles.searchIcon}>🔍</span>
+        <div className="search">
+          <span className="search__icon">🔍</span>
           <input
             type="text"
             placeholder={
               autoKana
                 ? "Mode Hiragana aktif (ketik: taberu → たべる)..."
-                : "Cari Kanji, Hiragana, Romaji, atau arti Indonesia..."
+                : "Cari kanji, hiragana, romaji, atau arti Indonesia..."
             }
             value={query}
             onChange={(e) => {
@@ -232,23 +231,22 @@ export default function HomePage() {
               setQuery(finalVal);
               setPage(1);
             }}
-            className="jp-font"
-            style={styles.searchInput}
+            className="search__input"
+            aria-label="Cari kosakata"
           />
 
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              style={styles.clearBtn}
+              className="search__clear"
               title="Hapus pencarian"
             >
               ✕
             </button>
           )}
 
-          {/* Segmented Toggle Switch */}
-          <div style={styles.segmentedControl} role="group" aria-label="Mode Ketik">
+          <div className="segmented" role="group" aria-label="Mode Ketik">
             <button
               type="button"
               onClick={() => {
@@ -257,12 +255,7 @@ export default function HomePage() {
                   setQuery("");
                 }
               }}
-              style={{
-                ...styles.segmentBtn,
-                backgroundColor: !autoKana ? "#ffffff" : "transparent",
-                color: !autoKana ? "#4f46e5" : "#64748b",
-                boxShadow: !autoKana ? "0 1px 3px rgba(0,0,0,0.12)" : "none",
-              }}
+              className={`segmented__btn${!autoKana ? " is-active" : ""}`}
             >
               ABC Normal
             </button>
@@ -274,126 +267,85 @@ export default function HomePage() {
                   setQuery("");
                 }
               }}
-              style={{
-                ...styles.segmentBtn,
-                backgroundColor: autoKana ? "#4f46e5" : "transparent",
-                color: autoKana ? "#ffffff" : "#64748b",
-                boxShadow: autoKana ? "0 1px 3px rgba(79,70,229,0.3)" : "none",
-              }}
+              className={`segmented__btn${autoKana ? " is-active" : ""}`}
             >
               あ Hiragana
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Layout 2 Kolom: Sidebar Menu Kiri (Collapsible) + Konten Kanan */}
-      <div style={styles.mainLayout}>
+      <div className="shell">
         {showSidebar && (
-          <aside style={styles.sidebar}>
-            <div style={styles.sidebarCard}>
-              <div style={styles.sidebarTopBar}>
-                <span style={styles.sidebarTopTitle}>☰ Panel Filter</span>
+          <aside className="sidebar">
+            <div className="sidebar__card">
+              <div className="sidebar__top">
+                <span className="sidebar__top-title">☰ Panel Filter</span>
                 <button
                   type="button"
                   onClick={() => setShowSidebar(false)}
-                  style={styles.closeSidebarBtn}
+                  className="icon-btn"
                   title="Sembunyikan menu"
                 >
                   ✕
                 </button>
               </div>
 
-              {/* Bagian 1: Navigasi Utama */}
-              <div style={styles.sidebarSection}>
-                <div style={styles.sidebarHeading}>📌 MENU KAMUS</div>
+              <div className="side-block">
+                <div className="side-label">Menu Kamus</div>
                 <button
                   type="button"
                   onClick={() => setActiveTab("all")}
-                  style={{
-                    ...styles.sidebarItem,
-                    backgroundColor: activeTab === "all" ? "#eef2ff" : "transparent",
-                    color: activeTab === "all" ? "#4f46e5" : "#334155",
-                    fontWeight: activeTab === "all" ? "700" : "600",
-                  }}
+                  className={`side-item${activeTab === "all" ? " is-active" : ""}`}
                 >
                   <span>📚 Semua Kosakata</span>
-                  <span style={styles.countBadge}>{total}</span>
+                  <span className="side-count">{total}</span>
                 </button>
 
                 {user && (
                   <button
                     type="button"
                     onClick={() => setActiveTab("bookmarks")}
-                    style={{
-                      ...styles.sidebarItem,
-                      backgroundColor: activeTab === "bookmarks" ? "#fef3c7" : "transparent",
-                      color: activeTab === "bookmarks" ? "#b45309" : "#334155",
-                      fontWeight: activeTab === "bookmarks" ? "700" : "600",
-                    }}
+                    className={`side-item${activeTab === "bookmarks" ? " is-star" : ""}`}
                   >
                     <span>★ Hafalan Saya</span>
-                    <span
-                      style={{
-                        ...styles.countBadge,
-                        backgroundColor: "#fde68a",
-                        color: "#92400e",
-                      }}
-                    >
-                      {bookmarkedIds.size}
-                    </span>
+                    <span className="side-count">{bookmarkedIds.size}</span>
                   </button>
                 )}
               </div>
 
-              <div style={styles.sidebarDivider} />
+              <div className="side-divider" />
 
-              {/* Bagian 2: Klasifikasi Jenis Kosakata */}
-              <div style={styles.sidebarSection}>
-                <div style={styles.sidebarHeaderRow}>
-                  <span style={styles.sidebarHeading}>🗂️ JENIS KOSAKATA</span>
+              <div className="side-block">
+                <div className="side-label">
+                  <span>Jenis Kosakata</span>
                   {posFilter && (
-                    <button
-                      type="button"
-                      onClick={() => setPosFilter("")}
-                      style={styles.resetLink}
-                    >
+                    <button type="button" onClick={() => setPosFilter("")} className="side-reset">
                       Reset
                     </button>
                   )}
                 </div>
 
-                <div style={styles.sidebarList}>
-                  {POS_CATEGORIES.map((cat) => {
-                    const active = posFilter === cat.id;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setPosFilter(cat.id)}
-                        style={{
-                          ...styles.sidebarItem,
-                          backgroundColor: active ? "#0f172a" : "transparent",
-                          color: active ? "#ffffff" : "#334155",
-                          fontWeight: active ? "700" : "500",
-                        }}
-                      >
-                        <span>
-                          <span style={{ marginRight: "8px" }}>{cat.icon}</span>
-                          {cat.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                {POS_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setPosFilter(cat.id)}
+                    className={`side-item${posFilter === cat.id ? " is-active" : ""}`}
+                  >
+                    <span>
+                      <span aria-hidden="true">{cat.icon}</span>
+                      {cat.label}
+                    </span>
+                  </button>
+                ))}
               </div>
 
-              <div style={styles.sidebarDivider} />
+              <div className="side-divider" />
 
-              {/* Bagian 3: Level JLPT */}
-              <div style={styles.sidebarSection}>
-                <div style={styles.sidebarHeading}>🎓 LEVEL JLPT</div>
-                <div style={styles.jlptGrid}>
+              <div className="side-block">
+                <div className="side-label">Level JLPT</div>
+                <div className="jlpt-grid">
                   {JLPT_LEVELS.map((lvl) => {
                     const active = jlpt === lvl.code && activeTab === "all";
                     return (
@@ -405,12 +357,8 @@ export default function HomePage() {
                           setJlpt(lvl.code);
                           setPage(1);
                         }}
-                        style={{
-                          ...styles.jlptMiniBtn,
-                          backgroundColor: active ? "#4f46e5" : "#f8fafc",
-                          color: active ? "#ffffff" : "#334155",
-                          borderColor: active ? "#4f46e5" : "#e2e8f0",
-                        }}
+                        className={`jlpt-btn${active ? " is-active" : ""}`}
+                        title={lvl.desc}
                       >
                         {lvl.code === "" ? "Semua" : lvl.code}
                       </button>
@@ -419,17 +367,15 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Tombol Cepat Kuis Flashcard di Sidebar */}
               {user && bookmarkedWords.length > 0 && (
                 <>
-                  <div style={styles.sidebarDivider} />
+                  <div className="side-divider" />
                   <button
                     type="button"
                     onClick={() => setShowFlashcard(true)}
-                    className="btn-press"
-                    style={styles.sidebarFlashcardBtn}
+                    className="btn btn--primary side-cta"
                   >
-                    🎴 Mulai Kuis Flashcard ({bookmarkedWords.length})
+                    🎴 Mulai Kuis ({bookmarkedWords.length})
                   </button>
                 </>
               )}
@@ -437,36 +383,48 @@ export default function HomePage() {
           </aside>
         )}
 
-        {/* AREA KONTEN UTAMA KANAN */}
-        <section style={styles.contentArea}>
-          {/* Kata Sorotan (Compact) */}
+        <section className="content">
           {wordOfTheDay && !query && !posFilter && activeTab === "all" && (
-            <div style={styles.wotdBanner}>
+            <div className="wotd">
               <div>
-                <span style={styles.wotdBadge}>✨ KATA SOROTAN HARI INI</span>
-                <div className="jp-font" style={styles.wotdWord}>
+                <span className="wotd__label">✨ Kata Sorotan Hari Ini</span>
+                <div className="wotd__word">
                   {wordOfTheDay.kanji || wordOfTheDay.kana}
-                  <span style={styles.wotdKana}> ({wordOfTheDay.kana})</span>
+                  <span className="wotd__kana">({wordOfTheDay.kana})</span>
                 </div>
               </div>
-              <div style={styles.wotdMeaning}>{wordOfTheDay.meaning_id}</div>
+              <div className="wotd__meaning">{wordOfTheDay.meaning_id}</div>
             </div>
           )}
 
-          {/* Header Daftar Kosakata */}
-          <div style={styles.resultHeader}>
-            <div style={styles.resultTitle}>
+          <div className="list-head">
+            <h2 className="list-title">
               {activeTab === "bookmarks"
                 ? `Daftar Hafalan Saya (${displayedList.length})`
                 : `Daftar Kosakata (${posFilter ? displayedList.length : total})`}
-            </div>
+            </h2>
+            {!loading && displayedList.length > 0 && (
+              <span className="list-sub">
+                {posFilter
+                  ? "disaring dari halaman ini"
+                  : activeTab === "all"
+                  ? `halaman ${page} · ${limit} kata per halaman`
+                  : "kosakata yang kamu simpan"}
+              </span>
+            )}
           </div>
 
-          {/* Daftar Kartu Kosakata */}
           {loading && activeTab === "all" ? (
-            <div style={styles.emptyBox}>Memuat kosakata...</div>
+            Array.from({ length: 3 }).map((_, i) => (
+              <div className="skeleton" key={i}>
+                <div className="sk-line sk-line--sm" />
+                <div className="sk-line sk-line--lg" />
+                <div className="sk-line" />
+              </div>
+            ))
           ) : displayedList.length === 0 ? (
-            <div style={styles.emptyBox}>
+            <div className="empty">
+              <div className="empty__icon">🔎</div>
               {activeTab === "bookmarks"
                 ? "Belum ada kosakata di daftar hafalan yang sesuai filter ini."
                 : posFilter
@@ -485,68 +443,45 @@ export default function HomePage() {
             ))
           )}
 
-          {/* Pagination Bar Modern */}
           {activeTab === "all" && total > limit && (
-            <div style={styles.paginationCard}>
-              <div style={styles.pageInfo}>
-                Menampilkan halaman <strong>{page}</strong> dari <strong>{totalPages}</strong> (Total{" "}
-                {total} kata)
+            <div className="pager">
+              <div className="pager__info">
+                Menampilkan halaman <strong>{page}</strong> dari <strong>{totalPages}</strong> ·{" "}
+                {total} kata
               </div>
 
-              <div style={styles.paginationControls}>
+              <div className="pager__controls">
                 <button
                   type="button"
                   disabled={page <= 1}
                   onClick={() => handlePageChange(page - 1)}
-                  className="btn-press"
-                  style={{
-                    ...styles.navArrowBtn,
-                    opacity: page <= 1 ? 0.45 : 1,
-                    cursor: page <= 1 ? "not-allowed" : "pointer",
-                  }}
+                  className="pager__arrow"
                 >
                   ← Sebelumnya
                 </button>
 
-                <div style={styles.pageNumbersGroup}>
-                  {pageNumbers.map((num, idx) =>
-                    num === "..." ? (
-                      <span key={`dots-${idx}`} style={styles.ellipsis}>
-                        •••
-                      </span>
-                    ) : (
-                      <button
-                        key={num}
-                        type="button"
-                        onClick={() => handlePageChange(num)}
-                        className="btn-press"
-                        style={{
-                          ...styles.pageNumberBtn,
-                          backgroundColor: page === num ? "#4f46e5" : "#f8fafc",
-                          color: page === num ? "#ffffff" : "#334155",
-                          borderColor: page === num ? "#4f46e5" : "#e2e8f0",
-                          boxShadow:
-                            page === num ? "0 4px 10px rgba(79, 70, 229, 0.3)" : "none",
-                        }}
-                      >
-                        {num}
-                      </button>
-                    )
-                  )}
-                </div>
+                {pageNumbers.map((num, idx) =>
+                  num === "..." ? (
+                    <span key={`dots-${idx}`} className="dots">
+                      •••
+                    </span>
+                  ) : (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => handlePageChange(num)}
+                      className={`page-btn${page === num ? " is-active" : ""}`}
+                    >
+                      {num}
+                    </button>
+                  )
+                )}
 
                 <button
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => handlePageChange(page + 1)}
-                  className="btn-press"
-                  style={{
-                    ...styles.navArrowBtn,
-                    backgroundColor: page >= totalPages ? "#f1f5f9" : "#eef2ff",
-                    color: page >= totalPages ? "#94a3b8" : "#4338ca",
-                    borderColor: page >= totalPages ? "#e2e8f0" : "#c7d2fe",
-                    cursor: page >= totalPages ? "not-allowed" : "pointer",
-                  }}
+                  className="pager__arrow"
                 >
                   Berikutnya →
                 </button>
@@ -557,370 +492,8 @@ export default function HomePage() {
       </div>
 
       {showFlashcard && (
-        <FlashcardModal
-          words={bookmarkedWords}
-          onClose={() => setShowFlashcard(false)}
-        />
+        <FlashcardModal words={bookmarkedWords} onClose={() => setShowFlashcard(false)} />
       )}
     </div>
   );
 }
-
-const styles = {
-  container: {
-    maxWidth: "1200px",
-    margin: "0 auto",
-    padding: "24px 16px 48px",
-  },
-  topActionBar: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: "10px",
-    marginBottom: "16px",
-  },
-  heroBanner: {
-    background: "linear-gradient(135deg, #312e81 0%, #4f46e5 60%, #6366f1 100%)",
-    borderRadius: "20px",
-    padding: "28px 28px",
-    color: "#ffffff",
-    marginBottom: "24px",
-    boxShadow: "0 12px 28px -8px rgba(79, 70, 229, 0.35)",
-  },
-  heroTop: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "18px",
-  },
-  pillTag: {
-    display: "inline-block",
-    backgroundColor: "rgba(255,255,255,0.16)",
-    padding: "4px 12px",
-    borderRadius: "999px",
-    fontSize: "11px",
-    fontWeight: "700",
-    letterSpacing: "0.05em",
-    marginBottom: "8px",
-  },
-  heroTitle: {
-    margin: "0 0 6px 0",
-    fontSize: "26px",
-    fontWeight: "800",
-    letterSpacing: "-0.02em",
-  },
-  heroSubtitle: {
-    margin: 0,
-    fontSize: "14px",
-    color: "#e0e7ff",
-  },
-  searchBox: {
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-    flexWrap: "wrap",
-    backgroundColor: "#ffffff",
-    padding: "8px 10px",
-    borderRadius: "16px",
-    boxShadow: "0 8px 20px rgba(0,0,0,0.12)",
-  },
-  searchIcon: { fontSize: "16px", paddingLeft: "6px" },
-  searchInput: {
-    flex: 1,
-    minWidth: "220px",
-    border: "none",
-    outline: "none",
-    padding: "10px 8px",
-    fontSize: "15px",
-    color: "#0f172a",
-    backgroundColor: "transparent",
-  },
-  clearBtn: {
-    background: "#f1f5f9",
-    border: "none",
-    borderRadius: "50%",
-    width: "26px",
-    height: "26px",
-    color: "#64748b",
-    cursor: "pointer",
-    fontSize: "12px",
-    fontWeight: "700",
-  },
-  segmentedControl: {
-    display: "inline-flex",
-    backgroundColor: "#f1f5f9",
-    padding: "4px",
-    borderRadius: "12px",
-    gap: "4px",
-  },
-  segmentBtn: {
-    border: "none",
-    borderRadius: "9px",
-    padding: "8px 14px",
-    fontSize: "12px",
-    fontWeight: "700",
-    cursor: "pointer",
-    transition: "all 0.18s ease",
-    whiteSpace: "nowrap",
-  },
-  mainLayout: {
-    display: "flex",
-    alignItems: "flex-start",
-    gap: "24px",
-    flexWrap: "wrap",
-  },
-  sidebar: {
-    width: "270px",
-    flexShrink: 0,
-    position: "sticky",
-    top: "76px",
-  },
-  sidebarCard: {
-    backgroundColor: "#ffffff",
-    border: "1px solid #e2e8f0",
-    borderRadius: "18px",
-    padding: "18px",
-    boxShadow: "0 4px 14px rgba(15, 23, 42, 0.03)",
-  },
-  sidebarTopBar: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingBottom: "12px",
-    marginBottom: "12px",
-    borderBottom: "1px solid #f1f5f9",
-  },
-  sidebarTopTitle: {
-    fontSize: "14px",
-    fontWeight: "800",
-    color: "#0f172a",
-  },
-  closeSidebarBtn: {
-    backgroundColor: "#f1f5f9",
-    border: "none",
-    borderRadius: "8px",
-    width: "28px",
-    height: "28px",
-    fontSize: "13px",
-    fontWeight: "700",
-    color: "#475569",
-    cursor: "pointer",
-  },
-  sidebarSection: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "6px",
-  },
-  sidebarHeaderRow: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "4px",
-  },
-  sidebarHeading: {
-    fontSize: "11px",
-    fontWeight: "800",
-    letterSpacing: "0.06em",
-    color: "#94a3b8",
-    marginBottom: "4px",
-  },
-  resetLink: {
-    background: "none",
-    border: "none",
-    color: "#e11d48",
-    fontSize: "11px",
-    fontWeight: "700",
-    cursor: "pointer",
-    padding: 0,
-  },
-  sidebarList: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "4px",
-  },
-  sidebarItem: {
-    width: "100%",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    border: "none",
-    borderRadius: "10px",
-    padding: "9px 12px",
-    fontSize: "13px",
-    textAlign: "left",
-    cursor: "pointer",
-    transition: "all 0.15s ease",
-  },
-  countBadge: {
-    fontSize: "11px",
-    fontWeight: "700",
-    backgroundColor: "#f1f5f9",
-    color: "#475569",
-    padding: "2px 8px",
-    borderRadius: "999px",
-  },
-  sidebarDivider: {
-    height: "1px",
-    backgroundColor: "#f1f5f9",
-    margin: "14px 0",
-  },
-  jlptGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(3, 1fr)",
-    gap: "6px",
-  },
-  jlptMiniBtn: {
-    padding: "7px 4px",
-    border: "1px solid",
-    borderRadius: "8px",
-    fontSize: "12px",
-    fontWeight: "700",
-    cursor: "pointer",
-    transition: "all 0.15s ease",
-  },
-  sidebarFlashcardBtn: {
-    width: "100%",
-    padding: "10px 12px",
-    backgroundColor: "#4f46e5",
-    color: "#ffffff",
-    border: "none",
-    borderRadius: "10px",
-    fontSize: "13px",
-    fontWeight: "700",
-    cursor: "pointer",
-  },
-  contentArea: {
-    flex: 1,
-    minWidth: "300px",
-  },
-  wotdBanner: {
-    background: "linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%)",
-    border: "1px solid #fecdd3",
-    borderRadius: "16px",
-    padding: "14px 20px",
-    marginBottom: "18px",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: "12px",
-  },
-  wotdBadge: {
-    fontSize: "10px",
-    fontWeight: "800",
-    color: "#be123c",
-    letterSpacing: "0.05em",
-  },
-  wotdWord: {
-    fontSize: "20px",
-    fontWeight: "800",
-    color: "#881337",
-    marginTop: "2px",
-  },
-  wotdKana: {
-    fontSize: "13px",
-    fontWeight: "600",
-    color: "#9f1239",
-  },
-  wotdMeaning: {
-    fontSize: "14px",
-    fontWeight: "700",
-    color: "#881337",
-    backgroundColor: "rgba(255,255,255,0.65)",
-    padding: "6px 14px",
-    borderRadius: "999px",
-  },
-  resultHeader: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: "10px",
-    marginBottom: "14px",
-  },
-  toggleSidebarBtn: {
-    padding: "8px 14px",
-    border: "1px solid",
-    borderRadius: "10px",
-    fontSize: "12px",
-    fontWeight: "700",
-    cursor: "pointer",
-    transition: "all 0.15s ease",
-  },
-  resultTitle: {
-    fontSize: "16px",
-    fontWeight: "800",
-    color: "#0f172a",
-  },
-  activeFiltersRow: {
-    display: "flex",
-    gap: "6px",
-    flexWrap: "wrap",
-  },
-  activeTag: {
-    fontSize: "11px",
-    fontWeight: "700",
-    backgroundColor: "#eef2ff",
-    color: "#4338ca",
-    padding: "4px 12px",
-    borderRadius: "999px",
-  },
-  emptyBox: {
-    backgroundColor: "#ffffff",
-    border: "1px dashed #cbd5e1",
-    borderRadius: "14px",
-    padding: "36px 20px",
-    textAlign: "center",
-    color: "#64748b",
-    fontSize: "14px",
-  },
-  paginationCard: {
-    marginTop: "24px",
-    backgroundColor: "#ffffff",
-    border: "1px solid #e2e8f0",
-    borderRadius: "16px",
-    padding: "16px 20px",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: "12px",
-    boxShadow: "0 2px 8px rgba(15, 23, 42, 0.03)",
-  },
-  pageInfo: { fontSize: "13px", color: "#64748b" },
-  paginationControls: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    flexWrap: "wrap",
-    gap: "8px",
-  },
-  navArrowBtn: {
-    padding: "9px 16px",
-    backgroundColor: "#f8fafc",
-    color: "#334155",
-    border: "1px solid #cbd5e1",
-    borderRadius: "10px",
-    fontWeight: "700",
-    fontSize: "13px",
-    transition: "all 0.15s ease",
-  },
-  pageNumbersGroup: { display: "flex", alignItems: "center", gap: "6px" },
-  pageNumberBtn: {
-    minWidth: "36px",
-    height: "36px",
-    padding: "0 10px",
-    border: "1px solid",
-    borderRadius: "10px",
-    fontWeight: "700",
-    fontSize: "13px",
-    cursor: "pointer",
-    transition: "all 0.15s ease",
-  },
-  ellipsis: {
-    color: "#94a3b8",
-    fontSize: "12px",
-    padding: "0 4px",
-    letterSpacing: "1px",
-  },
-};
