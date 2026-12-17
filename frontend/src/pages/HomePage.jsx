@@ -1,7 +1,14 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import * as wanakana from "wanakana";
-import { searchWords, getUserBookmarks, toggleBookmark, getSavedUser } from "../api";
+import {
+  searchWords,
+  getUserBookmarks,
+  toggleBookmark,
+  getSavedUser,
+  getKanjiIndex,
+  getWordsByKanji,
+} from "../api";
 import WordCard from "../components/WordCard";
 import FlashcardModal from "../components/FlashcardModal";
 
@@ -80,6 +87,12 @@ export default function HomePage() {
   const [bookmarkedWords, setBookmarkedWords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showFlashcard, setShowFlashcard] = useState(false);
+  const [showFlashHint, setShowFlashHint] = useState(false);
+  const [kanjiIndex, setKanjiIndex] = useState([]);
+  const [kanjiLoading, setKanjiLoading] = useState(false);
+  const [selectedKanji, setSelectedKanji] = useState(null);
+  const [kanjiWords, setKanjiWords] = useState([]);
+  const [kanjiWordsLoading, setKanjiWordsLoading] = useState(false);
   const [showSidebar, setShowSidebar] = useState(
     () => typeof window !== "undefined" && window.innerWidth >= 1024
   );
@@ -142,7 +155,55 @@ export default function HomePage() {
       await toggleBookmark(wordId);
       await loadBookmarks();
     } catch (err) {
+      if (err.status === 401) {
+        alert("Sesi kamu sudah berakhir. Silakan login lagi.");
+        navigate("/login");
+        return;
+      }
       alert(err.message);
+    }
+  };
+
+  const handleOpenFlashcard = () => {
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+    if (bookmarkedWords.length === 0) {
+      setShowFlashHint((prev) => !prev);
+      return;
+    }
+    setShowFlashcard(true);
+  };
+
+  const openKanjiIndex = async () => {
+    setActiveTab("kanji");
+    setSelectedKanji(null);
+    if (kanjiIndex.length > 0 || kanjiLoading) return;
+
+    setKanjiLoading(true);
+    try {
+      const data = await getKanjiIndex();
+      setKanjiIndex(data.items || []);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setKanjiLoading(false);
+    }
+  };
+
+  const openKanjiDetail = async (kanjiChar) => {
+    setActiveTab("kanji-detail");
+    setSelectedKanji(kanjiChar);
+    setKanjiWordsLoading(true);
+    setKanjiWords([]);
+    try {
+      const data = await getWordsByKanji(kanjiChar);
+      setKanjiWords(data.items || []);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setKanjiWordsLoading(false);
     }
   };
 
@@ -312,6 +373,30 @@ export default function HomePage() {
                     <span className="side-count">{bookmarkedIds.size}</span>
                   </button>
                 )}
+
+                <button type="button" onClick={handleOpenFlashcard} className="side-item">
+                  <span>🎴 Mode Flashcard</span>
+                  <span className="side-count">{bookmarkedWords.length}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={openKanjiIndex}
+                  className={`side-item${
+                    activeTab === "kanji" || activeTab === "kanji-detail" ? " is-active" : ""
+                  }`}
+                >
+                  <span>漢 Kelompok Kanji</span>
+                  <span className="side-count">{kanjiIndex.length || "—"}</span>
+                </button>
+
+                {showFlashHint && bookmarkedWords.length === 0 && (
+                  <p className="side-note">
+                    {user
+                      ? "Belum ada kartu. Simpan dulu beberapa kata dengan tombol ☆ Simpan Kata."
+                      : "Login dulu, lalu simpan kata untuk membuat kartu latihan."}
+                  </p>
+                )}
               </div>
 
               <div className="side-divider" />
@@ -372,7 +457,7 @@ export default function HomePage() {
                   <div className="side-divider" />
                   <button
                     type="button"
-                    onClick={() => setShowFlashcard(true)}
+                    onClick={handleOpenFlashcard}
                     className="btn btn--primary side-cta"
                   >
                     🎴 Mulai Kuis ({bookmarkedWords.length})
@@ -384,109 +469,196 @@ export default function HomePage() {
         )}
 
         <section className="content">
-          {wordOfTheDay && !query && !posFilter && activeTab === "all" && (
-            <div className="wotd">
-              <div>
-                <span className="wotd__label">✨ Kata Sorotan Hari Ini</span>
-                <div className="wotd__word">
-                  {wordOfTheDay.kanji || wordOfTheDay.kana}
-                  <span className="wotd__kana">({wordOfTheDay.kana})</span>
+          {activeTab === "kanji" ? (
+            <div className="kanji-panel animate-rise">
+              <div className="kanji-panel__head">
+                <div>
+                  <h2 className="kanji-panel__title">漢 Kelompok Kanji</h2>
+                  <p className="kanji-panel__desc">
+                    Pilih kanji untuk melihat semua kosakata yang memuat karakter tersebut.
+                  </p>
+                </div>
+                <span className="chip">
+                  {kanjiIndex.length} kanji · {total} kata
+                </span>
+              </div>
+
+              {kanjiLoading ? (
+                <div className="empty">Memuat daftar kanji...</div>
+              ) : kanjiIndex.length === 0 ? (
+                <div className="empty">
+                  <div className="empty__icon">漢</div>
+                  Belum ada kosakata berkanji di database.
+                </div>
+              ) : (
+                <div className="kanji-grid">
+                  {kanjiIndex.map((item) => (
+                    <button
+                      key={item.kanji}
+                      type="button"
+                      onClick={() => openKanjiDetail(item.kanji)}
+                      className={`kanji-chip${
+                        selectedKanji === item.kanji ? " is-active" : ""
+                      }`}
+                      title={`${item.count} kosakata memuat kanji ${item.kanji}`}
+                    >
+                      <span className="kanji-chip__char">{item.kanji}</span>
+                      <span className="kanji-chip__count">{item.count}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : activeTab === "kanji-detail" ? (
+            <>
+              <div className="kanji-detail__head">
+                <div className="kanji-detail__title">
+                  <span className="kanji-detail__char">{selectedKanji}</span>
+                  <span>
+                    {kanjiWords.length} kosakata memuat kanji ini
+                    <span style={{ display: "block", fontWeight: 500, color: "var(--ink-400)" }}>
+                      klik kanji pada kartu untuk melihat urutan goresan
+                    </span>
+                  </span>
+                </div>
+                <button type="button" onClick={openKanjiIndex} className="btn btn--sm">
+                  ← Semua kanji
+                </button>
+              </div>
+
+              {kanjiWordsLoading ? (
+                Array.from({ length: 2 }).map((_, i) => (
+                  <div className="skeleton" key={i}>
+                    <div className="sk-line sk-line--sm" />
+                    <div className="sk-line sk-line--lg" />
+                    <div className="sk-line" />
+                  </div>
+                ))
+              ) : kanjiWords.length === 0 ? (
+                <div className="empty">
+                  <div className="empty__icon">🔎</div>
+                  Tidak ada kosakata untuk kanji ini.
+                </div>
+              ) : (
+                kanjiWords.map((word) => (
+                  <WordCard
+                    key={word.id}
+                    word={word}
+                    isBookmarked={bookmarkedIds.has(word.id)}
+                    onToggleBookmark={handleToggleBookmark}
+                    isLoggedIn={Boolean(user)}
+                  />
+                ))
+              )}
+            </>
+          ) : (
+            <>
+
+            {wordOfTheDay && !query && !posFilter && activeTab === "all" && (
+              <div className="wotd">
+                <div>
+                  <span className="wotd__label">✨ Kata Sorotan Hari Ini</span>
+                  <div className="wotd__word">
+                    {wordOfTheDay.kanji || wordOfTheDay.kana}
+                    <span className="wotd__kana">({wordOfTheDay.kana})</span>
+                  </div>
+                </div>
+                <div className="wotd__meaning">{wordOfTheDay.meaning_id}</div>
+              </div>
+            )}
+
+            <div className="list-head">
+              <h2 className="list-title">
+                {activeTab === "bookmarks"
+                  ? `Daftar Hafalan Saya (${displayedList.length})`
+                  : `Daftar Kosakata (${posFilter ? displayedList.length : total})`}
+              </h2>
+              {!loading && displayedList.length > 0 && (
+                <span className="list-sub">
+                  {posFilter
+                    ? "disaring dari halaman ini"
+                    : activeTab === "all"
+                    ? `halaman ${page} · ${limit} kata per halaman`
+                    : "kosakata yang kamu simpan"}
+                </span>
+              )}
+            </div>
+
+            {loading && activeTab === "all" ? (
+              Array.from({ length: 3 }).map((_, i) => (
+                <div className="skeleton" key={i}>
+                  <div className="sk-line sk-line--sm" />
+                  <div className="sk-line sk-line--lg" />
+                  <div className="sk-line" />
+                </div>
+              ))
+            ) : displayedList.length === 0 ? (
+              <div className="empty">
+                <div className="empty__icon">🔎</div>
+                {activeTab === "bookmarks"
+                  ? "Belum ada kosakata di daftar hafalan yang sesuai filter ini."
+                  : posFilter
+                  ? "Belum ada kosakata dengan golongan tersebut di halaman ini. Coba reset filter atau pindah halaman."
+                  : "Kosakata tidak ditemukan. Coba ubah kata kunci atau filter level JLPT."}
+              </div>
+            ) : (
+              displayedList.map((word) => (
+                <WordCard
+                  key={word.id}
+                  word={word}
+                  isBookmarked={bookmarkedIds.has(word.id)}
+                  onToggleBookmark={handleToggleBookmark}
+                  isLoggedIn={Boolean(user)}
+                />
+              ))
+            )}
+
+            {activeTab === "all" && total > limit && displayedList.length > 0 && (
+              <div className="pager">
+                <div className="pager__info">
+                  Menampilkan halaman <strong>{page}</strong> dari <strong>{totalPages}</strong> ·{" "}
+                  {total} kata
+                </div>
+
+                <div className="pager__controls">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => handlePageChange(page - 1)}
+                    className="pager__arrow"
+                  >
+                    ← Sebelumnya
+                  </button>
+
+                  {pageNumbers.map((num, idx) =>
+                    num === "..." ? (
+                      <span key={`dots-${idx}`} className="dots">
+                        •••
+                      </span>
+                    ) : (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => handlePageChange(num)}
+                        className={`page-btn${page === num ? " is-active" : ""}`}
+                      >
+                        {num}
+                      </button>
+                    )
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() => handlePageChange(page + 1)}
+                    className="pager__arrow"
+                  >
+                    Berikutnya →
+                  </button>
                 </div>
               </div>
-              <div className="wotd__meaning">{wordOfTheDay.meaning_id}</div>
-            </div>
-          )}
-
-          <div className="list-head">
-            <h2 className="list-title">
-              {activeTab === "bookmarks"
-                ? `Daftar Hafalan Saya (${displayedList.length})`
-                : `Daftar Kosakata (${posFilter ? displayedList.length : total})`}
-            </h2>
-            {!loading && displayedList.length > 0 && (
-              <span className="list-sub">
-                {posFilter
-                  ? "disaring dari halaman ini"
-                  : activeTab === "all"
-                  ? `halaman ${page} · ${limit} kata per halaman`
-                  : "kosakata yang kamu simpan"}
-              </span>
             )}
-          </div>
-
-          {loading && activeTab === "all" ? (
-            Array.from({ length: 3 }).map((_, i) => (
-              <div className="skeleton" key={i}>
-                <div className="sk-line sk-line--sm" />
-                <div className="sk-line sk-line--lg" />
-                <div className="sk-line" />
-              </div>
-            ))
-          ) : displayedList.length === 0 ? (
-            <div className="empty">
-              <div className="empty__icon">🔎</div>
-              {activeTab === "bookmarks"
-                ? "Belum ada kosakata di daftar hafalan yang sesuai filter ini."
-                : posFilter
-                ? "Belum ada kosakata dengan golongan tersebut di halaman ini. Coba reset filter atau pindah halaman."
-                : "Kosakata tidak ditemukan. Coba ubah kata kunci atau filter level JLPT."}
-            </div>
-          ) : (
-            displayedList.map((word) => (
-              <WordCard
-                key={word.id}
-                word={word}
-                isBookmarked={bookmarkedIds.has(word.id)}
-                onToggleBookmark={handleToggleBookmark}
-                isLoggedIn={Boolean(user)}
-              />
-            ))
-          )}
-
-          {activeTab === "all" && total > limit && (
-            <div className="pager">
-              <div className="pager__info">
-                Menampilkan halaman <strong>{page}</strong> dari <strong>{totalPages}</strong> ·{" "}
-                {total} kata
-              </div>
-
-              <div className="pager__controls">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => handlePageChange(page - 1)}
-                  className="pager__arrow"
-                >
-                  ← Sebelumnya
-                </button>
-
-                {pageNumbers.map((num, idx) =>
-                  num === "..." ? (
-                    <span key={`dots-${idx}`} className="dots">
-                      •••
-                    </span>
-                  ) : (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => handlePageChange(num)}
-                      className={`page-btn${page === num ? " is-active" : ""}`}
-                    >
-                      {num}
-                    </button>
-                  )
-                )}
-
-                <button
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => handlePageChange(page + 1)}
-                  className="pager__arrow"
-                >
-                  Berikutnya →
-                </button>
-              </div>
-            </div>
+            </>
           )}
         </section>
       </div>

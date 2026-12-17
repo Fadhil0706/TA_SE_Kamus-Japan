@@ -60,6 +60,29 @@ class PaginatedWordsResponse(BaseModel):
     items: List[WordResponse]
 
 
+class KanjiGroupItem(BaseModel):
+    kanji: str
+    count: int
+
+
+class KanjiIndexResponse(BaseModel):
+    total_kanji: int
+    total_words_with_kanji: int
+    items: List[KanjiGroupItem]
+
+
+class KanjiWordsResponse(BaseModel):
+    kanji: str
+    total: int
+    items: List[WordResponse]
+
+
+def is_kanji_char(char: str) -> bool:
+    """True bila karakter berada di blok Kanji (CJK Unified Ideographs)."""
+    code = ord(char)
+    return 0x4E00 <= code <= 0x9FFF or 0x3400 <= code <= 0x4DBF
+
+
 # ==========================================
 # ENDPOINT PUBLIK / USER (PENCARIAN & DETAIL)
 # ==========================================
@@ -141,6 +164,57 @@ def download_csv_template():
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": "attachment; filename=template_kamus_jepang.csv"},
     )
+
+
+@router.get("/kanji-index", response_model=KanjiIndexResponse)
+def kanji_index(db: Session = Depends(get_db)):
+    """Daftar seluruh kanji yang muncul di kamus beserta jumlah kosakatanya."""
+    rows = (
+        db.query(Word.kanji)
+        .filter(Word.kanji.isnot(None), Word.kanji != "")
+        .all()
+    )
+
+    counter: dict[str, int] = {}
+    words_with_kanji = 0
+
+    for (kanji_value,) in rows:
+        chars = {c for c in (kanji_value or "") if is_kanji_char(c)}
+        if not chars:
+            continue
+        words_with_kanji += 1
+        for char in chars:
+            counter[char] = counter.get(char, 0) + 1
+
+    items = sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))
+
+    return {
+        "total_kanji": len(items),
+        "total_words_with_kanji": words_with_kanji,
+        "items": [{"kanji": k, "count": c} for k, c in items],
+    }
+
+
+@router.get("/kanji/{kanji_char}", response_model=KanjiWordsResponse)
+def words_by_kanji(kanji_char: str, db: Session = Depends(get_db)):
+    """Semua kosakata yang memuat karakter kanji tertentu."""
+    char = (kanji_char or "").strip()
+
+    if len(char) != 1 or not is_kanji_char(char):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Parameter harus berupa satu karakter kanji.",
+        )
+
+    words = (
+        db.query(Word)
+        .options(joinedload(Word.examples))
+        .filter(Word.kanji.like(f"%{char}%"))
+        .order_by(Word.id.desc())
+        .all()
+    )
+
+    return {"kanji": char, "total": len(words), "items": words}
 
 
 @router.get("/{word_id}", response_model=WordResponse)

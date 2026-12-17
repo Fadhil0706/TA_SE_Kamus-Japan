@@ -36,14 +36,29 @@ async function authFetch(endpoint, options = {}) {
     headers["Content-Type"] = "application/json";
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    const offline = new Error(
+      "Tidak bisa terhubung ke server. Pastikan backend jalan di port 8000 dan buka situs lewat http://localhost:5173"
+    );
+    offline.status = 0;
+    throw offline;
+  }
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.detail || `Terjadi kesalahan (${response.status})`);
+    const err = new Error(errorData.detail || `Terjadi kesalahan (${response.status})`);
+    err.status = response.status;
+    if (response.status === 401) {
+      clearAuthSession();
+      err.message = "Sesi kamu sudah berakhir. Silakan login lagi.";
+    }
+    throw err;
   }
 
   return response.json();
@@ -148,4 +163,16 @@ export async function deleteWord(wordId) {
   return authFetch(`/words/${wordId}`, {
     method: "DELETE",
   });
+}
+
+// ==========================================
+// 3. PENGELOMPOKKAN PER KANJI
+// ==========================================
+
+export async function getKanjiIndex() {
+  return authFetch("/words/kanji-index");
+}
+
+export async function getWordsByKanji(kanjiChar) {
+  return authFetch(`/words/kanji/${encodeURIComponent(kanjiChar)}`);
 }

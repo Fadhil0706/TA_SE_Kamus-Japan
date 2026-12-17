@@ -767,6 +767,17 @@ button {
   background: var(--line-soft);
 }
 
+.side-note {
+  margin: 2px 2px 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--amber-50);
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
 .jlpt-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1682,29 +1693,69 @@ button {
   color: var(--ink-500);
 }
 
-.flashcard {
+.fc-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.fc-progress {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-500);
+}
+
+.fc-progress strong {
+  color: var(--ink-900);
+  font-weight: 800;
+}
+
+.fc-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* Panggung untuk animasi flip 3D */
+.fc-scene {
+  perspective: 1400px;
+  cursor: pointer;
+}
+
+.fc-card {
   position: relative;
+  width: 100%;
+  height: 268px;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+
+.fc-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.fc-face {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 236px;
   padding: 26px;
   border: 1.5px solid var(--brand-200);
   border-radius: var(--r-lg);
   background: linear-gradient(150deg, #ffffff 0%, #f8fafc 100%);
+  box-shadow: var(--sh-sm);
   text-align: center;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
-.flashcard:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--sh-md);
-}
-
-.flashcard.is-flipped {
-  border-color: var(--brand-100);
+.fc-face--back {
+  transform: rotateY(180deg);
+  border-color: var(--brand-200);
   background: linear-gradient(150deg, var(--brand-50) 0%, var(--brand-100) 100%);
 }
 
@@ -1763,6 +1814,13 @@ button {
   color: var(--ink-900);
 }
 
+.fc-keys {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--ink-400);
+}
+
 .modal__controls {
   display: flex;
   gap: 8px;
@@ -1772,6 +1830,134 @@ button {
 .modal__controls .btn {
   flex: 1;
   justify-content: center;
+}
+
+/* ---------- 21b. Pengelompokan kanji ---------- */
+.kanji-panel {
+  padding: 18px 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--sh-sm);
+  margin-bottom: 16px;
+}
+
+.kanji-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.kanji-panel__title {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink-900);
+}
+
+.kanji-panel__desc {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--ink-500);
+}
+
+.kanji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.kanji-chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.kanji-chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand-200);
+  background: var(--brand-50);
+  box-shadow: var(--sh-sm);
+}
+
+.kanji-chip.is-active {
+  border-color: var(--brand-600);
+  background: var(--brand-600);
+}
+
+.kanji-chip__char {
+  font-family: var(--font-jp);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink-900);
+}
+
+.kanji-chip.is-active .kanji-chip__char {
+  color: #fff;
+}
+
+.kanji-chip__count {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-400);
+}
+
+.kanji-chip.is-active .kanji-chip__count {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.kanji-detail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-xs);
+}
+
+.kanji-detail__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-700);
+}
+
+.kanji-detail__char {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, var(--brand-500), var(--brand-700));
+  color: #fff;
+  font-family: var(--font-jp);
+  font-size: 22px;
+  font-weight: 700;
+  box-shadow: var(--sh-brand);
 }
 
 /* ---------- 22. Responsif ---------- */
