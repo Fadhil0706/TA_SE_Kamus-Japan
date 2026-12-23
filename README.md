@@ -1,52 +1,264 @@
 # FadhilHub — Kamus Bahasa Jepang
 
-Aplikasi kamus Jepang–Indonesia dengan fokus latihan kosakata: cari arti kata, lihat urutan
-goresan kanji, dengar pelafalan, simpan kata, dan uji hafalan lewat flashcard.
+![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?logo=fastapi&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479a1?logo=mysql&logoColor=white)
+
+Kamus Jepang–Indonesia berbasis web yang tidak berhenti di "mencari arti kata". Setiap entri
+dilengkapi cara baca, audio pelafalan, animasi urutan goresan kanji, dan contoh kalimat — serta
+bisa disimpan ke daftar hafalan pribadi lalu diuji dengan flashcard.
+
+Dibuat sebagai **Tugas Akhir** program *Industrial Software Engineer* (Bootcamp Japan).
+
+---
+
+## Daftar Isi
+
+- [Latar Belakang](#latar-belakang)
+- [Fitur](#fitur)
+- [Teknologi](#teknologi)
+- [Arsitektur & Struktur Proyek](#arsitektur--struktur-proyek)
+- [Skema Database](#skema-database)
+- [Daftar Endpoint API](#daftar-endpoint-api)
+- [Format CSV untuk Import Massal](#format-csv-untuk-import-massal)
+- [Menjalankan Proyek](#menjalankan-proyek)
+- [Membuat Akun Admin](#membuat-akun-admin)
+- [Dataset](#dataset)
+- [Batasan & Rencana Pengembangan](#batasan--rencana-pengembangan)
+
+---
+
+## Latar Belakang
+
+Pembelajar bahasa Jepang sering memakai kamus digital yang hanya menampilkan arti kata. Padahal
+untuk benar-benar menguasai kosakata, pembelajar perlu tahu **cara baca**, **cara menulis kanji**,
+**pelafalan**, **pemakaian dalam kalimat**, dan yang paling penting: **mengulang hafalan**.
+
+FadhilHub menggabungkan semua itu dalam satu aplikasi:
+
+1. **Cari** — pencarian cepat lintas kanji, kana, romaji, dan arti Indonesia.
+2. **Pahami** — cara baca, kelas kata, level JLPT, contoh kalimat, audio, dan urutan goresan kanji.
+3. **Hafalkan** — simpan kata favorit, lalu latih dengan flashcard yang bisa diacak.
+4. **Kelola** — admin dapat mengimpor ribuan kosakata sekaligus lewat satu file CSV.
+
+---
 
 ## Fitur
 
-- **Pencarian multi-mode** — kanji, hiragana, romaji, atau arti Indonesia; mendukung input
-  hiragana langsung (IME mode) lewat `wanakana`.
-- **Filter JLPT & jenis kata** — N5–N1, kata benda, kata sifat -i/-na, kata kerja golongan 1–3,
-  jidoshi, tadoshi.
-- **Urutan goresan kanji** — animasi SVG dari KanjiVG, lengkap dengan onyomi/kunyomi dari
-  kanjiapi.dev dan pengaturan kecepatan.
-- **Audio pelafalan** — Web Speech API (`ja-JP`) untuk kata dan contoh kalimat.
-- **Hafalan pribadi** — bookmark per akun dan mode kuis flashcard.
-- **Panel admin** — import massal kosakata via CSV (anti-duplikat), pencarian, filter, dan hapus entri.
+### Untuk Pengguna
 
-## Stack
-
-| Bagian | Teknologi |
+| Fitur | Keterangan |
 | --- | --- |
-| Frontend | React 19, Vite 8, React Router, wanakana |
-| Backend | FastAPI, SQLAlchemy, JWT (OAuth2 password flow) |
-| Database | PostgreSQL (via `DATABASE_URL`) |
+| Pencarian multi-mode | Satu kolom pencarian untuk kanji, hiragana/katakana, romaji, maupun arti Indonesia (pencarian parsial) |
+| Input hiragana langsung | Mode ketik "Hiragana" mengubah `taberu` → `たべる` saat mengetik, memakai `wanakana` |
+| Filter JLPT | N5, N4, N3, N2, N1 dengan jumlah kata per level |
+| Filter jenis kata | Kata benda, kata sifat -i/-na, kata kerja golongan 1–3, *jidoshi* (intransitif), *tadoshi* (transitif) |
+| Kartu kosakata | Kana, kanji besar, romaji, kelas kata, badge level JLPT, dan arti |
+| Audio pelafalan | Membaca kata dan contoh kalimat dengan suara Jepang (`ja-JP`) lewat Web Speech API |
+| Urutan goresan kanji | Klik kanji mana pun → animasi menulis SVG dari KanjiVG, lengkap dengan jumlah goresan, kecepatan animasi, tampil/sembunyi nomor goresan, serta onyomi & kunyomi dari kanjiapi.dev |
+| Contoh kalimat | Setiap kata punya contoh (Jepang + romaji + terjemahan); bisa dibuka semua sekaligus |
+| Bookmark / Hafalan Saya | Simpan kata ke akun sendiri, lihat daftarnya, dan jumlahnya tampil di sidebar |
+| Flashcard | Kuis dua sisi dengan **animasi flip 3D**, mode **acak**, tombol ulang, dan navigasi keyboard (`←` `→` pindah, `Spasi` balik, `Esc` tutup) |
+| Kelompok Kanji | Indeks seluruh kanji di kamus (beserta jumlah kosakatanya); klik satu kanji untuk melihat semua kata yang memuat karakter tersebut |
+| Pencarian tahan sesi | Token JWT disimpan di browser; bila kedaluwarsa, aplikasi memberi tahu dan mengarahkan ke halaman login |
+| Responsif | Tata letak menyesuaikan desktop, tablet, dan ponsel |
 
-## Struktur Proyek
+### Untuk Admin
+
+| Fitur | Keterangan |
+| --- | --- |
+| Dashboard admin | Statistik total kosakata, pencarian, dan filter level JLPT |
+| Import massal CSV | Unggah sekali untuk ribuan baris; ada **pratinjau** sebelum disimpan, baris tidak lengkap ditandai |
+| Unduh template CSV | Endpoint menyediakan template kolom yang siap diisi |
+| Anti-duplikat | Kombinasi `kanji` + `kana` yang sama akan **diperbarui**, bukan digandakan |
+| Hapus entri | Menghapus kosakata (beserta contoh kalimat dan bookmark terkait via `ON DELETE CASCADE`) |
+
+### Autentikasi & Peran
+
+- Registrasi (username, email, password) dan login memakai **username atau email**.
+- Password di-hash dengan **bcrypt**; sesi memakai **JWT** berlaku 24 jam.
+- Dua peran: `user` (fitur hafalan) dan `admin` (dashboard pengelolaan).
+- Route `/admin` dijaga di sisi klien dan setiap aksi tulis divalidasi kembali di server.
+
+---
+
+## Teknologi
+
+| Lapisan | Teknologi |
+| --- | --- |
+| Frontend | React 19, Vite 8, React Router 7, `wanakana` (konversi kana/romaji) |
+| Styling | CSS murni dengan design token (`src/index.css`) — tanpa framework CSS |
+| Backend | FastAPI, Pydantic, SQLAlchemy 2, Uvicorn |
+| Autentikasi | `python-jose` (JWT), `passlib[bcrypt]` |
+| Database | MySQL 8 (`utf8mb4`), driver PyMySQL |
+| API eksternal | [KanjiVG](https://kanjivg.tagaini.net/) (SVG goresan), [kanjiapi.dev](https://kanjiapi.dev/) (onyomi/kunyomi) |
+| Audio | Web Speech API bawaan browser |
+
+---
+
+## Arsitektur & Struktur Proyek
 
 ```
 kamus-jepang/
-├── backend/            # FastAPI: app/ (models, routers, auth), schema.sql, seed CSV
-├── frontend/           # React + Vite: src/pages, src/components, src/index.css (design system)
-├── Kotoba/             # Dataset kosakata (CSV)
-└── Kanji_N5_Lengkap.csv
+├── backend/
+│   ├── app/
+│   │   ├── main.py           # Inisialisasi FastAPI, CORS, registrasi router
+│   │   ├── database.py       # Engine & session SQLAlchemy (DATABASE_URL dari .env)
+│   │   ├── models.py         # Model User, Word, Example, Bookmark
+│   │   ├── auth.py           # Hash password, JWT, dependency get_current_user
+│   │   └── routers/
+│   │       ├── users.py      # Registrasi, login, profil, bookmark
+│   │       └── words.py      # Pencarian, detail, kanji, import CSV (admin), CRUD
+│   ├── schema.sql            # DDL MySQL (users, words, examples, bookmarks)
+│   ├── seed_kamus.csv        # Contoh data untuk uji import
+│   └── pyproject.toml        # Dependency (dikelola uv)
+├── frontend/
+│   ├── src/
+│   │   ├── api.js            # Pembungkus fetch, token, penanganan error
+│   │   ├── index.css         # Design system (token, komponen, responsif)
+│   │   ├── App.jsx           # Navbar, routing, guard admin
+│   │   ├── pages/            # HomePage, LoginPage, AdminDashboard
+│   │   └── components/       # WordCard, FlashcardModal, KanjiStrokeModal, CsvUploader
+│   └── vite.config.js        # Konfigurasi Vite (polling untuk WSL /mnt/c)
+├── Kotoba/                   # 25 file CSV dataset kosakata
+├── Kanji_N5_Lengkap.csv      # Dataset kanji/kosakata N5 (327 entri)
+└── jlpt_n5_40_words.csv      # Sampel 40 kata N5
 ```
 
-## Menjalankan
+**Alur data singkat**
 
-**Backend** (butuh Python ≥ 3.11 dan [uv](https://docs.astral.sh/uv/)):
+```
+Browser (React SPA)
+   │  fetch + Bearer token
+   ▼
+FastAPI  ──►  SQLAlchemy  ──►  MySQL
+   │
+   └─►  KanjiVG & kanjiapi.dev (hanya dari browser, untuk modal goresan)
+```
+
+Frontend memakai `API_BASE_URL = http://127.0.0.1:8000/api`, sehingga backend harus berjalan
+sebelum frontend dibuka.
+
+---
+
+## Skema Database
+
+```
+users                        words
+─────                        ─────
+id            PK             id            PK
+username      UNIQUE         kanji         NULL-able
+email         UNIQUE         kana          NOT NULL
+password_hash                romaji        NOT NULL
+role          admin|user     meaning_id    TEXT
+created_at                   part_of_speech
+                             jlpt_level    N5..N1|Umum
+                             created_at, updated_at
+                             UNIQUE (kanji, kana)   ← kunci anti-duplikat
+
+examples                     bookmarks
+────────                     ─────────
+id            PK             id         PK
+word_id       FK → words     user_id    FK → users
+sentence_jp   TEXT           word_id    FK → words
+sentence_romaji NULL-able    created_at
+sentence_id   TEXT           UNIQUE (user_id, word_id)
+```
+
+`examples` dan `bookmarks` memakai `ON DELETE CASCADE`, jadi menghapus satu kata otomatis
+membersihkan contoh kalimat dan bookmark yang menunjuk ke kata tersebut.
+
+---
+
+## Daftar Endpoint API
+
+Base URL: `http://127.0.0.1:8000/api`
+
+### Users (`/api/users`)
+
+| Method | Endpoint | Akses | Keterangan |
+| --- | --- | --- | --- |
+| POST | `/register` | Publik | Daftar akun baru (peran default `user`) |
+| POST | `/login` | Publik | Login via username/email, mengembalikan JWT + data user |
+| GET | `/me` | Login | Profil user yang sedang login |
+| GET | `/bookmarks` | Login | Daftar kata yang disimpan |
+| POST | `/bookmarks/{word_id}` | Login | Toggle simpan/hapus bookmark |
+
+### Words (`/api/words`)
+
+| Method | Endpoint | Akses | Keterangan |
+| --- | --- | --- | --- |
+| GET | `/` | Publik | Pencarian berhalaman (`q`, `jlpt`, `page`, `limit`) |
+| GET | `/{word_id}` | Publik | Detail satu kosakata beserta contoh kalimat |
+| GET | `/kanji-index` | Publik | Indeks seluruh kanji + jumlah kosakata per kanji |
+| GET | `/kanji/{karakter}` | Publik | Semua kosakata yang memuat kanji tersebut |
+| GET | `/admin/template-csv` | Publik | Unduh template CSV import |
+| POST | `/admin/import-csv` | Admin | Import massal dari file CSV |
+| POST | `/` | Admin | Tambah satu kosakata |
+| PUT | `/{word_id}` | Admin | Perbarui kosakata |
+| DELETE | `/{word_id}` | Admin | Hapus kosakata |
+
+Dokumentasi interaktif (Swagger) tersedia di `http://127.0.0.1:8000/docs`.
+
+---
+
+## Format CSV untuk Import Massal
+
+Kolom **wajib**: `kana`, `romaji`, `meaning_id`
+Kolom **opsional**: `kanji`, `part_of_speech`, `jlpt_level`, `example_jp`, `example_romaji`, `example_id`
+
+```csv
+kanji,kana,romaji,meaning_id,part_of_speech,jlpt_level,example_jp,example_romaji,example_id
+食べる,たべる,taberu,makan,Kata Kerja (Gol 2),N5,朝ごはんを食べます。,Asagohan o tabemasu.,Saya makan sarapan.
+先生,せんせい,sensei,"guru, dosen",Kata Benda,N5,先生は毎日日本語を教えています。,Sensei wa mainichi nihongo o oshiete imasu.,Guru mengajar bahasa Jepang setiap hari.
+```
+
+Aturan:
+
+- File harus **UTF-8** (BOM boleh, akan diabaikan) dan berekstensi `.csv`.
+- Baris dengan kolom wajib kosong akan **dilewati**, dan nomor barisnya dilaporkan pada hasil import.
+- Kata dengan `kanji` + `kana` yang sudah ada akan **diperbarui** (upsert), bukan digandakan.
+- `jlpt_level` di luar `N5..N1`/`Umum` otomatis dianggap `Umum`.
+
+---
+
+## Menjalankan Proyek
+
+### Prasyarat
+
+- Python ≥ 3.12 dan [`uv`](https://docs.astral.sh/uv/)
+- Node.js 22 LTS dan npm (Vite 8 mensyaratkan minimal 20.19+ atau 22.12+)
+- MySQL 8 yang aktif
+
+### 1. Siapkan database
+
+```bash
+mysql -u root -p < backend/schema.sql
+```
+
+### 2. Backend
 
 ```bash
 cd backend
-# buat file .env berisi DATABASE_URL dan SECRET_KEY
+
+# buat file .env
+cat > .env <<'EOF'
+DATABASE_URL=mysql+pymysql://USER:PASSWORD@HOST:3306/kamus_jepang
+SECRET_KEY=ganti-dengan-string-acak-panjang
+EOF
+
 uv sync
 uv run uvicorn app.main:app --reload
 ```
 
-API tersedia di `http://127.0.0.1:8000` (dokumentasi: `/docs`).
+API berjalan di `http://127.0.0.1:8000` (dokumentasi: `/docs`).
 
-**Frontend**:
+> Menjalankan dari WSL dengan proyek di `/mnt/c`? Tambahkan `WATCHFILES_FORCE_POLLING=1` di depan
+> perintah uvicorn agar auto-reload bekerja:
+> `WATCHFILES_FORCE_POLLING=1 uv run uvicorn app.main:app --reload`
+
+### 3. Frontend
 
 ```bash
 cd frontend
@@ -54,5 +266,70 @@ npm install
 npm run dev
 ```
 
-Buka `http://localhost:5173`. Backend mengizinkan origin `localhost:5173`, jadi jalankan
-frontend di port tersebut (atau sesuaikan `allow_origins` di `backend/app/main.py`).
+Buka `http://localhost:5173`.
+
+> Backend hanya mengizinkan origin `http://localhost:5173` dan `http://127.0.0.1:5173`
+> (lihat `allow_origins` di `backend/app/main.py`). Menjalankan frontend di port lain akan membuat
+> semua request gagal dengan pesan "Tidak bisa terhubung ke server".
+
+### 4. Build produksi (opsional)
+
+```bash
+cd frontend
+npm run build     # hasil di frontend/dist
+npm run preview
+```
+
+---
+
+## Membuat Akun Admin
+
+Registrasi publik selalu menghasilkan peran `user`. Untuk menjadikan sebuah akun sebagai admin,
+daftar dulu lewat aplikasi, lalu ubah perannya di database:
+
+```sql
+UPDATE users SET role = 'admin' WHERE username = 'username_kamu';
+```
+
+Logout dan login kembali agar token baru membawa peran `admin`, lalu buka `/admin`.
+
+---
+
+## Dataset
+
+| Berkas | Isi |
+| --- | --- |
+| `Kotoba/kotoba-1.csv` … `kotoba-25.csv` | ±3.700 baris data kosakata mentah (kanji, kana, romaji, arti, kelas kata, JLPT, contoh kalimat) |
+| `Kanji_N5_Lengkap.csv` | 327 entri kosakata/kanji level N5 |
+| `backend/seed_kamus.csv` | Contoh kecil untuk menguji fitur import |
+| `jlpt_n5_40_words.csv` | Sampel 40 kata N5 |
+
+Data disimpan ke database melalui fitur **Import CSV** di dashboard admin (bukan dibaca langsung
+oleh frontend), sehingga kamus bisa diperluas tanpa mengubah kode.
+
+---
+
+## Batasan & Rencana Pengembangan
+
+**Batasan saat ini**
+
+- Audio pelafalan bergantung pada Web Speech API; kualitas suara berbeda tiap browser/sistem operasi.
+- Modal urutan goresan butuh koneksi internet (KanjiVG & kanjiapi.dev diambil langsung dari browser).
+- Pencarian masih memakai `LIKE %kata%`; untuk dataset yang jauh lebih besar perlu full-text index.
+- Filter jenis kata dilakukan di sisi klien terhadap kata yang sedang tampil di halaman.
+- Belum ada fitur edit profil, reset password, dan halaman detail per level JLPT.
+
+**Rencana pengembangan**
+
+- Kuis dengan skor, statistik hafalan, dan *spaced repetition*.
+- Pencarian lanjutan (radikal kanji, jumlah goresan, filter kelas kata di server).
+- Mode gelap dan dukungan PWA/offline.
+- Pengujian otomatis (unit test API + end-to-end frontend).
+
+---
+
+## Penulis
+
+**Muhammad Fadhil** — Tugas Akhir *Industrial Software Engineer*, Bootcamp Japan.
+
+Repo: [github.com/Fadhil0706/TA_SE_Kamus-Japan](https://github.com/Fadhil0706/TA_SE_Kamus-Japan)
