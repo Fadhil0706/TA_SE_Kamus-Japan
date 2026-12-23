@@ -1,4 +1,4 @@
-# NihongoHub — Kamus Bahasa Jepang
+# FadhilHub — Kamus Bahasa Jepang
 
 Aplikasi kamus Jepang–Indonesia dengan fokus latihan kosakata: cari arti kata, lihat urutan
 goresan kanji, dengar pelafalan, simpan kata, dan uji hafalan lewat flashcard.

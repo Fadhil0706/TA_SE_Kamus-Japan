@@ -265,7 +265,7 @@ export default function HomePage() {
 
       {/* Hero */}
       <section className="hero animate-rise">
-        <span className="hero__eyebrow">🇯🇵 Platform Belajar Bahasa Jepang</span>
+        <span className="hero__eyebrow">🇯🇵 Platform Kamus Bahasa Jepang</span>
         <h1 className="hero__title">
           {user ? `Selamat belajar kembali, ${user.username}!` : "Kuasai kosakata Jepang lebih cepat"}
         </h1>

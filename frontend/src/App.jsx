@@ -26,9 +26,9 @@ export default function App() {
         <header className="topbar">
           <div className="topbar__inner">
             <Link to="/" className="brand">
-              <span className="brand__mark jp-font">辞書</span>
+              <span className="brand__mark brand__mark--name jp-font">ファディル</span>
               <span className="brand__name">
-                Nihongo<em>Hub</em>
+                Fadhil<em>Hub</em>
               </span>
             </Link>
 
