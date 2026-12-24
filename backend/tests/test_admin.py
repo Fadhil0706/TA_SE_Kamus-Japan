@@ -1,0 +1,139 @@
+"""Test fitur admin: import CSV, template, dan CRUD kosakata."""
+
+from tests.conftest import auth
+
+CSV_HEADER = "kanji,kana,romaji,meaning_id,part_of_speech,jlpt_level,example_jp,example_romaji,example_id\n"
+
+CSV_VALID = CSV_HEADER + (
+    "食べる,たべる,taberu,makan,Kata Kerja (Gol 2),N5,"
+    "朝ごはんを食べます。,Asagohan o tabemasu.,Saya makan sarapan.\n"
+    "飲む,のむ,nomu,minum,Kata Kerja (Gol 1),N5,"
+    "水を飲みます。,Mizu o nomimasu.,Saya minum air.\n"
+)
+
+
+def upload(client, token, content, filename="data.csv"):
+    return client.post(
+        "/api/words/admin/import-csv",
+        headers=auth(token),
+        files={"file": (filename, content.encode("utf-8"), "text/csv")},
+    )
+
+
+def test_import_butuh_login(client):
+    response = upload(client, "", CSV_VALID)
+
+    assert response.status_code == 401
+
+
+def test_import_ditolak_untuk_user_biasa(client, user_token):
+    response = upload(client, user_token, CSV_VALID)
+
+    assert response.status_code == 403
+    assert "Admin" in response.json()["detail"]
+
+
+def test_import_berhasil(client, admin_token):
+    response = upload(client, admin_token, CSV_VALID)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["processed"] == 2
+    assert body["skipped_rows"] == []
+
+    daftar = client.get("/api/words/").json()
+    assert daftar["total"] == 2
+
+    kata = next(item for item in daftar["items"] if item["kanji"] == "食べる")
+    assert kata["jlpt_level"] == "N5"
+    assert kata["examples"][0]["sentence_jp"] == "朝ごはんを食べます。"
+
+
+def test_import_ulang_memperbarui_tanpa_duplikat(client, admin_token):
+    upload(client, admin_token, CSV_VALID)
+
+    csv_revisi = CSV_HEADER + (
+        "食べる,たべる,taberu,\"makan, menyantap\",Kata Kerja (Gol 2),N4,"
+        "朝ごはんを食べます。,Asagohan o tabemasu.,Saya makan sarapan.\n"
+    )
+    assert upload(client, admin_token, csv_revisi).json()["processed"] == 1
+
+    daftar = client.get("/api/words/").json()
+    assert daftar["total"] == 2  # tetap 2, tidak bertambah
+
+    kata = next(item for item in daftar["items"] if item["kanji"] == "食べる")
+    assert kata["meaning_id"] == "makan, menyantap"
+    assert kata["jlpt_level"] == "N4"
+    # contoh kalimat tidak terduplikasi
+    assert len(kata["examples"]) == 1
+
+
+def test_import_melewati_baris_tidak_lengkap(client, admin_token):
+    csv_rusak = CSV_HEADER + (
+        "食べる,たべる,taberu,makan,Kata Kerja,N5,contoh,,terjemahan\n"
+        ",,,kosong total,,,\n"
+    )
+    body = upload(client, admin_token, csv_rusak).json()
+
+    assert body["processed"] == 1
+    assert body["skipped_rows"] == [3]
+
+
+def test_import_header_kurang_ditolak(client, admin_token):
+    response = upload(client, admin_token, "kanji,kana\n食べる,たべる\n")
+
+    assert response.status_code == 400
+    assert "kolom minimal" in response.json()["detail"]
+
+
+def test_import_bukan_csv_ditolak(client, admin_token):
+    response = upload(client, admin_token, "bukan csv", filename="data.txt")
+
+    assert response.status_code == 400
+
+
+def test_import_level_jlpt_tidak_dikenal_jadi_umum(client, admin_token):
+    csv_aneh = CSV_HEADER + "猫,ねこ,neko,kucing,Kata Benda,N9,contoh,,terjemahan\n"
+    upload(client, admin_token, csv_aneh)
+
+    kata = client.get("/api/words/").json()["items"][0]
+    assert kata["jlpt_level"] == "Umum"
+
+
+def test_template_csv_tersedia(client):
+    response = client.get("/api/words/admin/template-csv")
+
+    assert response.status_code == 200
+    assert "kana" in response.text
+    assert "meaning_id" in response.text
+
+
+def test_admin_tambah_update_hapus_kosakata(client, admin_token):
+    payload = {
+        "kanji": "学校",
+        "kana": "がっこう",
+        "romaji": "gakkou",
+        "meaning_id": "sekolah",
+        "part_of_speech": "Kata Benda",
+        "jlpt_level": "N5",
+        "examples": [],
+    }
+
+    dibuat = client.post("/api/words/", headers=auth(admin_token), json=payload)
+    assert dibuat.status_code == 201
+    word_id = dibuat.json()["id"]
+
+    payload["meaning_id"] = "sekolah (gedung)"
+    diubah = client.put(f"/api/words/{word_id}", headers=auth(admin_token), json=payload)
+    assert diubah.status_code == 200
+    assert diubah.json()["meaning_id"] == "sekolah (gedung)"
+
+    dihapus = client.delete(f"/api/words/{word_id}", headers=auth(admin_token))
+    assert dihapus.status_code == 200
+    assert client.get(f"/api/words/{word_id}").status_code == 404
+
+
+def test_user_biasa_tidak_bisa_menulis(client, user_token):
+    payload = {"kana": "ねこ", "romaji": "neko", "meaning_id": "kucing"}
+
+    assert client.post("/api/words/", headers=auth(user_token), json=payload).status_code == 403

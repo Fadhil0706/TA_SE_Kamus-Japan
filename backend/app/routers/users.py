@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -13,9 +13,14 @@ router = APIRouter()
 
 # --- Pydantic Schemas ---
 class UserRegisterRequest(BaseModel):
-    username: str
+    username: str = Field(
+        min_length=3,
+        max_length=50,
+        pattern=r"^[A-Za-z0-9_.\-]+$",
+        description="3–50 karakter: huruf, angka, titik, garis bawah, atau strip",
+    )
     email: EmailStr
-    password: str
+    password: str = Field(min_length=8, max_length=128)
 
 
 class UserResponse(BaseModel):

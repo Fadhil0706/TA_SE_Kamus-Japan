@@ -88,9 +88,10 @@ export default function LoginPage({ onAuthChange }) {
             <input
               type="password"
               required
+              minLength={isRegister ? 8 : undefined}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder={isRegister ? "minimal 8 karakter" : "••••••••"}
               className="input"
             />
           </label>

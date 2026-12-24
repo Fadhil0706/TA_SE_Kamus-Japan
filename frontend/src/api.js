@@ -52,7 +52,20 @@ async function authFetch(endpoint, options = {}) {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    const err = new Error(errorData.detail || `Terjadi kesalahan (${response.status})`);
+    let pesan = errorData.detail || `Terjadi kesalahan (${response.status})`;
+
+    // Validasi Pydantic (422) mengirim detail berupa array
+    if (Array.isArray(pesan)) {
+      pesan = pesan
+        .map((item) => {
+          const field = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : "";
+          const msg = String(item.msg || "tidak valid").replace(/^Value error, /, "");
+          return field ? `${field}: ${msg}` : msg;
+        })
+        .join(" · ");
+    }
+
+    const err = new Error(pesan);
     err.status = response.status;
     if (response.status === 401) {
       clearAuthSession();

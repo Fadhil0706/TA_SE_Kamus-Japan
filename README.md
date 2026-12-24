@@ -23,6 +23,7 @@ Dibuat sebagai **Tugas Akhir** program *Industrial Software Engineer* (Bootcamp 
 - [Daftar Endpoint API](#daftar-endpoint-api)
 - [Format CSV untuk Import Massal](#format-csv-untuk-import-massal)
 - [Menjalankan Proyek](#menjalankan-proyek)
+- [Pengujian Otomatis](#pengujian-otomatis)
 - [Membuat Akun Admin](#membuat-akun-admin)
 - [Dataset](#dataset)
 - [Batasan & Rencana Pengembangan](#batasan--rencana-pengembangan)
@@ -76,7 +77,9 @@ FadhilHub menggabungkan semua itu dalam satu aplikasi:
 
 ### Autentikasi & Peran
 
-- Registrasi (username, email, password) dan login memakai **username atau email**.
+- Registrasi memakai **username**, **email**, dan **password** dengan aturan: username 3–50
+  karakter (huruf, angka, `.`, `_`, `-`) dan password minimal 8 karakter.
+- Login bisa memakai **username atau email**.
 - Password di-hash dengan **bcrypt**; sesi memakai **JWT** berlaku 24 jam.
 - Dua peran: `user` (fitur hafalan) dan `admin` (dashboard pengelolaan).
 - Route `/admin` dijaga di sisi klien dan setiap aksi tulis divalidasi kembali di server.
@@ -281,6 +284,26 @@ npm run preview
 ```
 
 ---
+
+## Pengujian Otomatis
+
+Backend dilengkapi test suite (`backend/tests/`) berbasis **pytest** + `TestClient`. Seluruh test
+berjalan di atas **SQLite sementara**, jadi tidak menyentuh database MySQL produksi.
+
+```bash
+cd backend
+uv sync            # memasang dev dependency (pytest, httpx)
+uv run pytest      # menjalankan seluruh test
+```
+
+| Berkas | Cakupan |
+| --- | --- |
+| `tests/test_auth.py` | Registrasi, validasi input, login via username/email, password salah, token tidak valid |
+| `tests/test_words.py` | Pencarian (kanji/romaji/arti), filter JLPT, pagination, detail kata, indeks kanji, kata per kanji, karakter kanji tidak valid |
+| `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
+| `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
+
+Status terakhir: **40 passed**.
 
 ## Membuat Akun Admin
 

@@ -6,7 +6,6 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import or_
-from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_admin
@@ -285,30 +284,32 @@ async def import_words_csv(
         raw_jlpt = (row.get("jlpt_level") or "Umum").strip().upper()
         jlpt_level = raw_jlpt if raw_jlpt in VALID_JLPT else "Umum"
 
-        # 1. UPSERT ke tabel words (anti-duplikat berdasarkan kombinasi kanji + kana)
-        stmt = mysql_insert(Word).values(
-            kanji=kanji,
-            kana=kana,
-            romaji=romaji,
-            meaning_id=meaning_id,
-            part_of_speech=part_of_speech,
-            jlpt_level=jlpt_level,
-        )
-        upsert_stmt = stmt.on_duplicate_key_update(
-            romaji=stmt.inserted.romaji,
-            meaning_id=stmt.inserted.meaning_id,
-            part_of_speech=stmt.inserted.part_of_speech,
-            jlpt_level=stmt.inserted.jlpt_level,
-        )
-        db.execute(upsert_stmt)
-        db.flush()
-
-        # 2. Ambil ID kata yang baru masuk / diperbarui untuk menyisipkan contoh kalimat
+        # 1. UPSERT ke tabel words (anti-duplikat berdasarkan kombinasi kanji + kana).
+        #    Ditulis portabel (bukan ON DUPLICATE KEY MySQL) agar mudah diuji di SQLite.
         word_obj = (
             db.query(Word)
             .filter(Word.kanji == kanji, Word.kana == kana)
             .first()
         )
+
+        if word_obj:
+            word_obj.romaji = romaji
+            word_obj.meaning_id = meaning_id
+            word_obj.part_of_speech = part_of_speech
+            word_obj.jlpt_level = jlpt_level
+        else:
+            word_obj = Word(
+                kanji=kanji,
+                kana=kana,
+                romaji=romaji,
+                meaning_id=meaning_id,
+                part_of_speech=part_of_speech,
+                jlpt_level=jlpt_level,
+            )
+            db.add(word_obj)
+
+        # 2. flush agar ID kata tersedia untuk menyisipkan contoh kalimat
+        db.flush()
 
         example_jp = (row.get("example_jp") or "").strip()
         example_romaji = (row.get("example_romaji") or "").strip() or None
