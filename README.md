@@ -508,7 +508,7 @@ oleh frontend), sehingga kamus bisa diperluas tanpa mengubah kode.
 
 ## Penulis
 
-**Muhammad Fadhil** — ID Peserta: _(isi ID kamu di sini)_
+**Muhammad Fadhil** — ID Peserta: **P05**
 
 Tugas Akhir *Industrial Software Engineer*, Bootcamp Japan.
 
