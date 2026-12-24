@@ -1,5 +1,6 @@
 import csv
 import io
+from datetime import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
@@ -202,6 +203,111 @@ def download_csv_template():
         io.BytesIO(csv_bytes),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": "attachment; filename=template_kamus_jepang.csv"},
+    )
+
+
+@router.get("/admin/export-csv")
+def export_words_csv(
+    q: Optional[str] = Query(None, description="Filter pencarian (opsional)"),
+    jlpt: Optional[str] = Query(None, description="Filter level JLPT (opsional)"),
+    pos: Optional[str] = Query(None, description="Filter jenis kata (opsional)"),
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    """Ekspor kamus ke CSV dengan format yang sama seperti template import.
+
+    Hasilnya bisa langsung diunggah kembali lewat Import CSV — kata yang sudah ada
+    akan diperbarui, contoh kalimat tidak terduplikasi.
+    """
+    query = db.query(Word).options(joinedload(Word.examples))
+
+    if q and q.strip():
+        keyword = f"%{q.strip()}%"
+        query = query.filter(
+            or_(
+                Word.kanji.ilike(keyword),
+                Word.kana.ilike(keyword),
+                Word.romaji.ilike(keyword),
+                Word.meaning_id.ilike(keyword),
+            )
+        )
+
+    if jlpt and jlpt in VALID_JLPT:
+        query = query.filter(Word.jlpt_level == jlpt)
+
+    if pos and pos in POS_KEYWORDS:
+        query = query.filter(
+            or_(*[Word.part_of_speech.ilike(f"%{kw}%") for kw in POS_KEYWORDS[pos]])
+        )
+
+    words = query.order_by(Word.id.asc()).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "kanji",
+            "kana",
+            "romaji",
+            "meaning_id",
+            "part_of_speech",
+            "jlpt_level",
+            "example_jp",
+            "example_romaji",
+            "example_id",
+        ]
+    )
+
+    contoh_total = 0
+    for word in words:
+        contoh = word.examples or []
+        if not contoh:
+            # Kata tanpa contoh tetap diekspor (kolom contoh dikosongkan)
+            writer.writerow(
+                [
+                    word.kanji or "",
+                    word.kana,
+                    word.romaji,
+                    word.meaning_id,
+                    word.part_of_speech or "",
+                    word.jlpt_level,
+                    "",
+                    "",
+                    "",
+                ]
+            )
+            continue
+
+        # Satu baris per contoh kalimat: importer akan upsert kata yang sama
+        # dan menambahkan contohnya, jadi seluruh contoh ikut tersimpan.
+        for example in contoh:
+            contoh_total += 1
+            writer.writerow(
+                [
+                    word.kanji or "",
+                    word.kana,
+                    word.romaji,
+                    word.meaning_id,
+                    word.part_of_speech or "",
+                    word.jlpt_level,
+                    example.sentence_jp,
+                    example.sentence_romaji or "",
+                    example.sentence_id,
+                ]
+            )
+
+    # BOM UTF-8 supaya rapi saat dibuka langsung di Excel (importer sudah menanganinya)
+    csv_bytes = ("\ufeff" + output.getvalue()).encode("utf-8")
+    nama_berkas = f"kamus-jepang-{datetime.now().strftime('%Y%m%d-%H%M')}.csv"
+
+    return StreamingResponse(
+        io.BytesIO(csv_bytes),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f"attachment; filename={nama_berkas}",
+            "X-Total-Words": str(len(words)),
+            "X-Total-Examples": str(contoh_total),
+        },
     )
 
 

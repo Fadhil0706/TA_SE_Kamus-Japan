@@ -241,3 +241,36 @@ export async function getQuizHistory(limit = 20) {
 export async function resetQuizStats() {
   return authFetch("/quiz/sessions", { method: "DELETE" });
 }
+
+export async function downloadWordsCsv({ q = "", jlpt = "", pos = "" } = {}) {
+  const params = new URLSearchParams();
+  if (q) params.append("q", q);
+  if (jlpt) params.append("jlpt", jlpt);
+  if (pos) params.append("pos", pos);
+
+  const token = getToken();
+  const response = await fetch(
+    `${API_BASE_URL}/words/admin/export-csv${params.toString() ? `?${params}` : ""}`,
+    { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+  );
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.detail || `Gagal mengekspor (${response.status})`);
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const namaBerkas = /filename=([^;]+)/.exec(disposition)?.[1] || "kamus-jepang.csv";
+
+  const url = URL.createObjectURL(blob);
+  const tautan = document.createElement("a");
+  tautan.href = url;
+  tautan.download = namaBerkas.trim();
+  document.body.appendChild(tautan);
+  tautan.click();
+  tautan.remove();
+  URL.revokeObjectURL(url);
+
+  return { filename: namaBerkas.trim(), size: blob.size };
+}

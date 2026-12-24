@@ -78,6 +78,7 @@ FadhilHub menggabungkan semua itu dalam satu aplikasi:
 | Dashboard admin | Statistik total kosakata, pencarian, dan filter level JLPT |
 | Import massal CSV | Unggah sekali untuk ribuan baris; ada **pratinjau** sebelum disimpan, baris tidak lengkap ditandai |
 | Unduh template CSV | Endpoint menyediakan template kolom yang siap diisi |
+| Export CSV | Mengunduh seluruh kamus (atau hasil filter) dalam format yang **sama persis** dengan template import, jadi bisa langsung diunggah kembali |
 | Anti-duplikat | Kombinasi `kanji` + `kana` yang sama akan **diperbarui**, bukan digandakan |
 | Hapus entri | Menghapus kosakata (beserta contoh kalimat dan bookmark terkait via `ON DELETE CASCADE`) |
 
@@ -235,6 +236,7 @@ Base URL: `http://127.0.0.1:8000/api`
 | GET | `/kanji-index` | Publik | Indeks seluruh kanji + jumlah kosakata per kanji |
 | GET | `/kanji/{karakter}` | Publik | Semua kosakata yang memuat kanji tersebut |
 | GET | `/admin/template-csv` | Publik | Unduh template CSV import |
+| GET | `/admin/export-csv` | Admin | Ekspor kamus ke CSV (format identik dengan template import) |
 | POST | `/admin/import-csv` | Admin | Import massal dari file CSV |
 | POST | `/` | Admin | Tambah satu kosakata |
 | PUT | `/{word_id}` | Admin | Perbarui kosakata |
@@ -264,7 +266,20 @@ kanji,kana,romaji,meaning_id,part_of_speech,jlpt_level,example_jp,example_romaji
 先生,せんせい,sensei,"guru, dosen",Kata Benda,N5,先生は毎日日本語を教えています。,Sensei wa mainichi nihongo o oshiete imasu.,Guru mengajar bahasa Jepang setiap hari.
 ```
 
-Aturan:
+**Export CSV (tombol ⬇ Export CSV di panel admin)**
+
+Hasil export memakai kolom dan urutan yang sama dengan tabel di atas, sehingga bisa langsung
+di-import kembali:
+
+- **Satu baris per contoh kalimat.** Kata dengan 3 contoh menjadi 3 baris dengan kolom kata yang
+  sama — importer memperbarui kata yang sama (upsert) lalu menambahkan contohnya, bukan
+  menggandakan kata.
+- Kata tanpa contoh tetap diekspor (kolom `example_*` kosong).
+- Berkas memakai BOM UTF-8 agar rapi saat dibuka di Excel; importer mengabaikan BOM.
+- Filter pencarian/level yang aktif di panel admin ikut diterapkan saat export.
+- Ekspor lalu impor ulang **tidak mengubah apa pun** (idempoten) — diuji otomatis.
+
+Aturan import:
 
 - File harus **UTF-8** (BOM boleh, akan diabaikan) dan berekstensi `.csv`.
 - Baris dengan kolom wajib kosong akan **dilewati**, dan nomor barisnya dilaporkan pada hasil import.
@@ -384,7 +399,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
 
-Status terakhir: **61 passed** (termasuk kuis/statistik, filter lanjutan, dan alur lupa password).
+Status terakhir: **68 passed** (termasuk kuis/statistik, filter lanjutan, lupa password, dan ekspor CSV).
 
 ## Membuat Akun Admin
 

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { searchWords, deleteWord, getSavedUser } from "../api";
+import { searchWords, deleteWord, getSavedUser, downloadWordsCsv } from "../api";
 import CsvUploader from "../components/CsvUploader";
 
 export default function AdminDashboard() {
@@ -10,6 +10,8 @@ export default function AdminDashboard() {
   const [jlptFilter, setJlptFilter] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportNote, setExportNote] = useState("");
 
   const limit = 20;
 
@@ -39,6 +41,19 @@ export default function AdminDashboard() {
       fetchWordsList();
     } catch (err) {
       alert(`Gagal menghapus: ${err.message}`);
+    }
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    setExportNote("");
+    try {
+      const hasil = await downloadWordsCsv({ q: query, jlpt: jlptFilter });
+      setExportNote(`✅ Berkas ${hasil.filename} diunduh (${Math.round(hasil.size / 1024)} KB)`);
+    } catch (err) {
+      setExportNote(`❌ ${err.message}`);
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -73,6 +88,16 @@ export default function AdminDashboard() {
           </div>
 
           <div className="toolbar-inline">
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={exporting}
+              className="btn btn--sm btn--soft"
+              title="Unduh CSV dengan format yang sama seperti template import"
+            >
+              {exporting ? "Mengekspor..." : "⬇ Export CSV"}
+            </button>
+
             <input
               type="text"
               placeholder="Cari kanji, kana, romaji, atau arti..."
@@ -158,6 +183,12 @@ export default function AdminDashboard() {
             </tbody>
           </table>
         </div>
+
+        {exportNote && (
+          <p className="hint" style={{ marginTop: "10px" }}>
+            {exportNote}
+          </p>
+        )}
 
         <div className="pager" style={{ marginTop: "16px", boxShadow: "none", background: "transparent", padding: "0" }}>
           <span className="pager__info">
