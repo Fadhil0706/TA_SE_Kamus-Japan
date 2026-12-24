@@ -23,6 +23,7 @@ Dibuat sebagai **Tugas Akhir** program *Industrial Software Engineer* (Bootcamp 
 - [Daftar Endpoint API](#daftar-endpoint-api)
 - [Format CSV untuk Import Massal](#format-csv-untuk-import-massal)
 - [Menjalankan Proyek](#menjalankan-proyek)
+- [Menjalankan dengan Docker](#menjalankan-dengan-docker)
 - [Pengujian Otomatis](#pengujian-otomatis)
 - [Membuat Akun Admin](#membuat-akun-admin)
 - [Dataset](#dataset)
@@ -124,6 +125,11 @@ kamus-jepang/
 │   │   ├── pages/            # HomePage, LoginPage, AdminDashboard
 │   │   └── components/       # WordCard, FlashcardModal, KanjiStrokeModal, CsvUploader
 │   └── vite.config.js        # Konfigurasi Vite (polling untuk WSL /mnt/c)
+├── db/
+│   ├── schema.sql            # DDL MySQL (dijalankan otomatis oleh container db)
+│   └── seed.sql              # data awal: 343 kosakata + contoh kalimat + akun admin
+├── docker-compose.yml        # menyalakan db + api + web sekaligus
+├── .env.example              # contoh konfigurasi (salin jadi .env)
 ├── Kotoba/                   # 25 file CSV dataset kosakata
 ├── Kanji_N5_Lengkap.csv      # Dataset kanji/kosakata N5 (327 entri)
 └── jlpt_n5_40_words.csv      # Sampel 40 kata N5
@@ -285,6 +291,40 @@ npm run preview
 
 ---
 
+## Menjalankan dengan Docker
+
+Cara tercepat mencoba aplikasi: satu perintah menyalakan database, API, dan web sekaligus.
+
+```bash
+cp .env.example .env      # lalu isi password MySQL & SECRET_KEY
+docker compose up --build
+```
+
+| Alamat | Isi |
+| --- | --- |
+| http://localhost:8080 | Aplikasi web (React, disajikan nginx) |
+| http://localhost:8000/docs | Dokumentasi API (Swagger) |
+| `db:3306` | MySQL, hanya bisa diakses dari jaringan internal Compose |
+
+**Layanan pada `docker-compose.yml`**
+
+| Service | Folder | Keterangan |
+| --- | --- | --- |
+| `db` | `db/` | MySQL 8.4. `db/schema.sql` lalu `db/seed.sql` dijalankan **sekali** saat volume masih kosong, sehingga kamus langsung berisi 343 kosakata + 2.868 contoh kalimat |
+| `api` | `backend/` | FastAPI (uvicorn, `0.0.0.0:8000`), dependensi dipasang dengan `uv sync --frozen --no-dev` |
+| `web` | `frontend/` | Multi-stage build: Vite membangun berkas statis, lalu disajikan nginx |
+
+**Akun admin contoh (dari seed):** `admin` / `admin12345`
+
+**Hal yang perlu diingat**
+
+- Di dalam container, alamat database adalah **`db`**, bukan `localhost`.
+- Data tersimpan di volume `db-data`, jadi tetap ada setelah `docker compose down` maupun `up` ulang. Untuk menghapusnya: `docker compose down -v`.
+- `schema.sql`/`seed.sql` hanya dijalankan saat volume **masih kosong**. Setelah mengubahnya: `docker compose down -v` lalu `up --build`.
+- Alamat API ditanam ke JavaScript saat build (`ARG VITE_API_URL=http://localhost:8000`), jadi mengubahnya butuh build ulang (`up --build`).
+- Bila password MySQL mengandung karakter khusus (`@`, `:`, `/`), URL-encode dulu di `DATABASE_URL`.
+- Berkas `.env`, `node_modules`, dan `.venv` tidak ikut ke image maupun ke repo (lihat `.gitignore` dan `.dockerignore`).
+
 ## Pengujian Otomatis
 
 Backend dilengkapi test suite (`backend/tests/`) berbasis **pytest** + `TestClient`. Seluruh test
@@ -353,6 +393,8 @@ oleh frontend), sehingga kamus bisa diperluas tanpa mengubah kode.
 
 ## Penulis
 
-**Muhammad Fadhil** — Tugas Akhir *Industrial Software Engineer*, Bootcamp Japan.
+**Muhammad Fadhil** — ID Peserta: _(isi ID kamu di sini)_
+
+Tugas Akhir *Industrial Software Engineer*, Bootcamp Japan.
 
 Repo: [github.com/Fadhil0706/TA_SE_Kamus-Japan](https://github.com/Fadhil0706/TA_SE_Kamus-Japan)
