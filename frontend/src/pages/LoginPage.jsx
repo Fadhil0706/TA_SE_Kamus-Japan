@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { loginUser, registerUser } from "../api";
+import { loginUser, registerUser, resetPassword } from "../api";
 
 export default function LoginPage({ onAuthChange }) {
   const navigate = useNavigate();
   const [isRegister, setIsRegister] = useState(false);
+  const [isReset, setIsReset] = useState(false);
 
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -20,7 +21,13 @@ export default function LoginPage({ onAuthChange }) {
     setLoading(true);
 
     try {
-      if (isRegister) {
+      if (isReset) {
+        await resetPassword({ username, email, newPassword: password });
+        setIsReset(false);
+        setIsRegister(false);
+        setInfo("Password berhasil diganti. Silakan masuk dengan password baru.");
+        setPassword("");
+      } else if (isRegister) {
         await registerUser({ username, email, password });
         setIsRegister(false);
         setInfo("Registrasi berhasil! Silakan masuk dengan akun baru kamu.");
@@ -48,9 +55,13 @@ export default function LoginPage({ onAuthChange }) {
         <div className="auth__mark jp-font" style={{ fontSize: "24px" }}>
           辞
         </div>
-        <h1 className="auth__title">{isRegister ? "Daftar akun user" : "Masuk ke NihonggoHub"}</h1>
+        <h1 className="auth__title">
+          {isReset ? "Lupa password" : isRegister ? "Daftar akun user" : "Masuk ke NihonggoHub"}
+        </h1>
         <p className="auth__desc">
-          {isRegister
+          {isReset
+            ? "Masukkan username dan email yang terdaftar, lalu tentukan password baru."
+            : isRegister
             ? "Buat akun untuk menyimpan kosakata favoritmu."
             : "Masuk sebagai user atau admin pengelola kamus."}
         </p>
@@ -60,7 +71,7 @@ export default function LoginPage({ onAuthChange }) {
 
         <form onSubmit={handleSubmit}>
           <label className="field">
-            <span className="field__label">{isRegister ? "Username" : "Username atau Email"}</span>
+            <span className="field__label">{isRegister || isReset ? "Username" : "Username atau Email"}</span>
             <input
               type="text"
               required
@@ -71,9 +82,9 @@ export default function LoginPage({ onAuthChange }) {
             />
           </label>
 
-          {isRegister && (
+          {(isRegister || isReset) && (
             <label className="field">
-              <span className="field__label">Email</span>
+              <span className="field__label">Email terdaftar</span>
               <input
                 type="email"
                 required
@@ -86,17 +97,32 @@ export default function LoginPage({ onAuthChange }) {
           )}
 
           <label className="field">
-            <span className="field__label">Password</span>
+            <span className="field__label">{isReset ? "Password baru" : "Password"}</span>
             <input
               type="password"
               required
-              minLength={isRegister ? 8 : undefined}
+              minLength={isRegister || isReset ? 8 : undefined}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={isRegister ? "minimal 8 karakter" : "••••••••"}
+              placeholder={isRegister || isReset ? "minimal 8 karakter" : "••••••••"}
               className="input"
             />
           </label>
+
+          {!isRegister && !isReset && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsReset(true);
+                setError("");
+                setInfo("");
+                setPassword("");
+              }}
+              className="link-btn auth__forgot"
+            >
+              Lupa password?
+            </button>
+          )}
 
           <button
             type="submit"
@@ -104,24 +130,40 @@ export default function LoginPage({ onAuthChange }) {
             className="btn btn--primary btn--block"
             style={{ padding: "12px", marginTop: "6px" }}
           >
-            {loading ? "Memproses..." : isRegister ? "Daftar Sekarang" : "Masuk"}
+            {loading ? "Memproses..." : isReset ? "Ganti Password" : isRegister ? "Daftar Sekarang" : "Masuk"}
           </button>
         </form>
 
         <div className="auth__switch">
-          {isRegister ? "Sudah punya akun? " : "Belum punya akun? "}
-          <button
-            type="button"
-            onClick={() => {
-              setIsRegister(!isRegister);
-              setError("");
-              setInfo("");
-            }}
-            className="link-btn"
-            style={{ fontSize: "13px" }}
-          >
-            {isRegister ? "Masuk di sini" : "Daftar User Baru"}
-          </button>
+          {isReset ? (
+            <button
+              type="button"
+              onClick={() => {
+                setIsReset(false);
+                setError("");
+              }}
+              className="link-btn"
+              style={{ fontSize: "13px" }}
+            >
+              ← Kembali ke halaman masuk
+            </button>
+          ) : (
+            <>
+              {isRegister ? "Sudah punya akun? " : "Belum punya akun? "}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRegister(!isRegister);
+                  setError("");
+                  setInfo("");
+                }}
+                className="link-btn"
+                style={{ fontSize: "13px" }}
+              >
+                {isRegister ? "Masuk di sini" : "Daftar User Baru"}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

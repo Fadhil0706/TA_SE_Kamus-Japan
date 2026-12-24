@@ -39,6 +39,12 @@ class TokenResponse(BaseModel):
     user: UserResponse
 
 
+class ResetPasswordRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=50)
+    email: EmailStr
+    new_password: str = Field(min_length=8, max_length=128)
+
+
 class BookmarkItemResponse(BaseModel):
     bookmark_id: int
     word_id: int
@@ -101,6 +107,33 @@ def login_user(
         "access_token": access_token,
         "token_type": "bearer",
         "user": user,
+    }
+
+
+# --- 2b. Lupa Password (verifikasi lewat username + email) ---
+@router.post("/reset-password")
+def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+    """Mengganti password bila username dan email cocok.
+
+    Catatan keamanan: aplikasi ini belum memakai layanan email, jadi verifikasi
+    dilakukan dengan mencocokkan username + email. Untuk penggunaan publik,
+    alur sebaiknya diganti dengan token sekali pakai yang dikirim ke email.
+    """
+    user = db.query(User).filter(User.username == payload.username.strip()).first()
+
+    # Pesan seragam supaya tidak membocorkan bagian mana yang salah
+    if not user or user.email.lower() != payload.email.strip().lower():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Username dan email tidak cocok dengan akun mana pun",
+        )
+
+    user.password_hash = hash_password(payload.new_password)
+    db.commit()
+
+    return {
+        "message": "Password berhasil diganti. Silakan masuk dengan password baru.",
+        "username": user.username,
     }
 
 

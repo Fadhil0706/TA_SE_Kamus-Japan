@@ -86,6 +86,8 @@ FadhilHub menggabungkan semua itu dalam satu aplikasi:
 - Registrasi memakai **username**, **email**, dan **password** dengan aturan: username 3–50
   karakter (huruf, angka, `.`, `_`, `-`) dan password minimal 8 karakter.
 - Login bisa memakai **username atau email**.
+- **Lupa password**: verifikasi lewat username + email terdaftar, lalu tentukan password baru
+  (tanpa perlu layanan email — lihat catatan keamanan di bawah).
 - Password di-hash dengan **bcrypt**; sesi memakai **JWT** berlaku 24 jam.
 - Dua peran: `user` (fitur hafalan) dan `admin` (dashboard pengelolaan).
 - Route `/admin` dijaga di sisi klien dan setiap aksi tulis divalidasi kembali di server.
@@ -209,6 +211,7 @@ Base URL: `http://127.0.0.1:8000/api`
 | --- | --- | --- | --- |
 | POST | `/register` | Publik | Daftar akun baru (peran default `user`) |
 | POST | `/login` | Publik | Login via username/email, mengembalikan JWT + data user |
+| POST | `/reset-password` | Publik | Ganti password bila username + email cocok |
 | GET | `/me` | Login | Profil user yang sedang login |
 | GET | `/bookmarks` | Login | Daftar kata yang disimpan |
 | POST | `/bookmarks/{word_id}` | Login | Toggle simpan/hapus bookmark |
@@ -371,18 +374,47 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
 
-Status terakhir: **53 passed** (13 test khusus kuis/statistik dan filter lanjutan).
+Status terakhir: **58 passed** (termasuk kuis/statistik, filter lanjutan, dan lupa password).
 
 ## Membuat Akun Admin
 
-Registrasi publik selalu menghasilkan peran `user`. Untuk menjadikan sebuah akun sebagai admin,
-daftar dulu lewat aplikasi, lalu ubah perannya di database:
+Registrasi publik **selalu** menghasilkan peran `user` — tidak ada tombol daftar admin, supaya
+siapa pun tidak bisa membuat akun pengelola sendiri. Ada dua cara menjadi admin:
 
-```sql
-UPDATE users SET role = 'admin' WHERE username = 'username_kamu';
+**1. Pakai akun admin bawaan (Docker)**
+
+Data awal (`db/seed.sql`) sudah berisi satu akun admin:
+
+| Username | Password |
+| --- | --- |
+| `admin` | `admin12345` |
+
+Langsung masuk lewat `/login`, aplikasi akan mengarahkan ke `/admin`.
+
+**2. Promosikan akun yang sudah terdaftar**
+
+Daftar dulu lewat aplikasi (peran `user`), lalu ubah perannya:
+
+```bash
+# Docker
+docker compose exec db mysql -uroot -p"$MYSQL_ROOT_PASSWORD" kamus_jepang \
+  -e "UPDATE users SET role='admin' WHERE username='username_kamu';"
+
+# MySQL lokal (mode dev)
+mysql -u USER -p kamus_jepang \
+  -e "UPDATE users SET role='admin' WHERE username='username_kamu';"
 ```
 
-Logout dan login kembali agar token baru membawa peran `admin`, lalu buka `/admin`.
+Logout lalu login lagi (token baru membawa peran `admin`), kemudian buka `/admin`.
+Alternatif tanpa SQL: minta bantuan akun admin yang sudah ada.
+
+## Lupa Password
+
+Alur: `/login` → **Lupa password?** → isi `username` + `email` terdaftar + password baru.
+
+> **Catatan keamanan:** aplikasi ini belum memakai layanan email, sehingga verifikasi dilakukan
+> dengan mencocokkan username + email. Untuk penggunaan publik, alur ini sebaiknya diganti dengan
+> token sekali pakai yang dikirim ke email, plus pembatasan percobaan (rate limit).
 
 ---
 

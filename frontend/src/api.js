@@ -114,6 +114,13 @@ export async function loginUser(usernameOrEmail, password) {
   return data;
 }
 
+export async function resetPassword({ username, email, newPassword }) {
+  return authFetch("/users/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ username, email, new_password: newPassword }),
+  });
+}
+
 export async function getUserBookmarks() {
   return authFetch("/users/bookmarks");
 }

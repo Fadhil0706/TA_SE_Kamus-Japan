@@ -86,3 +86,65 @@ def test_token_dari_login_berbeda_tiap_sesi(client):
 
     assert token_a and token_b
     assert client.get("/api/users/me", headers=auth(token_b)).status_code == 200
+
+
+# --- Lupa password ---
+def test_reset_password_berhasil(client):
+    register(client, "budi")
+    response = client.post(
+        "/api/users/reset-password",
+        json={"username": "budi", "email": "budi@example.com", "new_password": "passwordbaru123"},
+    )
+
+    assert response.status_code == 200
+    # password lama tidak berlaku, password baru bisa dipakai
+    assert (
+        client.post("/api/users/login", data={"username": "budi", "password": PASSWORD}).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/users/login", data={"username": "budi", "password": "passwordbaru123"}
+        ).status_code
+        == 200
+    )
+
+
+def test_reset_password_email_salah(client):
+    register(client, "budi")
+    response = client.post(
+        "/api/users/reset-password",
+        json={"username": "budi", "email": "salah@example.com", "new_password": "passwordbaru123"},
+    )
+
+    assert response.status_code == 400
+    assert "tidak cocok" in response.json()["detail"]
+
+
+def test_reset_password_user_tidak_ada(client):
+    response = client.post(
+        "/api/users/reset-password",
+        json={"username": "tidakada", "email": "x@example.com", "new_password": "passwordbaru123"},
+    )
+
+    assert response.status_code == 400
+
+
+def test_reset_password_baru_terlalu_pendek(client):
+    register(client, "budi")
+    response = client.post(
+        "/api/users/reset-password",
+        json={"username": "budi", "email": "budi@example.com", "new_password": "123"},
+    )
+
+    assert response.status_code == 422
+
+
+def test_reset_password_email_tidak_case_sensitive(client):
+    register(client, "budi")
+    response = client.post(
+        "/api/users/reset-password",
+        json={"username": "budi", "email": "BUDI@Example.com", "new_password": "passwordbaru123"},
+    )
+
+    assert response.status_code == 200

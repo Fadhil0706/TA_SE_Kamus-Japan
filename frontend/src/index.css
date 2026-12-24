@@ -2476,3 +2476,10 @@ button {
   border-color: var(--line);
   color: var(--ink-700);
 }
+
+.auth__forgot {
+  display: inline-block;
+  margin: -6px 0 14px;
+  align-self: flex-end;
+  font-size: 12px;
+}
