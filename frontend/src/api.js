@@ -114,10 +114,17 @@ export async function loginUser(usernameOrEmail, password) {
   return data;
 }
 
-export async function resetPassword({ username, email, newPassword }) {
-  return authFetch("/users/reset-password", {
+export async function forgotPassword(email) {
+  return authFetch("/users/forgot-password", {
     method: "POST",
-    body: JSON.stringify({ username, email, new_password: newPassword }),
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function resetPasswordWithToken({ token, newPassword }) {
+  return authFetch("/users/reset-password-token", {
+    method: "POST",
+    body: JSON.stringify({ token, new_password: newPassword }),
   });
 }
 

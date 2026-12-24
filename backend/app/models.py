@@ -121,3 +121,18 @@ class WordStroke(Base):
         Integer, ForeignKey("words.id", ondelete="CASCADE"), primary_key=True
     )
     strokes = Column(Integer, nullable=False)
+
+
+class PasswordReset(Base):
+    """Token sekali pakai untuk mengganti password lewat tautan email."""
+
+    __tablename__ = "password_resets"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash = Column(String(64), unique=True, nullable=False, index=True)
+    expires_at = Column(TIMESTAMP, nullable=False)
+    used_at = Column(TIMESTAMP, nullable=True)
+    created_at = Column(TIMESTAMP, server_default=func.now())

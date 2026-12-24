@@ -1,11 +1,18 @@
+import hashlib
+import os
+import secrets
+from datetime import datetime, timedelta, timezone
+from typing import List, Optional
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
-from typing import List, Optional
 
 from ..database import get_db
-from ..models import User, Word, Bookmark
+from ..mailer import send_reset_email
+from ..models import Bookmark, PasswordReset, User, Word
 from ..auth import hash_password, verify_password, create_access_token, get_current_user
 
 router = APIRouter()
@@ -39,9 +46,12 @@ class TokenResponse(BaseModel):
     user: UserResponse
 
 
-class ResetPasswordRequest(BaseModel):
-    username: str = Field(min_length=3, max_length=50)
+class ForgotPasswordRequest(BaseModel):
     email: EmailStr
+
+
+class ResetPasswordTokenRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
     new_password: str = Field(min_length=8, max_length=128)
 
 
@@ -110,25 +120,87 @@ def login_user(
     }
 
 
-# --- 2b. Lupa Password (verifikasi lewat username + email) ---
-@router.post("/reset-password")
-def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
-    """Mengganti password bila username dan email cocok.
+# --- 2b. Lupa Password (tautan sekali pakai lewat email) ---
+RESET_TOKEN_MINUTES = 30
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:8080").rstrip("/")
 
-    Catatan keamanan: aplikasi ini belum memakai layanan email, jadi verifikasi
-    dilakukan dengan mencocokkan username + email. Untuk penggunaan publik,
-    alur sebaiknya diganti dengan token sekali pakai yang dikirim ke email.
+
+def _hash_token(token: str) -> str:
+    """Token disimpan sebagai hash, jadi isi database tidak bisa dipakai untuk reset."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _utc_now_naive() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+@router.post("/forgot-password")
+def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    """Membuat token reset dan mengirim tautan ke email.
+
+    Respons selalu sama, baik email terdaftar maupun tidak, supaya tidak bisa
+    dipakai menebak email mana yang ada di database.
     """
-    user = db.query(User).filter(User.username == payload.username.strip()).first()
+    pesan = {
+        "message": "Jika email terdaftar, tautan pengaturan password sudah dikirim. "
+        "Periksa kotak masuk (dan folder spam)."
+    }
 
-    # Pesan seragam supaya tidak membocorkan bagian mana yang salah
-    if not user or user.email.lower() != payload.email.strip().lower():
+    user = (
+        db.query(User)
+        .filter(func.lower(User.email) == payload.email.strip().lower())
+        .first()
+    )
+    if not user:
+        return pesan
+
+    # Batalkan token lama yang belum terpakai
+    db.query(PasswordReset).filter(
+        PasswordReset.user_id == user.id, PasswordReset.used_at.is_(None)
+    ).delete(synchronize_session=False)
+
+    token = secrets.token_urlsafe(32)
+    db.add(
+        PasswordReset(
+            user_id=user.id,
+            token_hash=_hash_token(token),
+            expires_at=_utc_now_naive() + timedelta(minutes=RESET_TOKEN_MINUTES),
+        )
+    )
+    db.commit()
+
+    reset_url = f"{FRONTEND_URL}/reset-password?token={token}"
+    terkirim = send_reset_email(user.email, user.username, reset_url)
+
+    return {**pesan, "email_sent": terkirim}
+
+
+@router.post("/reset-password-token")
+def reset_password_with_token(
+    payload: ResetPasswordTokenRequest, db: Session = Depends(get_db)
+):
+    """Mengganti password memakai token dari tautan email (sekali pakai, 30 menit)."""
+    record = (
+        db.query(PasswordReset)
+        .filter(PasswordReset.token_hash == _hash_token(payload.token.strip()))
+        .first()
+    )
+    now = _utc_now_naive()
+
+    if record is None or record.used_at is not None or record.expires_at < now:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Username dan email tidak cocok dengan akun mana pun",
+            detail="Tautan reset tidak valid atau sudah kedaluwarsa. Silakan minta tautan baru.",
+        )
+
+    user = db.query(User).filter(User.id == record.user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Akun tidak ditemukan."
         )
 
     user.password_hash = hash_password(payload.new_password)
+    record.used_at = now
     db.commit()
 
     return {

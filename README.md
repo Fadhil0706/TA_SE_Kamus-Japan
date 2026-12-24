@@ -86,8 +86,8 @@ FadhilHub menggabungkan semua itu dalam satu aplikasi:
 - Registrasi memakai **username**, **email**, dan **password** dengan aturan: username 3–50
   karakter (huruf, angka, `.`, `_`, `-`) dan password minimal 8 karakter.
 - Login bisa memakai **username atau email**.
-- **Lupa password**: verifikasi lewat username + email terdaftar, lalu tentukan password baru
-  (tanpa perlu layanan email — lihat catatan keamanan di bawah).
+- **Lupa password**: permintaan reset mengirim **tautan sekali pakai** (berlaku 30 menit) ke email
+  terdaftar. Tanpa konfigurasi SMTP, tautan dicetak ke log backend agar fitur tetap bisa didemokan.
 - Password di-hash dengan **bcrypt**; sesi memakai **JWT** berlaku 24 jam.
 - Dua peran: `user` (fitur hafalan) dan `admin` (dashboard pengelolaan).
 - Route `/admin` dijaga di sisi klien dan setiap aksi tulis divalidasi kembali di server.
@@ -173,6 +173,15 @@ created_at                   part_of_speech
                              created_at, updated_at
                              UNIQUE (kanji, kana)   ← kunci anti-duplikat
 
+password_resets
+───────────────
+id          PK
+user_id     FK → users
+token_hash  UNIQUE (hash SHA-256 dari token email)
+expires_at  TIMESTAMP
+used_at     NULL-able (sekali pakai)
+created_at
+
 quiz_sessions                quiz_answers
 ─────────────                ────────────
 id            PK             id         PK
@@ -211,7 +220,8 @@ Base URL: `http://127.0.0.1:8000/api`
 | --- | --- | --- | --- |
 | POST | `/register` | Publik | Daftar akun baru (peran default `user`) |
 | POST | `/login` | Publik | Login via username/email, mengembalikan JWT + data user |
-| POST | `/reset-password` | Publik | Ganti password bila username + email cocok |
+| POST | `/forgot-password` | Publik | Kirim tautan reset ke email terdaftar (respons selalu sama) |
+| POST | `/reset-password-token` | Publik | Ganti password memakai token dari tautan email |
 | GET | `/me` | Login | Profil user yang sedang login |
 | GET | `/bookmarks` | Login | Daftar kata yang disimpan |
 | POST | `/bookmarks/{word_id}` | Login | Toggle simpan/hapus bookmark |
@@ -374,7 +384,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
 
-Status terakhir: **58 passed** (termasuk kuis/statistik, filter lanjutan, dan lupa password).
+Status terakhir: **61 passed** (termasuk kuis/statistik, filter lanjutan, dan alur lupa password).
 
 ## Membuat Akun Admin
 
@@ -410,11 +420,41 @@ Alternatif tanpa SQL: minta bantuan akun admin yang sudah ada.
 
 ## Lupa Password
 
-Alur: `/login` → **Lupa password?** → isi `username` + `email` terdaftar + password baru.
+Alur: `/login` → **Lupa password?** → masukkan email → buka tautan di email → isi password baru
+di halaman `/reset-password`.
 
-> **Catatan keamanan:** aplikasi ini belum memakai layanan email, sehingga verifikasi dilakukan
-> dengan mencocokkan username + email. Untuk penggunaan publik, alur ini sebaiknya diganti dengan
-> token sekali pakai yang dikirim ke email, plus pembatasan percobaan (rate limit).
+Detail teknis:
+
+- Token acak 32 byte; yang disimpan di database hanya **hash SHA-256**-nya.
+- Berlaku **30 menit**, hanya bisa dipakai **sekali**, dan permintaan baru otomatis membatalkan
+  token sebelumnya.
+- Respons API selalu sama ("jika email terdaftar, tautan sudah dikirim") agar tidak bisa dipakai
+  menebak email mana yang ada.
+
+**Konfigurasi email (opsional).** Isi variabel berikut di `.env` agar email benar-benar terkirim:
+
+```env
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=akun@gmail.com
+SMTP_PASSWORD=app-password-gmail
+SMTP_FROM=akun@gmail.com
+SMTP_USE_SSL=false
+FRONTEND_URL=http://localhost:8080
+```
+
+- **Gmail:** aktifkan 2FA lalu buat *App Password* (jangan pakai password akun).
+- **Mailtrap / Ethereal:** cocok untuk demo — email tidak masuk ke penerima asli, cukup dilihat di
+  dashboard mereka.
+- **Tanpa `SMTP_HOST`:** tautan tidak terkirim, tetapi tercetak di log:
+
+  ```bash
+  docker compose logs api | grep "LUPA PASSWORD"
+  ```
+
+> **Catatan keamanan:** belum ada pembatasan jumlah permintaan (rate limit). Untuk produksi,
+> tambahkan pembatasan per IP/email dan pertimbangkan verifikasi tambahan sebelum mengganti
+> password.
 
 ---
 

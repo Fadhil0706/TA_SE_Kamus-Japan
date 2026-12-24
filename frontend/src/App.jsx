@@ -4,6 +4,7 @@ import { getSavedUser, clearAuthSession } from "./api";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import AdminDashboard from "./pages/AdminDashboard";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 
 function AdminRoute({ user, children }) {
   if (!user || user.role !== "admin") {
@@ -103,6 +104,7 @@ export default function App() {
               path="/login"
               element={<LoginPage onAuthChange={(loggedInUser) => setUser(loggedInUser)} />}
             />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route
               path="/admin"
               element={

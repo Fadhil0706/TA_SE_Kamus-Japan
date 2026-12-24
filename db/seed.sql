@@ -3220,4 +3220,4 @@ INSERT INTO examples (id, word_id, sentence_jp, sentence_romaji, sentence_id) VA
 -- Akun admin contoh untuk penilaian: username "admin", password "admin12345"
 -- Ganti password setelah login pertama bila dipakai publik.
 INSERT INTO users (username, email, password_hash, role) VALUES
-  ('admin', 'admin@fadhilhub.local', '$2b$12$/Od/buKRUEG0Od.WNX9U3uiQ5qa8H6NH1d/znV1d3SqJ/RBQhhxbO', 'admin');
+  ('admin', 'admin@example.com', '$2b$12$/Od/buKRUEG0Od.WNX9U3uiQ5qa8H6NH1d/znV1d3SqJ/RBQhhxbO', 'admin');

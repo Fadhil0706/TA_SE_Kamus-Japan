@@ -87,17 +87,61 @@ def test_token_dari_login_berbeda_tiap_sesi(client):
     assert token_a and token_b
     assert client.get("/api/users/me", headers=auth(token_b)).status_code == 200
 
+# --- Lupa password (tautan token lewat email) ---
+import pytest  # noqa: E402
 
-# --- Lupa password ---
-def test_reset_password_berhasil(client):
+
+@pytest.fixture
+def email_terkirim(monkeypatch):
+    """Tangkap tautan reset tanpa benar-benar mengirim email."""
+
+    kotak = {}
+
+    def fake_send(to_email, username, reset_url):
+        kotak["to"] = to_email
+        kotak["username"] = username
+        kotak["url"] = reset_url
+        return True
+
+    monkeypatch.setattr("app.routers.users.send_reset_email", fake_send)
+    return kotak
+
+
+def _token(url: str) -> str:
+    return url.split("token=", 1)[1]
+
+
+def test_forgot_password_mengirim_tautan(client, email_terkirim):
     register(client, "budi")
+
+    response = client.post("/api/users/forgot-password", json={"email": "budi@example.com"})
+
+    assert response.status_code == 200
+    assert response.json()["email_sent"] is True
+    assert email_terkirim["to"] == "budi@example.com"
+    assert "/reset-password?token=" in email_terkirim["url"]
+
+
+def test_forgot_password_email_tidak_terdaftar_tetap_200(client, email_terkirim):
+    response = client.post("/api/users/forgot-password", json={"email": "tidakada@example.com"})
+
+    assert response.status_code == 200
+    assert "email_sent" not in response.json()  # tidak membocorkan status
+    assert email_terkirim == {}  # tidak ada email dikirim
+
+
+def test_reset_dengan_token_berhasil(client, db, email_terkirim):
+    register(client, "budi")
+    client.post("/api/users/forgot-password", json={"email": "budi@example.com"})
+    token = _token(email_terkirim["url"])
+
     response = client.post(
-        "/api/users/reset-password",
-        json={"username": "budi", "email": "budi@example.com", "new_password": "passwordbaru123"},
+        "/api/users/reset-password-token",
+        json={"token": token, "new_password": "passwordbaru123"},
     )
 
     assert response.status_code == 200
-    # password lama tidak berlaku, password baru bisa dipakai
+    assert response.json()["username"] == "budi"
     assert (
         client.post("/api/users/login", data={"username": "budi", "password": PASSWORD}).status_code
         == 401
@@ -110,41 +154,88 @@ def test_reset_password_berhasil(client):
     )
 
 
-def test_reset_password_email_salah(client):
+def test_token_tidak_bisa_dipakai_dua_kali(client, email_terkirim):
     register(client, "budi")
+    client.post("/api/users/forgot-password", json={"email": "budi@example.com"})
+    token = _token(email_terkirim["url"])
+
+    pertama = client.post(
+        "/api/users/reset-password-token",
+        json={"token": token, "new_password": "passwordbaru123"},
+    )
+    kedua = client.post(
+        "/api/users/reset-password-token",
+        json={"token": token, "new_password": "passwordlain456"},
+    )
+
+    assert pertama.status_code == 200
+    assert kedua.status_code == 400
+    assert "kedaluwarsa" in kedua.json()["detail"]
+
+
+def test_token_kedaluwarsa_ditolak(client, db, email_terkirim):
+    from datetime import datetime, timedelta
+
+    from app.models import PasswordReset
+
+    register(client, "budi")
+    client.post("/api/users/forgot-password", json={"email": "budi@example.com"})
+    token = _token(email_terkirim["url"])
+
+    record = db.query(PasswordReset).first()
+    record.expires_at = datetime.utcnow() - timedelta(minutes=1)
+    db.commit()
+
     response = client.post(
-        "/api/users/reset-password",
-        json={"username": "budi", "email": "salah@example.com", "new_password": "passwordbaru123"},
+        "/api/users/reset-password-token",
+        json={"token": token, "new_password": "passwordbaru123"},
     )
 
     assert response.status_code == 400
-    assert "tidak cocok" in response.json()["detail"]
 
 
-def test_reset_password_user_tidak_ada(client):
+def test_token_palsu_ditolak(client):
     response = client.post(
-        "/api/users/reset-password",
-        json={"username": "tidakada", "email": "x@example.com", "new_password": "passwordbaru123"},
+        "/api/users/reset-password-token",
+        json={"token": "token-palsu-sekali", "new_password": "passwordbaru123"},
     )
 
     assert response.status_code == 400
 
 
-def test_reset_password_baru_terlalu_pendek(client):
+def test_reset_password_baru_terlalu_pendek(client, email_terkirim):
     register(client, "budi")
+    client.post("/api/users/forgot-password", json={"email": "budi@example.com"})
+
     response = client.post(
-        "/api/users/reset-password",
-        json={"username": "budi", "email": "budi@example.com", "new_password": "123"},
+        "/api/users/reset-password-token",
+        json={"token": _token(email_terkirim["url"]), "new_password": "123"},
     )
 
     assert response.status_code == 422
 
 
-def test_reset_password_email_tidak_case_sensitive(client):
+def test_minta_tautan_baru_membatalkan_token_lama(client, db, email_terkirim):
+    from app.models import PasswordReset
+
     register(client, "budi")
-    response = client.post(
-        "/api/users/reset-password",
-        json={"username": "budi", "email": "BUDI@Example.com", "new_password": "passwordbaru123"},
+    client.post("/api/users/forgot-password", json={"email": "budi@example.com"})
+    token_lama = _token(email_terkirim["url"])
+
+    client.post("/api/users/forgot-password", json={"email": "budi@example.com"})
+    token_baru = _token(email_terkirim["url"])
+
+    assert db.query(PasswordReset).count() == 1  # token lama dihapus
+    assert token_lama != token_baru
+
+    lama = client.post(
+        "/api/users/reset-password-token",
+        json={"token": token_lama, "new_password": "passwordbaru123"},
+    )
+    baru = client.post(
+        "/api/users/reset-password-token",
+        json={"token": token_baru, "new_password": "passwordbaru123"},
     )
 
-    assert response.status_code == 200
+    assert lama.status_code == 400
+    assert baru.status_code == 200

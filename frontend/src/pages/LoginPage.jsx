@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { loginUser, registerUser, resetPassword } from "../api";
+import { loginUser, registerUser, forgotPassword } from "../api";
 
 export default function LoginPage({ onAuthChange }) {
   const navigate = useNavigate();
@@ -22,11 +22,12 @@ export default function LoginPage({ onAuthChange }) {
 
     try {
       if (isReset) {
-        await resetPassword({ username, email, newPassword: password });
-        setIsReset(false);
-        setIsRegister(false);
-        setInfo("Password berhasil diganti. Silakan masuk dengan password baru.");
-        setPassword("");
+        const result = await forgotPassword(email);
+        const catatan =
+          result.email_sent === false
+            ? " SMTP belum aktif, jadi tautannya dicetak di log backend (docker compose logs api)."
+            : "";
+        setInfo(`${result.message}${catatan}`);
       } else if (isRegister) {
         await registerUser({ username, email, password });
         setIsRegister(false);
@@ -60,7 +61,7 @@ export default function LoginPage({ onAuthChange }) {
         </h1>
         <p className="auth__desc">
           {isReset
-            ? "Masukkan username dan email yang terdaftar, lalu tentukan password baru."
+            ? "Masukkan email akunmu. Kami akan mengirim tautan untuk membuat password baru."
             : isRegister
             ? "Buat akun untuk menyimpan kosakata favoritmu."
             : "Masuk sebagai user atau admin pengelola kamus."}
@@ -70,8 +71,9 @@ export default function LoginPage({ onAuthChange }) {
         {info && <div className="alert alert--ok">✅ {info}</div>}
 
         <form onSubmit={handleSubmit}>
+          {!isReset && (
           <label className="field">
-            <span className="field__label">{isRegister || isReset ? "Username" : "Username atau Email"}</span>
+            <span className="field__label">{isRegister ? "Username" : "Username atau Email"}</span>
             <input
               type="text"
               required
@@ -81,6 +83,7 @@ export default function LoginPage({ onAuthChange }) {
               className="input"
             />
           </label>
+          )}
 
           {(isRegister || isReset) && (
             <label className="field">
@@ -96,18 +99,20 @@ export default function LoginPage({ onAuthChange }) {
             </label>
           )}
 
-          <label className="field">
-            <span className="field__label">{isReset ? "Password baru" : "Password"}</span>
-            <input
-              type="password"
-              required
-              minLength={isRegister || isReset ? 8 : undefined}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={isRegister || isReset ? "minimal 8 karakter" : "••••••••"}
-              className="input"
-            />
-          </label>
+          {!isReset && (
+            <label className="field">
+              <span className="field__label">Password</span>
+              <input
+                type="password"
+                required
+                minLength={isRegister ? 8 : undefined}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={isRegister ? "minimal 8 karakter" : "••••••••"}
+                className="input"
+              />
+            </label>
+          )}
 
           {!isRegister && !isReset && (
             <button
@@ -130,7 +135,7 @@ export default function LoginPage({ onAuthChange }) {
             className="btn btn--primary btn--block"
             style={{ padding: "12px", marginTop: "6px" }}
           >
-            {loading ? "Memproses..." : isReset ? "Ganti Password" : isRegister ? "Daftar Sekarang" : "Masuk"}
+            {loading ? "Memproses..." : isReset ? "Kirim Tautan Reset" : isRegister ? "Daftar Sekarang" : "Masuk"}
           </button>
         </form>
 
