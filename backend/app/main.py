@@ -25,6 +25,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # Agar frontend bisa membaca nama berkas & jumlah baris dari header respons
+    expose_headers=["Content-Disposition", "X-Total-Words", "X-Total-Examples"],
 )
 
 # Daftarkan router (akan kita isi di langkah berikutnya)
