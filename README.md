@@ -55,13 +55,18 @@ FadhilHub menggabungkan semua itu dalam satu aplikasi:
 | Pencarian multi-mode | Satu kolom pencarian untuk kanji, hiragana/katakana, romaji, maupun arti Indonesia (pencarian parsial) |
 | Input hiragana langsung | Mode ketik "Hiragana" mengubah `taberu` → `たべる` saat mengetik, memakai `wanakana` |
 | Filter JLPT | N5, N4, N3, N2, N1 dengan jumlah kata per level |
-| Filter jenis kata | Kata benda, kata sifat -i/-na, kata kerja golongan 1–3, *jidoshi* (intransitif), *tadoshi* (transitif) |
+| Filter jenis kata | Kata benda, kata sifat -i/-na, kata kerja golongan 1–3, *jidoshi*, *tadoshi* — diproses di server sehingga jumlah dan pagination selalu akurat |
 | Kartu kosakata | Kana, kanji besar, romaji, kelas kata, badge level JLPT, dan arti |
 | Audio pelafalan | Membaca kata dan contoh kalimat dengan suara Jepang (`ja-JP`) lewat Web Speech API |
 | Urutan goresan kanji | Klik kanji mana pun → animasi menulis SVG dari KanjiVG, lengkap dengan jumlah goresan, kecepatan animasi, tampil/sembunyi nomor goresan, serta onyomi & kunyomi dari kanjiapi.dev |
 | Contoh kalimat | Setiap kata punya contoh (Jepang + romaji + terjemahan); bisa dibuka semua sekaligus |
 | Bookmark / Hafalan Saya | Simpan kata ke akun sendiri, lihat daftarnya, dan jumlahnya tampil di sidebar |
-| Flashcard | Kuis dua sisi dengan **animasi flip 3D**, mode **acak**, tombol ulang, dan navigasi keyboard (`←` `→` pindah, `Spasi` balik, `Esc` tutup) |
+| Kuis hafalan | Kartu dua sisi dengan **animasi flip 3D**, mode **acak**, penilaian sendiri (Benar/Salah), skor langsung, dan ringkasan hasil di akhir sesi |
+| Statistik hafalan | Halaman statistik: jumlah sesi, total jawaban, akurasi, progres per level JLPT, daftar kata yang sering salah, dan riwayat latihan |
+| Halaman per level JLPT | Klik N5–N1 untuk melihat seluruh kosakata level tersebut dengan pagination sendiri plus progres hafalanmu |
+| Pencarian lanjutan | Urutkan hasil (terbaru / A–Z / level / jumlah goresan) dan saring berdasarkan jumlah goresan kanji — semuanya dijalankan di server |
+| Mode gelap | Tema gelap mengikuti pengaturan sistem, bisa diganti manual lewat tombol di navbar |
+| PWA | Bisa dipasang seperti aplikasi (manifest + service worker); halaman tetap terbuka saat offline, data API selalu diambil segar |
 | Kelompok Kanji | Indeks seluruh kanji di kamus (beserta jumlah kosakatanya); klik satu kanji untuk melihat semua kata yang memuat karakter tersebut |
 | Pencarian tahan sesi | Token JWT disimpan di browser; bila kedaluwarsa, aplikasi memberi tahu dan mengarahkan ke halaman login |
 | Responsif | Tata letak menyesuaikan desktop, tablet, dan ponsel |
@@ -166,6 +171,20 @@ created_at                   part_of_speech
                              created_at, updated_at
                              UNIQUE (kanji, kana)   ← kunci anti-duplikat
 
+quiz_sessions                quiz_answers
+─────────────                ────────────
+id            PK             id         PK
+user_id       FK → users     session_id FK → quiz_sessions
+jlpt_level    NULL-able      word_id    FK → words
+total_questions              is_correct BOOLEAN
+correct_answers
+created_at
+
+word_strokes
+────────────
+word_id  PK, FK → words
+strokes  INT (jumlah goresan kanji, sumber KanjiVG)
+
 examples                     bookmarks
 ────────                     ─────────
 id            PK             id         PK
@@ -207,6 +226,15 @@ Base URL: `http://127.0.0.1:8000/api`
 | POST | `/` | Admin | Tambah satu kosakata |
 | PUT | `/{word_id}` | Admin | Perbarui kosakata |
 | DELETE | `/{word_id}` | Admin | Hapus kosakata |
+
+### Kuis & Statistik (`/api/quiz`)
+
+| Method | Endpoint | Akses | Keterangan |
+| --- | --- | --- | --- |
+| POST | `/sessions` | Login | Menyimpan satu sesi latihan (`answers: [{word_id, is_correct}]`) |
+| GET | `/sessions` | Login | Riwayat sesi latihan (terbaru dulu) |
+| GET | `/stats` | Login | Total, akurasi, progres per JLPT, kata tersulit, sesi terakhir |
+| DELETE | `/sessions` | Login | Menghapus seluruh riwayat latihan milik user |
 
 Dokumentasi interaktif (Swagger) tersedia di `http://127.0.0.1:8000/docs`.
 
@@ -343,7 +371,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
 
-Status terakhir: **40 passed**.
+Status terakhir: **53 passed** (13 test khusus kuis/statistik dan filter lanjutan).
 
 ## Membuat Akun Admin
 

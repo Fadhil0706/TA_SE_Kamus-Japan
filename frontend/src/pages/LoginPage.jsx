@@ -45,8 +45,10 @@ export default function LoginPage({ onAuthChange }) {
   return (
     <div className="auth">
       <div className="auth__card">
-        <div className="auth__mark jp-font">辞書</div>
-        <h1 className="auth__title">{isRegister ? "Daftar akun user" : "Masuk ke NihongoHub"}</h1>
+        <div className="auth__mark jp-font" style={{ fontSize: "24px" }}>
+          辞
+        </div>
+        <h1 className="auth__title">{isRegister ? "Daftar akun user" : "Masuk ke NihonggoHub"}</h1>
         <p className="auth__desc">
           {isRegister
             ? "Buat akun untuk menyimpan kosakata favoritmu."

@@ -1,4 +1,14 @@
-from sqlalchemy import Column, Integer, String, Text, Enum, TIMESTAMP, ForeignKey, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    TIMESTAMP,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from .database import Base
@@ -61,3 +71,53 @@ class Bookmark(Base):
 
     user = relationship("User", back_populates="bookmarks")
     word = relationship("Word", back_populates="bookmarks")
+
+
+class QuizSession(Base):
+    """Satu sesi latihan flashcard/kuis milik seorang user."""
+
+    __tablename__ = "quiz_sessions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    jlpt_level = Column(String(10), nullable=True)
+    total_questions = Column(Integer, nullable=False, default=0)
+    correct_answers = Column(Integer, nullable=False, default=0)
+    created_at = Column(TIMESTAMP, server_default=func.now())
+
+    answers = relationship(
+        "QuizAnswer", back_populates="session", cascade="all, delete-orphan"
+    )
+
+
+class QuizAnswer(Base):
+    """Jawaban per kata dalam satu sesi (dipakai untuk statistik 'sering salah')."""
+
+    __tablename__ = "quiz_answers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(
+        Integer,
+        ForeignKey("quiz_sessions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    word_id = Column(
+        Integer, ForeignKey("words.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    is_correct = Column(Boolean, nullable=False)
+
+    session = relationship("QuizSession", back_populates="answers")
+
+
+class WordStroke(Base):
+    """Jumlah goresan kanji per kosakata (dihitung dari data KanjiVG)."""
+
+    __tablename__ = "word_strokes"
+
+    word_id = Column(
+        Integer, ForeignKey("words.id", ondelete="CASCADE"), primary_key=True
+    )
+    strokes = Column(Integer, nullable=False)

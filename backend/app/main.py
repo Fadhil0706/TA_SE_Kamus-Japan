@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .database import engine, Base
-from .routers import words, users
+from .routers import words, users, quiz
 
 # Pastikan tabel sinkron dengan model
 Base.metadata.create_all(bind=engine)
@@ -30,6 +30,7 @@ app.add_middleware(
 # Daftarkan router (akan kita isi di langkah berikutnya)
 app.include_router(users.router, prefix="/api/users", tags=["Users & Auth"])
 app.include_router(words.router, prefix="/api/words", tags=["Words & Kamus"])
+app.include_router(quiz.router, prefix="/api/quiz", tags=["Kuis & Statistik"])
 
 
 @app.get("/")

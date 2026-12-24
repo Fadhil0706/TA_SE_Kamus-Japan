@@ -113,3 +113,40 @@ def test_kosakata_tanpa_kanji_tidak_masuk_indeks(client, db):
     body = client.get("/api/words/kanji-index").json()
     assert body["total_kanji"] == 0
     assert body["total_words_with_kanji"] == 0
+
+
+def test_filter_jenis_kata_di_server(client, many_words):
+    """Filter jenis kata harus menyaring seluruh dataset, bukan hanya satu halaman."""
+    body = client.get("/api/words/", params={"pos": "noun", "limit": 2}).json()
+
+    assert body["total"] == 5  # semua kata di fixture bertipe "Kata Benda"
+    assert len(body["items"]) == 2  # tapi hanya 2 yang dikirim (pagination tetap jalan)
+
+
+def test_filter_jenis_kata_tidak_ketemu(client, many_words):
+    body = client.get("/api/words/", params={"pos": "verb-1"}).json()
+
+    assert body["total"] == 0
+
+
+def test_urutan_az(client, many_words):
+    body = client.get("/api/words/", params={"sort": "az", "limit": 5}).json()
+
+    romaji = [item["romaji"] for item in body["items"]]
+    assert romaji == sorted(romaji)
+
+
+def test_filter_dan_urutan_goresan(client, db, many_words):
+    from app.models import WordStroke
+
+    # 先生 + 学生 = total 12 goresan (先 6 + 生 5), beri nilai berbeda untuk uji filter
+    db.add(WordStroke(word_id=many_words[0].id, strokes=11))
+    db.add(WordStroke(word_id=many_words[1].id, strokes=12))
+    db.add(WordStroke(word_id=many_words[2].id, strokes=12))
+    db.commit()
+
+    body = client.get("/api/words/", params={"strokes_min": 12, "strokes_max": 12}).json()
+    assert body["total"] == 2
+
+    urut = client.get("/api/words/", params={"sort": "strokes", "limit": 3}).json()
+    assert urut["items"][0]["id"] == many_words[0].id  # paling sedikit goresan

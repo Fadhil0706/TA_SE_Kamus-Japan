@@ -128,10 +128,23 @@ export async function toggleBookmark(wordId) {
 // 2. ENDPOINT KAMUS PUBLIK (PENCARIAN)
 // ==========================================
 
-export async function searchWords({ q = "", jlpt = "", page = 1, limit = 20 } = {}) {
+export async function searchWords({
+  q = "",
+  jlpt = "",
+  pos = "",
+  sort = "newest",
+  strokesMin = null,
+  strokesMax = null,
+  page = 1,
+  limit = 20,
+} = {}) {
   const params = new URLSearchParams();
   if (q) params.append("q", q);
   if (jlpt) params.append("jlpt", jlpt);
+  if (pos) params.append("pos", pos);
+  if (sort) params.append("sort", sort);
+  if (strokesMin) params.append("strokes_min", String(strokesMin));
+  if (strokesMax) params.append("strokes_max", String(strokesMax));
   params.append("page", String(page));
   params.append("limit", String(limit));
 
@@ -190,4 +203,27 @@ export async function getKanjiIndex() {
 
 export async function getWordsByKanji(kanjiChar) {
   return authFetch(`/words/kanji/${encodeURIComponent(kanjiChar)}`);
+}
+
+// ==========================================
+// 4. KUIS & STATISTIK HAFALAN
+// ==========================================
+
+export async function submitQuizSession({ answers, jlptLevel = null }) {
+  return authFetch("/quiz/sessions", {
+    method: "POST",
+    body: JSON.stringify({ answers, jlpt_level: jlptLevel }),
+  });
+}
+
+export async function getQuizStats() {
+  return authFetch("/quiz/stats");
+}
+
+export async function getQuizHistory(limit = 20) {
+  return authFetch(`/quiz/sessions?limit=${limit}`);
+}
+
+export async function resetQuizStats() {
+  return authFetch("/quiz/sessions", { method: "DELETE" });
 }

@@ -1,0 +1,26 @@
+{
+  "name": "FadhilHub — Kamus Bahasa Jepang",
+  "short_name": "FadhilHub",
+  "description": "Kamus Jepang–Indonesia dengan pencarian kanji, urutan goresan, audio pelafalan, dan latihan hafalan.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f7fb",
+  "theme_color": "#4f46e5",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

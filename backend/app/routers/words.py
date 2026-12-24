@@ -5,16 +5,31 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_admin
 from ..database import get_db
-from ..models import Example, User, Word
+from ..models import Example, User, Word, WordStroke
 
 router = APIRouter()
 
 VALID_JLPT = {"N5", "N4", "N3", "N2", "N1", "Umum"}
+
+# Pemetaan jenis kata -> kata kunci pada kolom part_of_speech.
+# Dipakai agar filter berjalan di server (akurat untuk semua halaman, bukan hanya yang tampil).
+POS_KEYWORDS = {
+    "noun": ["benda", "noun", "meishi"],
+    "adj-i": ["sifat-i", "sifat - i", "i-adj", "keiyoushi"],
+    "adj-na": ["sifat-na", "sifat - na", "na-adj"],
+    "verb-1": ["gol 1", "gol. 1", "golongan 1", "kel 1", "kelompok 1", "godan", "grup 1"],
+    "verb-2": ["gol 2", "gol. 2", "golongan 2", "kel 2", "kelompok 2", "ichidan", "grup 2"],
+    "verb-3": ["gol 3", "gol. 3", "golongan 3", "kel 3", "kelompok 3", "irregular", "grup 3"],
+    "jidoshi": ["jidoshi", "intransitif", "intransitive", "自動詞"],
+    "tadoshi": ["tadoshi", "transitif", "transitive", "他動詞"],
+}
+
+SORT_OPTIONS = {"newest", "az", "level", "strokes"}
 
 
 # --- Pydantic Schemas ---
@@ -91,6 +106,13 @@ def is_kanji_char(char: str) -> bool:
 def search_words(
     q: Optional[str] = Query(None, description="Cari Kanji, Kana, Romaji, atau Arti"),
     jlpt: Optional[str] = Query(None, description="Filter level: N5, N4, N3, N2, N1, Umum"),
+    pos: Optional[str] = Query(
+        None,
+        description="Filter jenis kata: noun, adj-i, adj-na, verb-1, verb-2, verb-3, jidoshi, tadoshi",
+    ),
+    sort: str = Query("newest", description="Urutan: newest, az, level, strokes"),
+    strokes_min: Optional[int] = Query(None, ge=1, le=40, description="Goresan minimal"),
+    strokes_max: Optional[int] = Query(None, ge=1, le=40, description="Goresan maksimal"),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
@@ -111,14 +133,32 @@ def search_words(
     if jlpt and jlpt in VALID_JLPT:
         query = query.filter(Word.jlpt_level == jlpt)
 
+    if pos and pos in POS_KEYWORDS:
+        query = query.filter(
+            or_(*[Word.part_of_speech.ilike(f"%{kw}%") for kw in POS_KEYWORDS[pos]])
+        )
+
+    needs_strokes = bool(strokes_min or strokes_max) or sort == "strokes"
+    if needs_strokes:
+        query = query.outerjoin(WordStroke, WordStroke.word_id == Word.id)
+        if strokes_min:
+            query = query.filter(WordStroke.strokes >= strokes_min)
+        if strokes_max:
+            query = query.filter(WordStroke.strokes <= strokes_max)
+
     total = query.count()
     offset = (page - 1) * limit
-    items = (
-        query.order_by(Word.id.desc())
-        .offset(offset)
-        .limit(limit)
-        .all()
-    )
+
+    if sort == "az":
+        query = query.order_by(Word.romaji.asc(), Word.id.asc())
+    elif sort == "level":
+        query = query.order_by(Word.jlpt_level.asc(), Word.kana.asc())
+    elif sort == "strokes":
+        query = query.order_by(func.coalesce(WordStroke.strokes, 999).asc(), Word.romaji.asc())
+    else:
+        query = query.order_by(Word.id.desc())
+
+    items = query.offset(offset).limit(limit).all()
 
     return {
         "total": total,

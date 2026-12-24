@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Link, NavLink, Navigate } from "react-router-dom";
 import { getSavedUser, clearAuthSession } from "./api";
 import HomePage from "./pages/HomePage";
@@ -15,6 +15,23 @@ function AdminRoute({ user, children }) {
 export default function App() {
   const [user, setUser] = useState(() => getSavedUser());
 
+  const [theme, setTheme] = useState(() => {
+    if (typeof window === "undefined") return "light";
+    const stored = localStorage.getItem("kamus_theme");
+    if (stored === "dark" || stored === "light") return stored;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    localStorage.setItem("kamus_theme", next);
+    setTheme(next);
+  };
+
   const handleLogout = () => {
     clearAuthSession();
     setUser(null);
@@ -26,13 +43,23 @@ export default function App() {
         <header className="topbar">
           <div className="topbar__inner">
             <Link to="/" className="brand">
-              <span className="brand__mark brand__mark--name jp-font">ファディル</span>
+              <span className="brand__mark brand__mark--kanji jp-font">辞</span>
               <span className="brand__name">
-                Fadhil<em>Hub</em>
+                Nihonggo<em>Hub</em>
               </span>
             </Link>
 
             <nav className="nav">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="icon-btn"
+                title={theme === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap"}
+                aria-label="Ganti tema"
+              >
+                {theme === "dark" ? "☀️" : "🌙"}
+              </button>
+
               <NavLink
                 to="/"
                 end
