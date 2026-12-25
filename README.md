@@ -298,8 +298,19 @@ Aturan import:
 
 ### 1. Siapkan database
 
+Pilihan paling mudah: pakai MySQL milik Docker. Cukup menyalakan layanan `db` saja — port-nya
+dibuka di `127.0.0.1:3307` (3307 dipakai agar tidak bentrok dengan MySQL yang sudah terpasang di
+port 3306) dan seluruh tabel + data contoh sudah terisi otomatis.
+
 ```bash
-mysql -u root -p < backend/schema.sql
+docker compose up -d db
+```
+
+Kalau ingin memakai MySQL sendiri di komputer:
+
+```bash
+mysql -u root -p < db/schema.sql
+mysql -u root -p < db/seed.sql
 ```
 
 ### 2. Backend
@@ -307,9 +318,9 @@ mysql -u root -p < backend/schema.sql
 ```bash
 cd backend
 
-# buat file .env
+# buat file .env (berisi alamat database yang akan dipakai)
 cat > .env <<'EOF'
-DATABASE_URL=mysql+pymysql://USER:PASSWORD@HOST:3306/kamus_jepang
+DATABASE_URL=mysql+pymysql://kamus:<PASSWORD>@127.0.0.1:3307/kamus_jepang
 SECRET_KEY=ganti-dengan-string-acak-panjang
 EOF
 
@@ -318,6 +329,14 @@ uv run uvicorn app.main:app --reload
 ```
 
 API berjalan di `http://127.0.0.1:8000` (dokumentasi: `/docs`).
+
+- Isi `<PASSWORD>` disamakan dengan `MYSQL_PASSWORD` di `.env` root (dipakai Docker).
+- Kalau memakai MySQL sendiri, ganti `127.0.0.1:3307` menjadi `127.0.0.1:3306` dan sesuaikan
+  user/password-nya.
+- `DATABASE_URL` boleh dikosongkan **asal** variabel `MYSQL_USER`, `MYSQL_PASSWORD`, dan
+  `MYSQL_DATABASE` tersedia — backend akan menyusun alamatnya otomatis. Bila semuanya tidak ada,
+  backend berhenti dengan pesan yang menjelaskan apa yang harus diisi (bukan error SQLAlchemy
+  `Expected string or URL object, got None`).
 
 > Menjalankan dari WSL dengan proyek di `/mnt/c`? Tambahkan `WATCHFILES_FORCE_POLLING=1` di depan
 > perintah uvicorn agar auto-reload bekerja:

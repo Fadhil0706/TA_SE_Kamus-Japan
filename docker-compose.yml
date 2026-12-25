@@ -16,6 +16,10 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+    ports:
+      # Dibuka hanya di localhost, dipakai saat backend dijalankan langsung (tanpa container).
+      # 3307 dipilih agar tidak bentrok dengan MySQL yang mungkin sudah ada di port 3306.
+      - "127.0.0.1:3307:3306"
 
   api:
     build: ./backend
