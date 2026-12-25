@@ -239,3 +239,93 @@ def test_minta_tautan_baru_membatalkan_token_lama(client, db, email_terkirim):
 
     assert lama.status_code == 400
     assert baru.status_code == 200
+
+# --- Status SMTP & email uji (admin) ---
+def test_forgot_password_menyertakan_status_smtp(client, monkeypatch):
+    register(client, "budi")
+    monkeypatch.setattr("app.routers.users.smtp_is_configured", lambda: True)
+    monkeypatch.setattr("app.routers.users.send_reset_email", lambda *a, **k: True)
+
+    response = client.post("/api/users/forgot-password", json={"email": "budi@example.com"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["email_sent"] is True
+    assert body["smtp_configured"] is True
+
+
+def test_forgot_password_smtp_belum_diatur(client, monkeypatch):
+    register(client, "budi")
+    monkeypatch.setattr("app.routers.users.smtp_is_configured", lambda: False)
+    monkeypatch.setattr("app.routers.users.send_reset_email", lambda *a, **k: False)
+
+    body = client.post(
+        "/api/users/forgot-password", json={"email": "budi@example.com"}
+    ).json()
+
+    assert body["email_sent"] is False
+    assert body["smtp_configured"] is False
+
+
+def test_email_uji_butuh_admin(client, user_token):
+    response = client.post(
+        "/api/users/admin/test-email",
+        json={"email": "tujuan@example.com"},
+        headers=auth(user_token),
+    )
+
+    assert response.status_code == 403
+
+
+def test_email_uji_tanpa_login_ditolak(client):
+    response = client.post(
+        "/api/users/admin/test-email", json={"email": "tujuan@example.com"}
+    )
+
+    assert response.status_code == 401
+
+
+def test_email_uji_berhasil(client, admin_token, monkeypatch):
+    terkirim = {}
+
+    def fake_send(to_email):
+        terkirim["to"] = to_email
+        return True, f"Email uji terkirim ke {to_email}"
+
+    monkeypatch.setattr("app.routers.users.send_test_email", fake_send)
+
+    response = client.post(
+        "/api/users/admin/test-email",
+        json={"email": "saya@example.com"},
+        headers=auth(admin_token),
+    )
+
+    assert response.status_code == 200
+    assert "terkirim" in response.json()["message"]
+    assert terkirim["to"] == "saya@example.com"
+
+
+def test_email_uji_gagal_bila_smtp_kosong(client, admin_token, monkeypatch):
+    monkeypatch.setattr(
+        "app.routers.users.send_test_email",
+        lambda to_email: (False, "SMTP belum diatur (SMTP_HOST kosong)"),
+    )
+
+    response = client.post(
+        "/api/users/admin/test-email",
+        json={"email": "saya@example.com"},
+        headers=auth(admin_token),
+    )
+
+    assert response.status_code == 400
+    assert "SMTP" in response.json()["detail"]
+
+
+def test_email_uji_alamat_tidak_valid(client, admin_token):
+    response = client.post(
+        "/api/users/admin/test-email",
+        json={"email": "bukan-email"},
+        headers=auth(admin_token),
+    )
+
+    assert response.status_code == 422

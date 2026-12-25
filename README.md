@@ -223,6 +223,7 @@ Base URL: `http://127.0.0.1:8000/api`
 | POST | `/login` | Publik | Login via username/email, mengembalikan JWT + data user |
 | POST | `/forgot-password` | Publik | Kirim tautan reset ke email terdaftar (respons selalu sama) |
 | POST | `/reset-password-token` | Publik | Ganti password memakai token dari tautan email |
+| POST | `/admin/test-email` | Admin | Kirim email percobaan untuk memeriksa pengaturan SMTP |
 | GET | `/me` | Login | Profil user yang sedang login |
 | GET | `/bookmarks` | Login | Daftar kata yang disimpan |
 | POST | `/bookmarks/{word_id}` | Login | Toggle simpan/hapus bookmark |
@@ -418,7 +419,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
 
-Status terakhir: **68 passed** (termasuk kuis/statistik, filter lanjutan, lupa password, dan ekspor CSV).
+Status terakhir: **75 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, dan ekspor CSV).
 
 ## Membuat Akun Admin
 
@@ -465,7 +466,7 @@ Detail teknis:
 - Respons API selalu sama ("jika email terdaftar, tautan sudah dikirim") agar tidak bisa dipakai
   menebak email mana yang ada.
 
-**Konfigurasi email (opsional).** Isi variabel berikut di `.env` agar email benar-benar terkirim:
+**Konfigurasi email.** Isi variabel berikut di `.env` agar email benar-benar terkirim:
 
 ```env
 SMTP_HOST=smtp.gmail.com
@@ -480,11 +481,25 @@ FRONTEND_URL=http://localhost:8080
 - **Gmail:** aktifkan 2FA lalu buat *App Password* (jangan pakai password akun).
 - **Mailtrap / Ethereal:** cocok untuk demo — email tidak masuk ke penerima asli, cukup dilihat di
   dashboard mereka.
+- **Port 465 (SSL):** `SMTP_USE_SSL` boleh dikosongkan, backend mendeteksinya otomatis dari port.
 - **Tanpa `SMTP_HOST`:** tautan tidak terkirim, tetapi tercetak di log:
 
   ```bash
   docker compose logs api | grep "LUPA PASSWORD"
   ```
+
+**Memeriksa pengaturan email.** Di panel admin ada panel **Email (Lupa Password)** dengan tombol
+"Kirim email uji", atau langsung lewat API (khusus admin):
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/users/admin/test-email \
+  -H "Authorization: Bearer <TOKEN_ADMIN>" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"emailkamu@gmail.com"}'
+```
+
+Respons `POST /api/users/forgot-password` juga menyertakan `email_sent` dan `smtp_configured`
+supaya frontend bisa menjelaskan ke pengguna apakah email benar-benar terkirim.
 
 > **Catatan keamanan:** belum ada pembatasan jumlah permintaan (rate limit). Untuk produksi,
 > tambahkan pembatasan per IP/email dan pertimbangkan verifikasi tambahan sebelum mengganti

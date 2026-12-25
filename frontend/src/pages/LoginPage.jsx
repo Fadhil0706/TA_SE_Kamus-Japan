@@ -23,10 +23,12 @@ export default function LoginPage({ onAuthChange }) {
     try {
       if (isReset) {
         const result = await forgotPassword(email);
-        const catatan =
-          result.email_sent === false
-            ? " SMTP belum aktif, jadi tautannya dicetak di log backend (docker compose logs api)."
-            : "";
+        let catatan = "";
+        if (result.email_sent === false) {
+          catatan = result.smtp_configured
+            ? " Email gagal dikirim (periksa pengaturan SMTP), tautannya dicetak di log backend."
+            : " SMTP belum diatur, jadi tautannya dicetak di log backend (docker compose logs api).";
+        }
         setInfo(`${result.message}${catatan}`);
       } else if (isRegister) {
         await registerUser({ username, email, password });

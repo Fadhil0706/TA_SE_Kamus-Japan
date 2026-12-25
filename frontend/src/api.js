@@ -274,3 +274,10 @@ export async function downloadWordsCsv({ q = "", jlpt = "", pos = "" } = {}) {
 
   return { filename: namaBerkas.trim(), size: blob.size };
 }
+
+export async function sendTestEmail(email) {
+  return authFetch("/users/admin/test-email", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}

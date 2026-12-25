@@ -11,9 +11,15 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..mailer import send_reset_email
+from ..mailer import is_configured as smtp_is_configured, send_reset_email, send_test_email
 from ..models import Bookmark, PasswordReset, User, Word
-from ..auth import hash_password, verify_password, create_access_token, get_current_user
+from ..auth import (
+    create_access_token,
+    get_current_admin,
+    get_current_user,
+    hash_password,
+    verify_password,
+)
 
 router = APIRouter()
 
@@ -172,7 +178,11 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
     reset_url = f"{FRONTEND_URL}/reset-password?token={token}"
     terkirim = send_reset_email(user.email, user.username, reset_url)
 
-    return {**pesan, "email_sent": terkirim}
+    return {
+        **pesan,
+        "email_sent": terkirim,
+        "smtp_configured": smtp_is_configured(),
+    }
 
 
 @router.post("/reset-password-token")
@@ -207,6 +217,23 @@ def reset_password_with_token(
         "message": "Password berhasil diganti. Silakan masuk dengan password baru.",
         "username": user.username,
     }
+
+
+class TestEmailRequest(BaseModel):
+    email: EmailStr
+
+
+@router.post("/admin/test-email")
+def admin_test_email(
+    payload: TestEmailRequest, admin: User = Depends(get_current_admin)
+):
+    """Kirim email percobaan (khusus admin) untuk memastikan konfigurasi SMTP benar."""
+    berhasil, pesan = send_test_email(payload.email)
+    if not berhasil:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=pesan
+        )
+    return {"message": pesan}
 
 
 # --- 3. Cek Profil User yang Sedang Login ---
