@@ -1,11 +1,31 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import OperationalError
 
-from .database import engine, Base
-from .routers import words, users, quiz
+from .database import Base, DATABASE_URL, engine
+from .routers import quiz, users, words
 
-# Pastikan tabel sinkron dengan model
-Base.metadata.create_all(bind=engine)
+
+def _pastikan_database_terhubung() -> None:
+    """Buat tabel, dan beri pesan jelas bila database belum menyala."""
+    try:
+        Base.metadata.create_all(bind=engine)
+    except OperationalError as exc:
+        alamat = make_url(DATABASE_URL)
+        tujuan = f"{alamat.host or '?'}:{alamat.port or '?'}"
+        raise RuntimeError(
+            f"Backend tidak bisa menyambung ke database di {tujuan}.\n"
+            f"Penyebab paling umum: database belum dinyalakan.\n"
+            f"  • Kalau memakai Docker (disarankan):  docker compose up -d db\n"
+            f"  • Kalau memakai MySQL sendiri: pastikan MySQL jalan, lalu sesuaikan\n"
+            f"    DATABASE_URL di backend/.env (host/port/user/password).\n"
+            f"Detail error: {exc.orig if hasattr(exc, 'orig') else exc}"
+        ) from exc
+
+
+# Pastikan tabel sinkron dengan model (sekaligus memeriksa koneksi database)
+_pastikan_database_terhubung()
 
 app = FastAPI(
     title="API Kamus Bahasa Jepang",

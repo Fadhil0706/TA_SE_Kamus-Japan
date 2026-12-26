@@ -338,6 +338,10 @@ API berjalan di `http://127.0.0.1:8000` (dokumentasi: `/docs`).
   `MYSQL_DATABASE` tersedia — backend akan menyusun alamatnya otomatis. Bila semuanya tidak ada,
   backend berhenti dengan pesan yang menjelaskan apa yang harus diisi (bukan error SQLAlchemy
   `Expected string or URL object, got None`).
+- **Kalau muncul `Backend tidak bisa menyambung ke database di 127.0.0.1:3307`**: database belum
+  menyala. Jalankan `docker compose up -d db` (container mati ketika WSL/komputer di-restart).
+  Layanan `db` sudah diberi `restart: unless-stopped`, jadi ia ikut menyala otomatis begitu Docker
+  berjalan.
 
 > Menjalankan dari WSL dengan proyek di `/mnt/c`? Tambahkan `WATCHFILES_FORCE_POLLING=1` di depan
 > perintah uvicorn agar auto-reload bekerja:
