@@ -27,8 +27,30 @@ jobs:
           push: true
           tags: ghcr.io/${{ env.REPO }}/${{ matrix.service }}:${{ github.ref_name }}
           build-args: VITE_API_URL=https://${{ vars.SERVER_USER }}.sakuralab.tech
+  migrasi:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "REPO=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          mkdir -p db/migrations
+          printf 'FROM busybox\nCOPY . /migrations\n' > Dockerfile.migrasi
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./db/migrations
+          file: ./Dockerfile.migrasi
+          push: true
+          tags: ghcr.io/${{ env.REPO }}/migrasi:${{ github.ref_name }}
   deploy:
-    needs: image
+    needs: [image, migrasi]
     runs-on: ubuntu-latest
     steps:
       - env:
