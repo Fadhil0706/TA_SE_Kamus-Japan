@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { loginUser, registerUser, forgotPassword } from "../api";
+import PasswordInput from "../components/PasswordInput";
 
 export default function LoginPage({ onAuthChange }) {
   const navigate = useNavigate();
@@ -102,18 +103,19 @@ export default function LoginPage({ onAuthChange }) {
           )}
 
           {!isReset && (
-            <label className="field">
-              <span className="field__label">Password</span>
-              <input
-                type="password"
-                required
-                minLength={isRegister ? 8 : undefined}
+            <div className="field">
+              <label className="field__label" htmlFor="login-password">
+                Password
+              </label>
+              <PasswordInput
+                id="login-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={isRegister ? "minimal 8 karakter" : "••••••••"}
-                className="input"
+                minLength={isRegister ? 8 : undefined}
+                autoComplete={isRegister ? "new-password" : "current-password"}
               />
-            </label>
+            </div>
           )}
 
           {!isRegister && !isReset && (

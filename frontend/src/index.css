@@ -1404,6 +1404,45 @@ button {
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
 }
 
+/* Kolom password dengan tombol lihat/sembunyikan (ikon mata) */
+.password-field {
+  position: relative;
+  display: block;
+}
+
+.password-field .input {
+  padding-right: 46px;
+}
+
+.password-field__toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-500);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.password-field__toggle:hover {
+  background: var(--surface-2);
+  color: var(--brand-600);
+}
+
+.password-field__toggle:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 1px;
+}
+
 .alert {
   display: flex;
   align-items: flex-start;

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { resetPasswordWithToken } from "../api";
+import PasswordInput from "../components/PasswordInput";
 
 /**
  * Halaman untuk mengisi password baru dari tautan email:
@@ -61,33 +62,35 @@ export default function ResetPasswordPage() {
         {info && <div className="alert alert--ok">✅ {info}</div>}
 
         <form onSubmit={handleSubmit}>
-          <label className="field">
-            <span className="field__label">Password baru</span>
-            <input
-              type="password"
-              required
-              minLength={8}
+          <div className="field">
+            <label className="field__label" htmlFor="reset-password">
+              Password baru
+            </label>
+            <PasswordInput
+              id="reset-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="minimal 8 karakter"
-              className="input"
+              minLength={8}
+              autoComplete="new-password"
               disabled={!token}
             />
-          </label>
+          </div>
 
-          <label className="field">
-            <span className="field__label">Ulangi password baru</span>
-            <input
-              type="password"
-              required
-              minLength={8}
+          <div className="field">
+            <label className="field__label" htmlFor="reset-password-confirm">
+              Ulangi password baru
+            </label>
+            <PasswordInput
+              id="reset-password-confirm"
               value={confirm}
               onChange={(event) => setConfirm(event.target.value)}
               placeholder="ketik ulang password"
-              className="input"
+              minLength={8}
+              autoComplete="new-password"
               disabled={!token}
             />
-          </label>
+          </div>
 
           <button
             type="submit"
