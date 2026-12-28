@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { toast } from "sonner";
 import { searchWords, deleteWord, getSavedUser, downloadWordsCsv, sendTestEmail } from "../api";
 import CsvUploader from "../components/CsvUploader";
 
@@ -11,19 +12,16 @@ export default function AdminDashboard() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [exportNote, setExportNote] = useState("");
   const [emailTes, setEmailTes] = useState("");
-  const [emailStatus, setEmailStatus] = useState("");
   const [mengirimEmail, setMengirimEmail] = useState(false);
 
   const handleKirimEmailUji = async () => {
     setMengirimEmail(true);
-    setEmailStatus("");
     try {
       const hasil = await sendTestEmail(emailTes);
-      setEmailStatus(`✅ ${hasil.message}`);
+      toast.success("Email uji terkirim", { description: hasil.message });
     } catch (err) {
-      setEmailStatus(`❌ ${err.message}`);
+      toast.error("Email uji gagal", { description: err.message });
     } finally {
       setMengirimEmail(false);
     }
@@ -38,7 +36,7 @@ export default function AdminDashboard() {
       setWords(data.items);
       setTotal(data.total);
     } catch (err) {
-      alert(`Gagal memuat data kamus: ${err.message}`);
+      toast.error("Gagal memuat data kamus", { description: err.message });
     } finally {
       setLoading(false);
     }
@@ -56,18 +54,19 @@ export default function AdminDashboard() {
       await deleteWord(word.id);
       fetchWordsList();
     } catch (err) {
-      alert(`Gagal menghapus: ${err.message}`);
+      toast.error("Gagal menghapus kosakata", { description: err.message });
     }
   };
 
   const handleExport = async () => {
     setExporting(true);
-    setExportNote("");
     try {
       const hasil = await downloadWordsCsv({ q: query, jlpt: jlptFilter });
-      setExportNote(`✅ Berkas ${hasil.filename} diunduh (${Math.round(hasil.size / 1024)} KB)`);
+      toast.success("Berhasil mengekspor CSV", {
+        description: `${hasil.filename} · ${Math.round(hasil.size / 1024)} KB`,
+      });
     } catch (err) {
-      setExportNote(`❌ ${err.message}`);
+      toast.error("Gagal mengekspor CSV", { description: err.message });
     } finally {
       setExporting(false);
     }
@@ -126,11 +125,6 @@ export default function AdminDashboard() {
           </button>
         </div>
 
-        {emailStatus && (
-          <p className="hint" style={{ marginTop: "10px" }}>
-            {emailStatus}
-          </p>
-        )}
       </div>
 
       {/* Daftar Kelola Kosakata */}
@@ -237,12 +231,6 @@ export default function AdminDashboard() {
             </tbody>
           </table>
         </div>
-
-        {exportNote && (
-          <p className="hint" style={{ marginTop: "10px" }}>
-            {exportNote}
-          </p>
-        )}
 
         <div className="pager" style={{ marginTop: "16px", boxShadow: "none", background: "transparent", padding: "0" }}>
           <span className="pager__info">

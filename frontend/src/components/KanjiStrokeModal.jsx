@@ -7,6 +7,8 @@ const SPEED_OPTIONS = [
   { id: "fast", label: "2x (Cepat)", duration: 0.25 },
 ];
 
+import Modal, { ModalClose, ModalTitle } from "./Modal";
+
 export default function KanjiStrokeModal({ kanjiChar, onClose }) {
   const [svgContent, setSvgContent] = useState("");
   const [strokeCount, setStrokeCount] = useState(0);
@@ -150,7 +152,7 @@ export default function KanjiStrokeModal({ kanjiChar, onClose }) {
   if (!kanjiChar) return null;
 
   return (
-    <div style={styles.overlay} onClick={onClose}>
+    <Modal onClose={onClose} wide customHeader className="modal--kanji">
       <style>{`
         @keyframes drawStroke {
           to {
@@ -159,21 +161,26 @@ export default function KanjiStrokeModal({ kanjiChar, onClose }) {
         }
       `}</style>
 
-      <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <div style={styles.header}>
-          <div>
-            <span style={styles.tag}>URUTAN GORESAN &amp; CARA BACA</span>
-            <h3 style={styles.title}>
+      <div className="modal__head" style={{ alignItems: "flex-start" }}>
+        <div>
+          <span className="tag-pill">
+            URUTAN GORESAN &amp; CARA BACA
+          </span>
+          <ModalTitle asChild>
+            <h3 className="modal__title" style={{ marginTop: "6px", fontSize: "18px" }}>
               Kanji:{" "}
               <span className="jp-font" style={styles.kanjiHighlight}>
                 {kanjiChar}
               </span>
             </h3>
-          </div>
-          <button onClick={onClose} style={styles.closeBtn}>
+          </ModalTitle>
+        </div>
+        <ModalClose asChild>
+          <button type="button" className="icon-btn" title="Tutup (Esc)" aria-label="Tutup">
             ✕
           </button>
-        </div>
+        </ModalClose>
+      </div>
 
         {/* Kotak Kanvas Latihan Menulis */}
         <div style={styles.canvasWrapper}>
@@ -212,8 +219,8 @@ export default function KanjiStrokeModal({ kanjiChar, onClose }) {
                     }}
                     style={{
                       ...styles.speedBtn,
-                      backgroundColor: active ? "#4f46e5" : "#ffffff",
-                      color: active ? "#ffffff" : "#475569",
+                      backgroundColor: active ? "var(--brand-600)" : "var(--surface)",
+                      color: active ? "#ffffff" : "var(--ink-500)",
                       borderColor: active ? "#4f46e5" : "#cbd5e1",
                     }}
                   >
@@ -277,9 +284,7 @@ export default function KanjiStrokeModal({ kanjiChar, onClose }) {
             </>
           )}
         </div>
-
-      </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -371,11 +376,11 @@ const styles = {
     borderTop: "1px dashed #cbd5e1",
     pointerEvents: "none",
   },
-  statusText: { fontSize: "13px", color: "#64748b", zIndex: 2 },
+  statusText: { fontSize: "13px", color: "var(--ink-500)", zIndex: 2 },
   errorText: { fontSize: "13px", color: "#dc2626", padding: "16px", textAlign: "center", zIndex: 2 },
   controlPanel: {
-    backgroundColor: "#f8fafc",
-    border: "1px solid #e2e8f0",
+    backgroundColor: "var(--surface-2)",
+    border: "1px solid var(--line)",
     borderRadius: "12px",
     padding: "10px 12px",
     marginBottom: "12px",
@@ -391,7 +396,7 @@ const styles = {
   controlLabel: {
     fontSize: "12px",
     fontWeight: "700",
-    color: "#334155",
+    color: "var(--ink-700)",
   },
   speedGroup: {
     display: "flex",
@@ -411,24 +416,24 @@ const styles = {
     justifyContent: "space-between",
     alignItems: "center",
     paddingTop: "8px",
-    borderTop: "1px dashed #e2e8f0",
+    borderTop: "1px dashed var(--line)",
   },
   strokeBadge: {
     fontSize: "12px",
     fontWeight: "700",
-    color: "#1e293b",
+    color: "var(--ink-900)",
   },
   checkboxLabel: {
     display: "flex",
     alignItems: "center",
     gap: "6px",
     fontSize: "12px",
-    color: "#475569",
+    color: "var(--ink-500)",
     cursor: "pointer",
   },
   readingsBox: {
-    backgroundColor: "#ffffff",
-    border: "1px solid #e2e8f0",
+    backgroundColor: "var(--surface)",
+    border: "1px solid var(--line)",
     borderRadius: "12px",
     padding: "12px",
     marginBottom: "14px",
@@ -471,19 +476,19 @@ const styles = {
   },
   readingPill: {
     fontSize: "12px",
-    backgroundColor: "#f8fafc",
-    border: "1px solid #e2e8f0",
+    backgroundColor: "var(--surface-2)",
+    border: "1px solid var(--line)",
     borderRadius: "6px",
     padding: "2px 8px",
-    color: "#0f172a",
+    color: "var(--ink-900)",
   },
   romajiText: {
-    color: "#64748b",
+    color: "var(--ink-500)",
     fontWeight: "500",
   },
   readingEmpty: {
     fontSize: "12px",
-    color: "#94a3b8",
+    color: "var(--ink-400)",
   },
   actions: {
     display: "flex",

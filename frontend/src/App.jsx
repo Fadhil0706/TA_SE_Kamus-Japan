@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Link, NavLink, Navigate } from "react-router-dom";
+import { Toaster } from "sonner";
 import { getSavedUser, clearAuthSession } from "./api";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
@@ -115,6 +116,9 @@ export default function App() {
             />
           </Routes>
         </main>
+
+        {/* Notifikasi ringan (toast) — tema mengikuti pilihan pengguna */}
+        <Toaster position="top-center" theme={theme} richColors closeButton />
       </div>
     </BrowserRouter>
   );

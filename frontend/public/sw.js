@@ -1,7 +1,7 @@
 /* Service worker sederhana: cache berkas statis agar aplikasi bisa dibuka saat offline.
    Permintaan ke API (/api/...) selalu diambil dari jaringan agar data tidak basi. */
 
-const CACHE = "fadhilhub-v1";
+const CACHE = "fadhilhub-v2";
 const PRECACHE = ["/", "/index.html", "/favicon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -37,6 +37,13 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request).catch(() => caches.match("/index.html").then((res) => res || Response.error()))
     );
+    return;
+  }
+
+  // index.html dan sw.js tidak boleh dilayani dari cache: kalau build ulang,
+  // index.html lama menunjuk berkas JS yang sudah tidak ada (halaman jadi blank).
+  if (url.pathname === "/index.html" || url.pathname === "/sw.js") {
+    event.respondWith(fetch(request));
     return;
   }
 

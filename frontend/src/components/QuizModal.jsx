@@ -13,6 +13,8 @@ function shuffleArray(list) {
  * Kuis kartu dua sisi dengan penilaian sendiri (Benar/Salah).
  * Hasil akhir dikirim ke backend lewat prop onSubmitSession.
  */
+import Modal from "./Modal";
+
 export default function QuizModal({ words, jlptLevel = null, onClose, onSubmitSession }) {
   const deck = useMemo(() => words || [], [words]);
   const total = deck.length;
@@ -119,16 +121,8 @@ export default function QuizModal({ words, jlptLevel = null, onClose, onSubmitSe
     .filter(Boolean);
 
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="modal" onClick={(event) => event.stopPropagation()}>
-        <div className="modal__head">
-          <span className="modal__title">🎯 Kuis Hafalan</span>
-          <button type="button" onClick={onClose} className="icon-btn" title="Tutup (Esc)">
-            ✕
-          </button>
-        </div>
-
-        {finished ? (
+    <Modal onClose={onClose} title="🎯 Kuis Hafalan">
+      {finished ? (
           <>
             <div className="quiz-result">
               <div className="quiz-result__score">
@@ -247,7 +241,6 @@ export default function QuizModal({ words, jlptLevel = null, onClose, onSubmitSe
             </p>
           </>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 }

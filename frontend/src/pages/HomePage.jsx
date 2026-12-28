@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import * as wanakana from "wanakana";
@@ -181,7 +182,7 @@ export default function HomePage() {
       const data = await getKanjiIndex();
       setKanjiIndex(data.items || []);
     } catch (err) {
-      alert(err.message);
+      toast.error("Gagal memuat daftar kanji", { description: err.message });
     } finally {
       setKanjiLoading(false);
     }
@@ -196,7 +197,7 @@ export default function HomePage() {
       const data = await getWordsByKanji(kanjiChar);
       setKanjiWords(data.items || []);
     } catch (err) {
-      alert(err.message);
+      toast.error("Gagal memuat kosakata kanji", { description: err.message });
     } finally {
       setKanjiWordsLoading(false);
     }
@@ -208,7 +209,9 @@ export default function HomePage() {
       return;
     }
     if (bookmarkedWords.length === 0) {
-      alert("Simpan dulu beberapa kata dengan tombol ☆ Simpan Kata, lalu kuis bisa dimulai.");
+      toast.info("Belum ada kata tersimpan", {
+        description: "Simpan dulu beberapa kata dengan tombol ☆ Simpan Kata, lalu kuis bisa dimulai.",
+      });
       return;
     }
     setShowQuiz(true);
@@ -224,11 +227,11 @@ export default function HomePage() {
       await loadBookmarks();
     } catch (err) {
       if (err.status === 401) {
-        alert("Sesi kamu sudah berakhir. Silakan login lagi.");
+        toast.error("Sesi kamu sudah berakhir", { description: "Silakan login lagi." });
         navigate("/login");
         return;
       }
-      alert(err.message);
+      toast.error("Gagal menyimpan kata", { description: err.message });
     }
   };
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Modal from "./Modal";
 
 function shuffleArray(list) {
   const arr = [...list];
@@ -58,9 +59,8 @@ export default function FlashcardModal({ words, onClose }) {
       } else if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
         toggleFlip();
-      } else if (event.key === "Escape") {
-        onClose();
       }
+      // Escape ditangani oleh Radix Dialog (Modal) — cukup satu penangan.
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -82,16 +82,8 @@ export default function FlashcardModal({ words, onClose }) {
   };
 
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal__head">
-          <span className="modal__title">🎴 Mode Latihan Flashcard</span>
-          <button type="button" onClick={onClose} className="icon-btn" title="Tutup (Esc)">
-            ✕
-          </button>
-        </div>
-
-        <div className="fc-toolbar">
+    <Modal onClose={onClose} title="🎴 Mode Latihan Flashcard">
+      <div className="fc-toolbar">
           <span className="fc-progress">
             Kartu <strong>{position + 1}</strong> / {total}
           </span>
@@ -150,7 +142,6 @@ export default function FlashcardModal({ words, onClose }) {
         </div>
 
         <p className="fc-keys">Tip: ← → pindah kartu · Spasi balik kartu · Esc tutup</p>
-      </div>
-    </div>
+    </Modal>
   );
 }

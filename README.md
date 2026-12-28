@@ -100,12 +100,31 @@ FadhilHub menggabungkan semua itu dalam satu aplikasi:
 | Lapisan | Teknologi |
 | --- | --- |
 | Frontend | React 19, Vite 8, React Router 7, `wanakana` (konversi kana/romaji) |
+| Komponen UI | `@radix-ui/react-dialog` (modal aksesibel), `sonner` (notifikasi toast) |
 | Styling | CSS murni dengan design token (`src/index.css`) — tanpa framework CSS |
 | Backend | FastAPI, Pydantic, SQLAlchemy 2, Uvicorn |
 | Autentikasi | `python-jose` (JWT), `passlib[bcrypt]` |
 | Database | MySQL 8 (`utf8mb4`), driver PyMySQL |
 | API eksternal | [KanjiVG](https://kanjivg.tagaini.net/) (SVG goresan), [kanjiapi.dev](https://kanjiapi.dev/) (onyomi/kunyomi) |
 | Audio | Web Speech API bawaan browser |
+
+---
+
+## Aksesibilitas & Pengalaman Pengguna
+
+Target yang diikuti: **WCAG 2.2** (kontras, keyboard, fokus, target sentuh).
+
+| Aspek | Implementasi |
+| --- | --- |
+| Modal | Semua modal (flashcard, kuis, goresan kanji) memakai `@radix-ui/react-dialog` lewat komponen `src/components/Modal.jsx`: **focus trap**, tombol **Esc** menutup, klik latar menutup, `role="dialog"` + `aria-modal="true"` + `aria-labelledby` |
+| Fokus | Setelah modal ditutup, fokus dikembalikan ke tombol pemicu |
+| Keyboard | Tombol kanji pada kartu kata memakai elemen `<button>` (bisa dijangkau Tab dan diaktifkan Enter/Spasi); flashcard punya navigasi ← → Spasi Esc |
+| Notifikasi | Pesan aksi (ekspor CSV, email uji, hapus kata, sukses/gagal bookmark) memakai **toast** `sonner` (`aria-live="polite"`), bukan `alert()` browser |
+| Tema | Dark mode berbasis design token; modal kanji tidak lagi memaksa warna putih di tema gelap |
+| Gerak | Semua animasi berhenti otomatis saat pengguna memilih `prefers-reduced-motion: reduce` |
+| PWA | `sw.js` versi cache dinaikkan + `index.html`/`sw.js` selalu diambil dari jaringan; nginx memberi `Cache-Control` tepat sehingga **tidak ada halaman blank** setelah build ulang |
+
+> **Tips:** setelah `docker compose up -d --build`, kalau halaman terasa masih memakai versi lama, tekan `Ctrl+Shift+R` (hard refresh) sekali.
 
 ---
 

@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useState } from "react";
 import KanjiStrokeModal from "./KanjiStrokeModal";
 
@@ -21,7 +22,9 @@ export default function WordCard({ word, isBookmarked, onToggleBookmark, isLogge
 
   const speakJapanese = (text) => {
     if (!("speechSynthesis" in window)) {
-      alert("Browser kamu belum mendukung fitur suara otomatis.");
+      toast.info("Browser belum mendukung suara otomatis", {
+        description: "Coba buka dengan Chrome atau Edge terbaru.",
+      });
       return;
     }
     window.speechSynthesis.cancel();
@@ -52,7 +55,8 @@ export default function WordCard({ word, isBookmarked, onToggleBookmark, isLogge
               <div className="word-card__word">
                 {Array.from(displayWord).map((char, idx) =>
                   isKanjiChar(char) ? (
-                    <span
+                    <button
+                      type="button"
                       key={idx}
                       onClick={() => setSelectedKanji(char)}
                       onMouseEnter={() => setHoveredKanjiIdx(idx)}
@@ -60,9 +64,10 @@ export default function WordCard({ word, isBookmarked, onToggleBookmark, isLogge
                       className="kanji-hit"
                       style={hoveredKanjiIdx === idx ? { background: "var(--brand-50)" } : undefined}
                       title={`Klik untuk melihat urutan goresan Kanji "${char}"`}
+                      aria-label={`Lihat urutan goresan kanji ${char}`}
                     >
                       {char}
-                    </span>
+                    </button>
                   ) : (
                     <span key={idx}>{char}</span>
                   )

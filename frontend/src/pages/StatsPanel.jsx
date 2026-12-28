@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useCallback, useEffect, useState } from "react";
 import { getQuizStats, resetQuizStats } from "../api";
 
@@ -42,7 +43,7 @@ export default function StatsPanel() {
       await resetQuizStats();
       await load();
     } catch (err) {
-      alert(err.message);
+      toast.error("Gagal mereset statistik", { description: err.message });
     }
   };
 

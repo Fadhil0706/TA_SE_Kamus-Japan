@@ -42,6 +42,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # Ikut menyala lagi bila WSL/Docker dijalankan ulang (kecuali dihentikan manual)
+    restart: unless-stopped
 
   web:
     build:
@@ -53,6 +55,7 @@ services:
       - "8080:80"
     depends_on:
       - api
+    restart: unless-stopped
 
 volumes:
   db-data:
