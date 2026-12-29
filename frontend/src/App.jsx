@@ -96,7 +96,142 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="app-shell">
+      <div className={`app-shell${menuTerbuka ? " app-shell--geser" : ""}`}>
+        {/* Drawer navigasi: tinggi penuh di kiri, konten bergeser (tidak tertutup) */}
+        <aside
+          id="nav-menu"
+          className={`drawer${menuTerbuka ? " is-open" : ""}`}
+          aria-hidden={!menuTerbuka}
+        >
+          <div className="drawer__head">
+            <Link to="/" className="brand" onClick={() => setMenuTerbuka(false)}>
+              <span className="brand__mark brand__mark--kanji jp-font">辞</span>
+              <span className="brand__name">
+                Nihonggo<em>Hub</em>
+              </span>
+            </Link>
+            <button
+              type="button"
+              className="drawer__close"
+              onClick={() => setMenuTerbuka(false)}
+              aria-label="Tutup menu navigasi"
+              title="Tutup (Esc)"
+            >
+              <IkonTutup />
+            </button>
+          </div>
+
+          <div className="drawer__body" onClick={() => setMenuTerbuka(false)}>
+            {user && (
+              <>
+                <div className="nav__user nav__user--atas">
+                  <Link to="/profil" className="nav__me">
+                    {user.avatar ? (
+                      <img
+                        src={user.avatar}
+                        alt={`Foto profil ${user.username}`}
+                        className="avatar avatar--foto"
+                      />
+                    ) : (
+                      <span className="avatar">{user.username?.[0] || "U"}</span>
+                    )}
+                    <span className="nav__me-text">
+                      <span className="nav__me-name">{user.full_name || user.username}</span>
+                      <span className="nav__me-sub">
+                        @{user.username} · {user.role === "admin" ? "Admin" : "Pengguna"}
+                      </span>
+                    </span>
+                  </Link>
+                </div>
+                <div className="nav__sep" />
+              </>
+            )}
+
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
+            >
+              <IkonDasbor />
+              <span>Dashboard Belajar</span>
+            </NavLink>
+
+            {user && (
+              <>
+                <NavLink
+                  to="/koleksi"
+                  className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
+                >
+                  <IkonFolder />
+                  <span>Koleksi Pribadi</span>
+                </NavLink>
+                <NavLink
+                  to="/profil"
+                  className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
+                >
+                  <IkonProfil />
+                  <span>Profil</span>
+                </NavLink>
+              </>
+            )}
+
+            {user?.role === "admin" && (
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  `nav__link nav__link--admin${isActive ? " is-active" : ""}`
+                }
+              >
+                <IkonAdmin />
+                <span>Panel Admin</span>
+              </NavLink>
+            )}
+
+            <div className="nav__sep" />
+
+            <button
+              type="button"
+              className="nav__theme"
+              onClick={(event) => {
+                event.stopPropagation();
+                toggleTheme();
+              }}
+              aria-pressed={theme === "dark"}
+              title={theme === "dark" ? "Ganti ke mode terang" : "Ganti ke mode gelap"}
+            >
+              {theme === "dark" ? <IkonMatahari /> : <IkonBulan />}
+              <span>Mode gelap</span>
+              <span className={`switch${theme === "dark" ? " is-on" : ""}`} aria-hidden="true">
+                <i />
+              </span>
+            </button>
+
+            {!user && (
+              <Link to="/login" className="btn btn--primary btn--sm">
+                Masuk / Daftar
+              </Link>
+            )}
+
+            {user && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="nav__logout nav__logout--lebar"
+                title="Keluar dari akun"
+              >
+                <IkonKeluar />
+                <span>Keluar</span>
+              </button>
+            )}
+          </div>
+        </aside>
+
+        <div
+          className={`drawer__backdrop${menuTerbuka ? " is-open" : ""}`}
+          onClick={() => setMenuTerbuka(false)}
+          aria-hidden="true"
+        />
+
         <header className="topbar">
           <div className="topbar__inner">
             <Link to="/" className="brand">
@@ -132,111 +267,6 @@ export default function App() {
               >
                 {menuTerbuka ? <IkonTutup /> : <IkonMenu />}
               </button>
-
-              <div
-                id="nav-menu"
-                className={`nav-links${menuTerbuka ? " is-open" : ""}`}
-                onClick={() => setMenuTerbuka(false)}
-              >
-                {user && (
-                  <>
-                    <div className="nav__user nav__user--atas">
-                      <Link to="/profil" className="nav__me">
-                        {user.avatar ? (
-                          <img
-                            src={user.avatar}
-                            alt={`Foto profil ${user.username}`}
-                            className="avatar avatar--foto"
-                          />
-                        ) : (
-                          <span className="avatar">{user.username?.[0] || "U"}</span>
-                        )}
-                        <span className="nav__me-text">
-                          <span className="nav__me-name">{user.full_name || user.username}</span>
-                          <span className="nav__me-sub">
-                            @{user.username} · {user.role === "admin" ? "Admin" : "Pengguna"}
-                          </span>
-                        </span>
-                      </Link>
-                    </div>
-                    <div className="nav__sep" />
-                  </>
-                )}
-
-                <NavLink
-                  to="/"
-                  end
-                  className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
-                >
-                  <IkonDasbor />
-                  <span>Dashboard Belajar</span>
-                </NavLink>
-
-                {user && (
-                  <>
-                    <NavLink
-                      to="/koleksi"
-                      className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
-                    >
-                      <IkonFolder />
-                      <span>Koleksi Pribadi</span>
-                    </NavLink>
-                    <NavLink
-                      to="/profil"
-                      className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
-                    >
-                      <IkonProfil />
-                      <span>Profil</span>
-                    </NavLink>
-                  </>
-                )}
-
-                {user?.role === "admin" && (
-                  <NavLink
-                    to="/admin"
-                    className={({ isActive }) =>
-                      `nav__link nav__link--admin${isActive ? " is-active" : ""}`
-                    }
-                  >
-                    <IkonAdmin />
-                    <span>Panel Admin</span>
-                  </NavLink>
-                )}
-
-                <div className="nav__sep" />
-
-                <button
-                  type="button"
-                  className="nav__theme"
-                  onClick={toggleTheme}
-                  aria-pressed={theme === "dark"}
-                  title={theme === "dark" ? "Ganti ke mode terang" : "Ganti ke mode gelap"}
-                >
-                  {theme === "dark" ? <IkonMatahari /> : <IkonBulan />}
-                  <span>Mode gelap</span>
-                  <span className={`switch${theme === "dark" ? " is-on" : ""}`} aria-hidden="true">
-                    <i />
-                  </span>
-                </button>
-
-                {!user && (
-                  <Link to="/login" className="btn btn--primary btn--sm">
-                    Masuk / Daftar
-                  </Link>
-                )}
-
-                {user && (
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="nav__logout nav__logout--lebar"
-                    title="Keluar dari akun"
-                  >
-                    <IkonKeluar />
-                    <span>Keluar</span>
-                  </button>
-                )}
-              </div>
             </nav>
           </div>
         </header>
