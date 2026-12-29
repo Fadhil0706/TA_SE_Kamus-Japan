@@ -1,5 +1,5 @@
 /* ============================================================
-   NihongoHub — Design System
+   FadhilHub — Design System
    Token, reset, komponen. Semua warna/spacing diambil dari sini.
    ============================================================ */
 
@@ -3525,4 +3525,24 @@ button {
     flex: 1 1 auto;
     justify-content: center;
   }
+}
+
+/* ---------- Avatar foto profil (navbar ala media sosial) ---------- */
+.avatar {
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+img.avatar {
+  display: block;
+  object-fit: cover;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.avatar--foto {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
 }

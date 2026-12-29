@@ -442,3 +442,31 @@ def test_simpan_sesi_latihan_dengan_label_banyak_folder(client, user_token):
     # ikut terhitung di statistik profil
     profil = client.get("/api/users/me/profile", headers=auth(user_token)).json()
     assert profil["stats"]["personal_sessions"] == 1
+
+# ---------- Ekspor koleksi pribadi ----------
+def test_ekspor_koleksi_pribadi_format_template(client, user_token):
+    folder = buat_folder(client, user_token, "Latihan").json()
+    impor(client, user_token, _csv([["犬", "いぬ", "inu", "anjing", "N5", "犬が好きです。", "Saya suka anjing."]]), folder["id"])
+
+    hasil = client.get("/api/folders/export-csv", headers=auth(user_token))
+    assert hasil.status_code == 200
+    teks = hasil.content.decode("utf-8-sig")
+    baris = teks.strip().splitlines()
+
+    assert baris[0] == "kanji,kana,romaji,meaning_id,part_of_speech,jlpt_level,example_jp,example_romaji,example_id"
+    assert baris[1].startswith("犬,いぬ,inu,anjing")
+    assert hasil.headers["x-total-words"] == "1"
+
+
+def test_ekspor_koleksi_pribadi_terpisah_per_pengguna(client, user_token):
+    folder = buat_folder(client, user_token, "Pribadi").json()
+    impor(client, user_token, _csv([["猫", "ねこ", "neko", "kucing", "N5", "", ""]]), folder["id"])
+
+    register(client, "siti")
+    token_siti = client.post(
+        "/api/users/login", data={"username": "siti", "password": "rahasia123"}
+    ).json()["access_token"]
+
+    hasil = client.get("/api/folders/export-csv", headers=auth(token_siti))
+    baris = hasil.content.decode("utf-8-sig").strip().splitlines()
+    assert len(baris) == 1          # hanya header — koleksi siti kosong

@@ -17,6 +17,19 @@ export function saveAuthSession(token, user) {
   localStorage.setItem("kamus_user", JSON.stringify(user));
 }
 
+/** Perbarui data user di localStorage (mis. setelah ganti foto profil) lalu beri tahu App. */
+export function updateSavedUser(patch) {
+  const raw = localStorage.getItem("kamus_user");
+  if (!raw) return;
+  try {
+    const gabungan = { ...JSON.parse(raw), ...patch };
+    localStorage.setItem("kamus_user", JSON.stringify(gabungan));
+    window.dispatchEvent(new CustomEvent("kamus:user-updated", { detail: gabungan }));
+  } catch {
+    /* abaikan data lama yang rusak */
+  }
+}
+
 export function clearAuthSession() {
   localStorage.removeItem("kamus_token");
   localStorage.removeItem("kamus_user");
@@ -406,4 +419,35 @@ export async function batchDeleteWords(word_ids) {
     method: "POST",
     body: JSON.stringify({ word_ids }),
   });
+}
+
+/** Unduh koleksi pribadi (folder aktif bila dipilih) sebagai CSV. */
+export async function downloadPersonalCsv({ folder_id = null, include_children = true } = {}) {
+  const params = new URLSearchParams();
+  if (folder_id != null) params.append("folder_id", String(folder_id));
+  params.append("include_children", include_children ? "true" : "false");
+
+  const token = getToken();
+  const response = await fetch(`${API_BASE_URL}/folders/export-csv?${params}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.detail || `Gagal mengekspor (${response.status})`);
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const namaBerkas = /filename=([^;]+)/.exec(disposition)?.[1] || "koleksi-pribadi.csv";
+
+  const url = URL.createObjectURL(blob);
+  const tautan = document.createElement("a");
+  tautan.href = url;
+  tautan.download = namaBerkas.trim();
+  document.body.appendChild(tautan);
+  tautan.click();
+  tautan.remove();
+  URL.revokeObjectURL(url);
+
+  return { filename: namaBerkas.trim(), size: blob.size };
 }

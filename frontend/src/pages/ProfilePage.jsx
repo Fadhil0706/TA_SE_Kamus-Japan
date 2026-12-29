@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { getProfile, updateProfile, getPersonalSessions, getQuizStats } from "../api";
+import {
+  getProfile,
+  updateProfile,
+  getPersonalSessions,
+  getQuizStats,
+  updateSavedUser,
+} from "../api";
 
 /** Perkecil gambar di browser sebelum disimpan (maks 256 px, JPEG). */
 function perkecilGambar(file, sisi = 256) {
@@ -98,6 +104,7 @@ export default function ProfilePage() {
     try {
       const hasil = await updateProfile({ full_name: fullName, bio, avatar });
       setProfil(hasil);
+      updateSavedUser({ full_name: hasil.full_name, avatar: hasil.avatar });
       toast.success("Profil disimpan");
     } catch (err) {
       toast.error("Gagal menyimpan profil", { description: err.message });
@@ -112,6 +119,7 @@ export default function ProfilePage() {
     try {
       const hasil = await updateProfile({ avatar: "" });
       setProfil(hasil);
+      updateSavedUser({ avatar: null });
       toast.success("Foto profil dihapus");
     } catch (err) {
       toast.error("Gagal menghapus foto", { description: err.message });

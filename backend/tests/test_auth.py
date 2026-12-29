@@ -329,3 +329,60 @@ def test_email_uji_alamat_tidak_valid(client, admin_token):
     )
 
     assert response.status_code == 422
+
+# ---------- Pembatas percobaan login (rate limit) ----------
+def test_login_terkunci_setelah_lima_kali_gagal(client):
+    register(client, "budi")
+
+    for _ in range(5):
+        gagal = client.post(
+            "/api/users/login", data={"username": "budi", "password": "password-salah"}
+        )
+        assert gagal.status_code == 401
+
+    diblokir = client.post(
+        "/api/users/login", data={"username": "budi", "password": "password-salah"}
+    )
+    assert diblokir.status_code == 429
+    assert "Terlalu banyak percobaan" in diblokir.json()["detail"]
+
+    # password benar pun ikut tertahan selama jendela waktu belum lewat
+    tetap = client.post(
+        "/api/users/login", data={"username": "budi", "password": "rahasia123"}
+    )
+    assert tetap.status_code == 429
+
+
+def test_login_sukses_mereset_hitungan_gagal(client):
+    register(client, "budi")
+    for _ in range(3):
+        client.post("/api/users/login", data={"username": "budi", "password": "salah"})
+
+    berhasil = client.post(
+        "/api/users/login", data={"username": "budi", "password": "rahasia123"}
+    )
+    assert berhasil.status_code == 200
+
+    # setelah sukses, masih diberi 5 kesempatan baru
+    for _ in range(4):
+        assert (
+            client.post("/api/users/login", data={"username": "budi", "password": "salah"}).status_code
+            == 401
+        )
+
+
+def test_respons_login_menyertakan_avatar_dan_nama(client):
+    register(client, "budi")
+    token = client.post(
+        "/api/users/login", data={"username": "budi", "password": "rahasia123"}
+    ).json()["access_token"]
+
+    client.put(
+        "/api/users/me/profile",
+        json={"full_name": "Budi Santoso", "avatar": "data:image/jpeg;base64,AAAA"},
+        headers=auth(token),
+    )
+
+    masuk = client.post("/api/users/login", data={"username": "budi", "password": "rahasia123"}).json()
+    assert masuk["user"]["full_name"] == "Budi Santoso"
+    assert masuk["user"]["avatar"].startswith("data:image/")

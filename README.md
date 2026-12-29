@@ -64,6 +64,8 @@ FadhilHub menggabungkan semua itu dalam satu aplikasi:
 | Koleksi pribadi (folder) | Folder **bersarang tanpa batas** — bisa dibuat anak, dipindah ke folder lain, diganti nama, dan dihapus; satu folder bisa punya banyak subfolder |
 | Impor CSV pribadi | Unggah CSV milik sendiri ke folder tertentu. **Tidak mengubah kamus utama** — hanya tersimpan untuk pengguna itu |
 | Latihan dari folder | Flashcard dan kuis yang dijalankan dari isi folder (termasuk subfoldernya), skor tercatat di riwayat pribadi |
+| Flashcard bernilai | Setelah kartu dibalik muncul tombol **← Belum ingat / Sudah ingat →**; di akhir muncul ringkasan ("Sudah ingat 67%") + daftar *Perlu diulang*, dan hasilnya masuk statistik hafalan |
+| Ekspor koleksi pribadi | Tombol **⬇ Ekspor CSV** mengunduh isi folder aktif (atau seluruh koleksi) dengan format yang sama seperti template impor |
 | Latihan dari pilihan (checkbox) | Centang beberapa folder dan/atau kata → tombol **🎴 Flashcard** / **🎯 Kuis** di bilah aksi memakai gabungan isi folder terpilih (termasuk subfolder) + kata terpilih; label hasil mis. "3 folder" |
 | Pindah kata antar folder | Setiap kata punya pilihan folder di tabel koleksi, jadi bisa dipindah tanpa impor ulang |
 | Pilih banyak item | Centang beberapa folder dan/atau kata sekaligus → **Kelompokkan ke folder…** (folder yang ada atau folder baru) atau **Hapus** semuanya dalam satu klik; ada tombol pilih-semua di tabel |
@@ -95,6 +97,14 @@ FadhilHub menggabungkan semua itu dalam satu aplikasi:
 | Pilih banyak & hapus massal | Kotak centang di tabel kamus (plus pilih-semua per halaman) → bilah **"N kosakata dipilih"** dengan tombol **🗑 Hapus terpilih**; contoh kalimat & bookmark ikut terhapus |
 | Manajemen pengguna | Tab **Pengguna** di dashboard admin: daftar akun + jumlah kata tersimpan, koleksi pribadi, sesi kuis, akurasi; tombol jadikan admin/pengguna dan hapus akun |
 | Pengaman peran | Admin tidak bisa menurunkan atau menghapus akunnya sendiri, dan sistem menolak bila admin terakhir akan hilang |
+
+### Keamanan Akun
+
+| Fitur | Keterangan |
+| --- | --- |
+| Pembatas percobaan login | Maksimal **5 kali gagal / 60 detik** per kombinasi username + IP → balasan `429` "Terlalu banyak percobaan login…"; login berhasil mereset hitungan |
+| Token JWT 24 jam | Token ditandatangani HS256; berlaku 24 jam, lalu pengguna login ulang |
+| Reset password aman | Token sekali pakai, disimpan sebagai hash SHA-256, berlaku 30 menit |
 
 ### Autentikasi & Peran
 
@@ -320,6 +330,7 @@ Base URL: `http://127.0.0.1:8000/api`
 | DELETE | `/words/{id}` | Login | Hapus kata dari koleksi pribadi |
 | POST | `/sessions` | Login | Simpan skor latihan dari folder (atau `label` bebas, mis. "3 folder") |
 | POST | `/words/pick` | Login | Ambil semua kata dari folder terpilih (termasuk subfolder) + kata terpilih, untuk latihan |
+| GET | `/export-csv` | Login | Unduh koleksi pribadi (atau satu folder) sebagai CSV format template |
 | GET | `/sessions` | Login | Riwayat latihan folder |
 | POST | `/batch/move` | Login | Pindahkan banyak folder & kata ke satu folder tujuan (menolak ke subfolder sendiri / nama kembar) |
 | POST | `/batch/delete` | Login | Hapus banyak folder (beserta isinya) dan kata sekaligus |
@@ -504,7 +515,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
 
-Status terakhir: **108 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal kelompokkan/hapus (termasuk hapus massal kamus di admin), profil, dan manajemen pengguna).
+Status terakhir: **113 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, dan ekspor koleksi pribadi).
 
 ## Membuat Akun Admin
 
@@ -606,22 +617,55 @@ oleh frontend), sehingga kamus bisa diperluas tanpa mengubah kode.
 
 ---
 
+## Backup & Restore Database
+
+Database MySQL berjalan di container `db` dengan volume `kamus-jepang_db-data` — data tetap aman
+walau container dihapus, asalkan volume tidak ikut dihapus (`docker compose down -v`).
+
+```bash
+# Backup → berkas backups/kamus_jepang-YYYYMMDD-HHMMSS.sql
+bash scripts/backup.sh
+
+# Kembalikan dari berkas backup
+bash scripts/restore.sh backups/kamus_jepang-20261229-061900.sql
+```
+
+Folder `backups/` sudah masuk `.gitignore` (tidak ikut ter-commit).
+
+---
+
+## Integrasi Berkelanjutan (CI)
+
+`.github/workflows/ci.yml` berjalan otomatis pada setiap push ke `main` dan pull request:
+
+| Job | Isi |
+| --- | --- |
+| **backend** | `uv sync` + `uv run pytest` (tes memakai SQLite, tidak butuh MySQL) |
+| **frontend** | `npm ci` + `npx vite build` — memastikan halaman tetap bisa dibangun |
+
+Selain itu ada `release.yml` (bawaan repo) yang membangun image Docker `api` & `web` saat tag `v*` dibuat.
+
+---
+
 ## Batasan & Rencana Pengembangan
 
 **Batasan saat ini**
 
-- Audio pelafalan bergantung pada Web Speech API; kualitas suara berbeda tiap browser/sistem operasi.
+- Audio pelafalan memakai Web Speech API; kualitas suara berbeda tiap browser/sistem operasi.
 - Modal urutan goresan butuh koneksi internet (KanjiVG & kanjiapi.dev diambil langsung dari browser).
-- Pencarian masih memakai `LIKE %kata%`; untuk dataset yang jauh lebih besar perlu full-text index.
-- Filter jenis kata dilakukan di sisi klien terhadap kata yang sedang tampil di halaman.
-- Belum ada fitur edit profil, reset password, dan halaman detail per level JLPT.
+- Pencarian memakai `LIKE %kata%`; untuk data puluhan ribu kata perlu full-text index.
+- Foto profil disimpan sebagai teks data URL di database (maks ±300 KB setelah diperkecil di browser); untuk skala besar sebaiknya dipindah ke penyimpanan berkas.
+- Pengulangan kata salah masih manual ("Ulangi" di akhir sesi); belum ada penjadwalan *spaced repetition* otomatis.
+- Pembatas percobaan login disimpan di memori proses (cukup untuk satu server; untuk beberapa worker perlu Redis).
+- Belum ada tes frontend otomatis (baru 113 tes API/backend).
+- Belum ada halaman detail per level JLPT (daftar kata seluruh level + progres).
 
 **Rencana pengembangan**
 
-- Kuis dengan skor, statistik hafalan, dan *spaced repetition*.
-- Pencarian lanjutan (radikal kanji, jumlah goresan, filter kelas kata di server).
-- Mode gelap dan dukungan PWA/offline.
-- Pengujian otomatis (unit test API + end-to-end frontend).
+- *Spaced repetition* sederhana: kata yang sering salah dijadwalkan muncul lagi (1 → 3 → 7 hari).
+- Pencarian lanjutan (radikal kanji, jumlah goresan) dan indeks full-text.
+- Tes frontend (Vitest + React Testing Library) dan tes end-to-end.
+- Deploy ke server dengan HTTPS + domain, serta penyimpanan foto profil di object storage.
 
 ---
 

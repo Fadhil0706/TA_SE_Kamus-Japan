@@ -38,6 +38,13 @@ export default function App() {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
+  // Avatar / nama di navbar ikut berubah begitu profil disimpan
+  useEffect(() => {
+    const dengar = (event) => setUser(event.detail);
+    window.addEventListener("kamus:user-updated", dengar);
+    return () => window.removeEventListener("kamus:user-updated", dengar);
+  }, []);
+
   // Tutup menu mobile dengan tombol Escape
   useEffect(() => {
     if (!menuTerbuka) return undefined;
@@ -67,7 +74,7 @@ export default function App() {
             <Link to="/" className="brand">
               <span className="brand__mark brand__mark--kanji jp-font">辞</span>
               <span className="brand__name">
-                Nihonggo<em>Hub</em>
+                Fadhil<em>Hub</em>
               </span>
             </Link>
 
@@ -136,8 +143,16 @@ export default function App() {
 
               {user ? (
                 <div className="nav__user">
-                  <span className="avatar">{user.username?.[0] || "U"}</span>
-                  <span className="nav__user-name">{user.username}</span>
+                  {user.avatar ? (
+                    <img
+                      src={user.avatar}
+                      alt={`Foto profil ${user.username}`}
+                      className="avatar avatar--foto"
+                    />
+                  ) : (
+                    <span className="avatar">{user.username?.[0] || "U"}</span>
+                  )}
+                  <span className="nav__user-name">{user.full_name || user.username}</span>
                   <button type="button" onClick={handleLogout} className="btn btn--sm btn--danger">
                     Keluar
                   </button>

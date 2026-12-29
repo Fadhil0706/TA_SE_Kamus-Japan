@@ -10,7 +10,7 @@ function shuffleArray(list) {
   return arr;
 }
 
-export default function FlashcardModal({ words, onClose }) {
+export default function FlashcardModal({ words, onClose, onSubmitSession }) {
   const deck = words || [];
   const total = deck.length;
 
@@ -18,6 +18,14 @@ export default function FlashcardModal({ words, onClose }) {
   const [position, setPosition] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [isRandom, setIsRandom] = useState(false);
+
+  // Penilaian diri: { [wordId]: true (sudah ingat) | false (belum) }
+  const [jawaban, setJawaban] = useState({});
+  const [selesai, setSelesai] = useState(false);
+  const [menyimpan, setMenyimpan] = useState(false);
+  const [gagalSimpan, setGagalSimpan] = useState(null);
+
+  const terjawab = Object.keys(jawaban).length;
 
   const nextCard = useCallback(() => {
     setFlipped(false);
@@ -44,12 +52,51 @@ export default function FlashcardModal({ words, onClose }) {
   const restart = () => {
     setFlipped(false);
     setPosition(0);
+    setJawaban({});
+    setSelesai(false);
+    setGagalSimpan(null);
     if (isRandom) setOrder(shuffleArray(deck.map((_, i) => i)));
   };
 
-  // Navigasi keyboard: ← → pindah kartu, spasi/enter membalik, Esc menutup
+  const current = useMemo(() => deck[order[position]] ?? deck[0], [deck, order, position]);
+
+  /** Tandai "sudah ingat" (true) / "belum ingat" (false) lalu lanjut ke kartu berikutnya. */
+  const nilai = (ingat) => {
+    if (!current) return;
+    const baru = { ...jawaban, [current.id]: ingat };
+    setJawaban(baru);
+    setFlipped(false);
+
+    if (Object.keys(baru).length >= total) {
+      setSelesai(true);
+      if (onSubmitSession) {
+        const daftar = Object.entries(baru).map(([id, benar]) => ({
+          word_id: Number(id),
+          is_correct: benar,
+        }));
+        setMenyimpan(true);
+        Promise.resolve(onSubmitSession({ answers: daftar }))
+          .catch((err) => setGagalSimpan(err?.message || "Kesalahan tidak diketahui"))
+          .finally(() => setMenyimpan(false));
+      }
+      return;
+    }
+
+    // lompat ke kartu berikutnya yang belum dinilai
+    for (let langkah = 1; langkah <= total; langkah++) {
+      const posisi = (position + langkah) % total;
+      const kata = deck[order[posisi]];
+      if (kata && baru[kata.id] === undefined) {
+        setPosition(posisi);
+        return;
+      }
+    }
+  };
+
+  // Navigasi keyboard: ← → pindah kartu, spasi/enter membalik, Esc ditangani Modal
   useEffect(() => {
     const onKeyDown = (event) => {
+      if (selesai) return;
       if (event.key === "ArrowRight") {
         event.preventDefault();
         nextCard();
@@ -60,14 +107,11 @@ export default function FlashcardModal({ words, onClose }) {
         event.preventDefault();
         toggleFlip();
       }
-      // Escape ditangani oleh Radix Dialog (Modal) — cukup satu penangan.
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [nextCard, prevCard, toggleFlip, onClose]);
-
-  const current = useMemo(() => deck[order[position]] ?? deck[0], [deck, order, position]);
+  }, [nextCard, prevCard, toggleFlip, selesai]);
 
   if (!total || !current) return null;
 
@@ -81,67 +125,151 @@ export default function FlashcardModal({ words, onClose }) {
     window.speechSynthesis.speak(u);
   };
 
+  const jumlahBenar = Object.values(jawaban).filter(Boolean).length;
+  const akurasi = total ? Math.round((jumlahBenar / total) * 100) : 0;
+  const belumIngat = deck.filter((w) => jawaban[w.id] === false);
+  const sudahDijawab = jawaban[current.id] !== undefined;
+
   return (
     <Modal onClose={onClose} title="🎴 Mode Latihan Flashcard">
-      <div className="fc-toolbar">
-          <span className="fc-progress">
-            Kartu <strong>{position + 1}</strong> / {total}
-          </span>
+      {selesai ? (
+        <>
+          <div className="quiz-result">
+            <div className="quiz-result__score">
+              {jumlahBenar}
+              <span>/{total}</span>
+            </div>
+            <div className="quiz-result__label">Sudah ingat {akurasi}%</div>
+            <div className="quiz-result__bar">
+              <div style={{ width: `${akurasi}%` }} />
+            </div>
+            {menyimpan && <p className="quiz-result__note">Menyimpan hasil ke statistik...</p>}
+            {gagalSimpan && (
+              <p className="quiz-result__note is-error">Gagal menyimpan: {gagalSimpan}</p>
+            )}
+            {!menyimpan && !gagalSimpan && onSubmitSession && (
+              <p className="quiz-result__note">Hasil tersimpan di halaman Statistik.</p>
+            )}
+          </div>
 
-          <div className="fc-actions">
-            <button
-              type="button"
-              onClick={toggleRandom}
-              className={`btn btn--sm${isRandom ? " btn--primary" : ""}`}
-              title="Acak urutan kartu"
-            >
-              🔀 {isRandom ? "Acak Aktif" : "Acak"}
+          {belumIngat.length > 0 && (
+            <div className="quiz-wrong">
+              <div className="quiz-wrong__title">Perlu diulang ({belumIngat.length})</div>
+              {belumIngat.map((word) => (
+                <div className="quiz-wrong__row" key={word.id}>
+                  <span className="jp-font">
+                    {word.kanji || word.kana} <em>({word.kana})</em>
+                  </span>
+                  <span>{word.meaning_id}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="modal__controls">
+            <button type="button" onClick={restart} className="btn btn--primary">
+              ↺ Ulangi
             </button>
-            <button type="button" onClick={restart} className="btn btn--sm" title="Mulai dari kartu pertama">
-              ↺ Ulang
+            <button type="button" onClick={onClose} className="btn">
+              Selesai
             </button>
           </div>
-        </div>
+        </>
+      ) : (
+        <>
+          <div className="fc-toolbar">
+            <span className="fc-progress">
+              Kartu <strong>{position + 1}</strong> / {total}
+              {terjawab > 0 && <em className="fc-progress__sub"> · {terjawab} dinilai</em>}
+            </span>
 
-        {/* Kartu dengan animasi flip 3D */}
-        <div className="fc-scene" onClick={toggleFlip}>
-          <div className={`fc-card${flipped ? " is-flipped" : ""}`}>
-            <div className="fc-face fc-face--front">
-              <span className="fc__badge">{current.jlpt_level}</span>
-              <div className="fc__word jp-font">{current.kanji || current.kana}</div>
+            <div className="fc-actions">
               <button
                 type="button"
-                onClick={(e) => speak(e, current.kana)}
-                className="btn btn--sm btn--soft"
+                onClick={toggleRandom}
+                className={`btn btn--sm${isRandom ? " btn--primary" : ""}`}
+                title="Acak urutan kartu"
               >
-                🔊 Dengar Pelafalan
+                🔀 {isRandom ? "Acak Aktif" : "Acak"}
               </button>
-              <div className="fc__hint">Klik kartu untuk lihat arti &amp; cara baca</div>
-            </div>
-
-            <div className="fc-face fc-face--back">
-              <div className="fc__kana jp-font">{current.kana}</div>
-              <div className="fc__romaji">/{current.romaji}/</div>
-              <div className="fc__divider" />
-              <div className="fc__meaning">{current.meaning_id}</div>
-              <div className="fc__hint">Klik lagi untuk kembali</div>
+              <button type="button" onClick={restart} className="btn btn--sm" title="Mulai dari kartu pertama">
+                ↺ Ulang
+              </button>
             </div>
           </div>
-        </div>
 
-        <div className="modal__controls">
-          <button type="button" onClick={prevCard} className="btn">
-            ← Sebelumnya
-          </button>
-          <button type="button" onClick={toggleFlip} className="btn btn--primary">
-            Balik Kartu
-          </button>
-          <button type="button" onClick={nextCard} className="btn">
-            Berikutnya →
-          </button>
-        </div>
+          {/* Kartu dengan animasi flip 3D */}
+          <div className="fc-scene" onClick={toggleFlip}>
+            <div className={`fc-card${flipped ? " is-flipped" : ""}`}>
+              <div className="fc-face fc-face--front">
+                <span className="fc__badge">{current.jlpt_level}</span>
+                <div className="fc__word jp-font">{current.kanji || current.kana}</div>
+                <button
+                  type="button"
+                  onClick={(e) => speak(e, current.kana)}
+                  className="btn btn--sm btn--soft"
+                >
+                  🔊 Dengar Pelafalan
+                </button>
+                <div className="fc__hint">
+                  {sudahDijawab ? "Sudah dinilai — klik untuk lihat lagi" : "Klik kartu untuk lihat arti & cara baca"}
+                </div>
+              </div>
 
-        <p className="fc-keys">Tip: ← → pindah kartu · Spasi balik kartu · Esc tutup</p>
+              <div className="fc-face fc-face--back">
+                <div className="fc__kana jp-font">{current.kana}</div>
+                <div className="fc__romaji">/{current.romaji}/</div>
+                <div className="fc__divider" />
+                <div className="fc__meaning">{current.meaning_id}</div>
+                <div className="fc__hint">
+                  {flipped ? "Sudah ingat? Tekan salah satu tombol di bawah" : "Klik lagi untuk kembali"}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {flipped ? (
+            <div className="modal__controls">
+              <button
+                type="button"
+                onClick={() => nilai(false)}
+                className="btn btn--danger"
+                title="Belum ingat (tekan ←)"
+              >
+                ← Belum ingat
+              </button>
+              <button type="button" onClick={toggleFlip} className="btn">
+                Kembalikan
+              </button>
+              <button
+                type="button"
+                onClick={() => nilai(true)}
+                className="btn btn--primary"
+                title="Sudah ingat (tekan →)"
+              >
+                Sudah ingat →
+              </button>
+            </div>
+          ) : (
+            <div className="modal__controls">
+              <button type="button" onClick={prevCard} className="btn">
+                ← Sebelumnya
+              </button>
+              <button type="button" onClick={toggleFlip} className="btn btn--primary">
+                Balik Kartu
+              </button>
+              <button type="button" onClick={nextCard} className="btn">
+                Berikutnya →
+              </button>
+            </div>
+          )}
+
+          <p className="fc-keys">
+            Tip: ← → pindah kartu · Spasi balik kartu · Esc tutup
+            {onSubmitSession ? " · setelah kartu dibalik: ← belum ingat · → sudah ingat" : ""}
+          </p>
+        </>
+      )}
     </Modal>
   );
 }

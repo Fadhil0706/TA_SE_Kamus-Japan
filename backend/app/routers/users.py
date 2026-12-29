@@ -1,10 +1,12 @@
 import hashlib
+import threading
+import time
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func
@@ -50,6 +52,8 @@ class UserResponse(BaseModel):
     username: str
     email: str
     role: str
+    full_name: Optional[str] = None
+    avatar: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -106,11 +110,57 @@ def register_user(payload: UserRegisterRequest, db: Session = Depends(get_db)):
     return new_user
 
 
+# --- Pembatas percobaan login (rate limit sederhana di memori) ---
+BATAS_GAGAL_LOGIN = 5          # percobaan gagal per ...
+JENDELA_LOGIN_DETIK = 60       # ... 60 detik per kombinasi username + IP
+_gagal_login: dict[str, list[float]] = {}
+_kunci_login = threading.Lock()
+
+
+def reset_login_limiter() -> None:
+    """Dipakai pengujian agar hitungan percobaan tidak menular ke tes lain."""
+    with _kunci_login:
+        _gagal_login.clear()
+
+
+def _kunci_login_untuk(username: str, request: Request) -> str:
+    ip = getattr(getattr(request, "client", None), "host", "lokal") or "lokal"
+    return f"{username.strip().lower()}|{ip}"
+
+
+def _pastikan_tidak_terblokir(kunci: str) -> None:
+    sekarang = time.time()
+    with _kunci_login:
+        daftar = [t for t in _gagal_login.get(kunci, []) if sekarang - t < JENDELA_LOGIN_DETIK]
+        _gagal_login[kunci] = daftar
+        if len(daftar) >= BATAS_GAGAL_LOGIN:
+            sisa = int(JENDELA_LOGIN_DETIK - (sekarang - daftar[0])) + 1
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Terlalu banyak percobaan login. Coba lagi dalam {max(sisa, 1)} detik.",
+            )
+
+
+def _catat_gagal_login(kunci: str) -> None:
+    with _kunci_login:
+        _gagal_login.setdefault(kunci, []).append(time.time())
+
+
+def _hapus_catatan_login(kunci: str) -> None:
+    with _kunci_login:
+        _gagal_login.pop(kunci, None)
+
+
 # --- 2. Login & Generate Token JWT ---
 @router.post("/login", response_model=TokenResponse)
 def login_user(
-    form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)
+    request: Request,
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db),
 ):
+    kunci = _kunci_login_untuk(form_data.username, request)
+    _pastikan_tidak_terblokir(kunci)
+
     # Mendukung login memakai username maupun email
     user = (
         db.query(User)
@@ -121,12 +171,14 @@ def login_user(
     )
 
     if not user or not verify_password(form_data.password, user.password_hash):
+        _catat_gagal_login(kunci)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Username/email atau password salah",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    _hapus_catatan_login(kunci)
     access_token = create_access_token(data={"sub": user.username, "role": user.role})
     return {
         "access_token": access_token,

@@ -2,9 +2,11 @@
 
 import csv
 import io
+from datetime import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -489,6 +491,68 @@ async def impor_csv_pribadi(
 class PilihKataRequest(BaseModel):
     folder_ids: List[int] = Field(default_factory=list, max_length=500)
     word_ids: List[int] = Field(default_factory=list, max_length=2000)
+
+
+@router.get("/export-csv")
+def ekspor_koleksi_pribadi(
+    folder_id: Optional[int] = Query(None, description="Kosongkan untuk semua folder"),
+    include_children: bool = Query(True),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Unduh koleksi pribadi sebagai CSV (format sama dengan template impor)."""
+    query = db.query(UserWord).filter(UserWord.user_id == user.id)
+
+    if folder_id is not None:
+        _folder_milik_user(db, user, folder_id)
+        if include_children:
+            query = query.filter(UserWord.folder_id.in_(_turunan_ids(db, user, folder_id)))
+        else:
+            query = query.filter(UserWord.folder_id == folder_id)
+
+    kata = query.order_by(UserWord.id.asc()).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "kanji",
+            "kana",
+            "romaji",
+            "meaning_id",
+            "part_of_speech",
+            "jlpt_level",
+            "example_jp",
+            "example_romaji",
+            "example_id",
+        ]
+    )
+    for w in kata:
+        writer.writerow(
+            [
+                w.kanji or "",
+                w.kana,
+                w.romaji,
+                w.meaning_id,
+                w.part_of_speech or "",
+                w.jlpt_level,
+                w.example_jp or "",
+                w.example_romaji or "",
+                w.example_id or "",
+            ]
+        )
+
+    csv_bytes = ("\ufeff" + output.getvalue()).encode("utf-8")
+    nama_berkas = f"koleksi-pribadi-{datetime.now().strftime('%Y%m%d-%H%M')}.csv"
+
+    return StreamingResponse(
+        io.BytesIO(csv_bytes),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f"attachment; filename={nama_berkas}",
+            "X-Total-Words": str(len(kata)),
+        },
+    )
 
 
 @router.post("/words/pick", response_model=List[UserWordOut])

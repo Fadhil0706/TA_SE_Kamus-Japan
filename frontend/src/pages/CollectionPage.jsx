@@ -17,6 +17,7 @@ import {
   batchMoveItems,
   batchDeleteItems,
   pickPersonalWords,
+  downloadPersonalCsv,
 } from "../api";
 
 /** Ratakan pohon folder jadi daftar untuk <select> (dengan indentasi). */
@@ -143,6 +144,7 @@ export default function CollectionPage() {
   const [tujuanKelompok, setTujuanKelompok] = useState("");
   const [namaKelompokBaru, setNamaKelompokBaru] = useState("");
   const [prosesMassal, setProsesMassal] = useState(false);
+  const [mengekspor, setMengekspor] = useState(false);
 
   const muatPohon = useCallback(async () => {
     try {
@@ -297,6 +299,20 @@ export default function CollectionPage() {
     } finally {
       setMengimpor(false);
       if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const eksporKoleksi = async () => {
+    setMengekspor(true);
+    try {
+      const hasil = await downloadPersonalCsv({ folder_id: folderAktif });
+      toast.success("Koleksi pribadi diekspor", {
+        description: `${hasil.filename} · ${Math.max(1, Math.round(hasil.size / 1024))} KB`,
+      });
+    } catch (err) {
+      toast.error("Gagal mengekspor koleksi", { description: err.message });
+    } finally {
+      setMengekspor(false);
     }
   };
 
@@ -644,6 +660,15 @@ export default function CollectionPage() {
             <a href={getCsvTemplateUrl()} download="template_kamus_jepang.csv" className="btn btn--sm">
               ⬇ Template
             </a>
+            <button
+              type="button"
+              className="btn btn--sm"
+              onClick={eksporKoleksi}
+              disabled={mengekspor}
+              title="Unduh isi folder aktif (atau semua koleksi) sebagai CSV"
+            >
+              {mengekspor ? "Mengekspor..." : "⬇ Ekspor CSV"}
+            </button>
             <span className="hint" style={{ marginLeft: "auto" }}>
               Kolom wajib: kana, romaji, meaning_id
             </span>
@@ -856,7 +881,11 @@ export default function CollectionPage() {
       )}
 
       {deck?.jenis === "flashcard" && (
-        <FlashcardModal words={deck.words} onClose={() => setDeck(null)} />
+        <FlashcardModal
+          words={deck.words}
+          onClose={() => setDeck(null)}
+          onSubmitSession={simpanSesiPribadi}
+        />
       )}
 
       {deck?.jenis === "kuis" && (
