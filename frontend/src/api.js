@@ -361,10 +361,23 @@ export async function deletePersonalWord(wordId) {
   return authFetch(`/folders/words/${wordId}`, { method: "DELETE" });
 }
 
-export async function savePersonalSession({ folder_id = null, total_questions, correct_answers }) {
+export async function savePersonalSession({
+  folder_id = null,
+  label = null,
+  total_questions,
+  correct_answers,
+}) {
   return authFetch("/folders/sessions", {
     method: "POST",
-    body: JSON.stringify({ folder_id, total_questions, correct_answers }),
+    body: JSON.stringify({ folder_id, label, total_questions, correct_answers }),
+  });
+}
+
+/** Ambil semua kata dari folder tercentang (termasuk subfolder) + kata tercentang. */
+export async function pickPersonalWords({ folder_ids = [], word_ids = [] } = {}) {
+  return authFetch("/folders/words/pick", {
+    method: "POST",
+    body: JSON.stringify({ folder_ids, word_ids }),
   });
 }
 

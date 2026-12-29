@@ -251,7 +251,7 @@ export default function ProfilePage() {
               <span className="stat-card__sub">akurasi {stat.quiz_accuracy ?? 0}%</span>
             </div>
             <div className="stat-card">
-              <span className="stat-card__label">Latihan folder</span>
+              <span className="stat-card__label">Latihan koleksi</span>
               <span className="stat-card__value">{stat.personal_sessions ?? 0}</span>
               <span className="stat-card__sub">akurasi {stat.personal_accuracy ?? 0}%</span>
             </div>
@@ -292,7 +292,9 @@ export default function ProfilePage() {
             <div className="panel__head">
               <div>
                 <h2 className="panel__title">Riwayat Latihan Koleksi Pribadi</h2>
-                <p className="panel__desc">Lima latihan terakhir dari folder milikmu.</p>
+                <p className="panel__desc">
+                  Lima latihan terakhir (flashcard/kuis dari folder atau pilihan yang kamu centang).
+                </p>
               </div>
             </div>
 
@@ -310,7 +312,7 @@ export default function ProfilePage() {
                     {sesiPribadi.map((s) => (
                       <tr key={s.id}>
                         <td>{tanggal(s.created_at)}</td>
-                        <td>{s.folder_name || "(tanpa folder)"}</td>
+                        <td>{s.folder_name || "(semua kata)"}</td>
                         <td>
                           <b>{s.accuracy}%</b> · {s.correct_answers}/{s.total_questions}
                         </td>

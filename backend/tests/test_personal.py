@@ -370,3 +370,75 @@ def test_aksi_massal_butuh_pilihan_dan_terisolasi_per_pengguna(client, user_toke
     )
     assert dihapus.json()["folders_deleted"] == 0
     assert client.get("/api/folders/", headers=auth(user_token)).json()["folders"]
+
+# ---------- Latihan dari pilihan checkbox (beberapa folder + kata) ----------
+def _isi_folder(client, token, folder_id, kata):
+    return impor(client, token, _csv([kata]), folder_id)
+
+
+def test_ambil_kata_dari_beberapa_folder_tercentang(client, user_token):
+    f1 = buat_folder(client, user_token, "Bab 1").json()
+    f2 = buat_folder(client, user_token, "Bab 2").json()
+    f3 = buat_folder(client, user_token, "Tidak dipilih").json()
+    sub = buat_folder(client, user_token, "Sub", parent_id=f1["id"]).json()
+
+    _isi_folder(client, user_token, sub["id"], ["犬", "いぬ", "inu", "anjing", "N5", "", ""])
+    _isi_folder(client, user_token, f2["id"], ["猫", "ねこ", "neko", "kucing", "N5", "", ""])
+    _isi_folder(client, user_token, f3["id"], ["鳥", "とり", "tori", "burung", "N5", "", ""])
+
+    # pilih 2 folder (f1 punya subfolder) + 1 kata lepas di f3
+    kata_f3 = client.get("/api/folders/words", headers=auth(user_token), params={"folder_id": f3["id"]}).json()[0]
+
+    hasil = client.post(
+        "/api/folders/words/pick",
+        json={"folder_ids": [f1["id"], f2["id"]], "word_ids": [kata_f3["id"]]},
+        headers=auth(user_token),
+    )
+
+    assert hasil.status_code == 200
+    kana = {w["kana"] for w in hasil.json()}
+    assert kana == {"いぬ", "ねこ", "とり"}          # subfolder f1 ikut terambil
+    assert len(hasil.json()) == 3
+
+
+def test_ambil_kata_tanpa_pilihan_kosong(client, user_token):
+    hasil = client.post("/api/folders/words/pick", json={}, headers=auth(user_token))
+    assert hasil.status_code == 200 and hasil.json() == []
+
+
+def test_ambil_kata_tidak_bisa_ambil_milik_pengguna_lain(client, user_token):
+    f1 = buat_folder(client, user_token, "Rahasia").json()
+    _isi_folder(client, user_token, f1["id"], ["魚", "さかな", "sakana", "ikan", "N5", "", ""])
+
+    register(client, "siti")
+    token_siti = client.post(
+        "/api/users/login", data={"username": "siti", "password": "rahasia123"}
+    ).json()["access_token"]
+
+    hasil = client.post(
+        "/api/folders/words/pick", json={"folder_ids": [f1["id"]]}, headers=auth(token_siti)
+    )
+    assert hasil.json() == []
+
+
+def test_simpan_sesi_latihan_dengan_label_banyak_folder(client, user_token):
+    f1 = buat_folder(client, user_token, "Bab 1").json()
+    f2 = buat_folder(client, user_token, "Bab 2").json()
+
+    simpan = client.post(
+        "/api/folders/sessions",
+        json={"label": "2 folder", "total_questions": 6, "correct_answers": 5},
+        headers=auth(user_token),
+    )
+
+    assert simpan.status_code == 201
+    assert simpan.json()["folder_name"] == "2 folder"
+    assert simpan.json()["folder_id"] is None
+    assert simpan.json()["accuracy"] == round(5 / 6 * 100, 1)
+
+    riwayat = client.get("/api/folders/sessions", headers=auth(user_token)).json()
+    assert riwayat[0]["folder_name"] == "2 folder"
+
+    # ikut terhitung di statistik profil
+    profil = client.get("/api/users/me/profile", headers=auth(user_token)).json()
+    assert profil["stats"]["personal_sessions"] == 1

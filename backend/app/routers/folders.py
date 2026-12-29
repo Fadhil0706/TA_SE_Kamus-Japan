@@ -6,6 +6,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, Field
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from ..auth import get_current_user
@@ -63,6 +64,9 @@ class BatchMoveRequest(BatchSelection):
 
 class PracticeSessionIn(BaseModel):
     folder_id: Optional[int] = None
+    label: Optional[str] = Field(
+        default=None, max_length=120, description='Keterangan sumber latihan, mis. "3 folder"'
+    )
     total_questions: int = Field(ge=1, le=500)
     correct_answers: int = Field(ge=0, le=500)
 
@@ -482,6 +486,43 @@ async def impor_csv_pribadi(
     }
 
 
+class PilihKataRequest(BaseModel):
+    folder_ids: List[int] = Field(default_factory=list, max_length=500)
+    word_ids: List[int] = Field(default_factory=list, max_length=2000)
+
+
+@router.post("/words/pick", response_model=List[UserWordOut])
+def ambil_kata_pilihan(
+    payload: PilihKataRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Kumpulkan semua kata dari folder terpilih (termasuk subfolder) + kata terpilih.
+
+    Dipakai untuk latihan (flashcard/kuis) dari hasil centang di halaman Koleksi Pribadi.
+    """
+    folder_terkumpul: set[int] = set()
+    for fid in payload.folder_ids:
+        ada = db.query(Folder).filter(Folder.id == fid, Folder.user_id == user.id).first()
+        if ada:
+            folder_terkumpul |= _turunan_ids(db, user, fid)
+
+    syarat = []
+    if folder_terkumpul:
+        syarat.append(UserWord.folder_id.in_(folder_terkumpul))
+    if payload.word_ids:
+        syarat.append(UserWord.id.in_(payload.word_ids))
+    if not syarat:
+        return []
+
+    return (
+        db.query(UserWord)
+        .filter(UserWord.user_id == user.id, or_(*syarat))
+        .order_by(UserWord.id.asc())
+        .all()
+    )
+
+
 @router.get("/words", response_model=List[UserWordOut])
 def daftar_kata_pribadi(
     folder_id: Optional[int] = Query(None, description="Kosongkan untuk semua folder"),
@@ -562,7 +603,7 @@ def simpan_sesi_pribadi(
     if payload.correct_answers > payload.total_questions:
         raise HTTPException(status_code=400, detail="Jawaban benar tidak boleh melebihi jumlah soal")
 
-    nama_folder = None
+    nama_folder = (payload.label or "").strip() or None
     if payload.folder_id is not None:
         folder = _folder_milik_user(db, user, payload.folder_id)
         nama_folder = folder.name

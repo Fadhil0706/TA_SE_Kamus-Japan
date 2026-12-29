@@ -64,6 +64,7 @@ FadhilHub menggabungkan semua itu dalam satu aplikasi:
 | Koleksi pribadi (folder) | Folder **bersarang tanpa batas** — bisa dibuat anak, dipindah ke folder lain, diganti nama, dan dihapus; satu folder bisa punya banyak subfolder |
 | Impor CSV pribadi | Unggah CSV milik sendiri ke folder tertentu. **Tidak mengubah kamus utama** — hanya tersimpan untuk pengguna itu |
 | Latihan dari folder | Flashcard dan kuis yang dijalankan dari isi folder (termasuk subfoldernya), skor tercatat di riwayat pribadi |
+| Latihan dari pilihan (checkbox) | Centang beberapa folder dan/atau kata → tombol **🎴 Flashcard** / **🎯 Kuis** di bilah aksi memakai gabungan isi folder terpilih (termasuk subfolder) + kata terpilih; label hasil mis. "3 folder" |
 | Pindah kata antar folder | Setiap kata punya pilihan folder di tabel koleksi, jadi bisa dipindah tanpa impor ulang |
 | Pilih banyak item | Centang beberapa folder dan/atau kata sekaligus → **Kelompokkan ke folder…** (folder yang ada atau folder baru) atau **Hapus** semuanya dalam satu klik; ada tombol pilih-semua di tabel |
 | Tampilan responsif | Semua halaman menyesuaikan layar ponsel, tablet, dan desktop: menu berubah jadi hamburger, grid jadi satu kolom, tabel bisa digulir mendatar, tombol folder tetap tampak tanpa hover |
@@ -317,7 +318,8 @@ Base URL: `http://127.0.0.1:8000/api`
 | GET | `/words` | Login | Daftar kata (filter `folder_id`, `include_children`, `q`) |
 | PATCH | `/words/{id}` | Login | Pindahkan kata ke folder lain |
 | DELETE | `/words/{id}` | Login | Hapus kata dari koleksi pribadi |
-| POST | `/sessions` | Login | Simpan skor latihan dari folder |
+| POST | `/sessions` | Login | Simpan skor latihan dari folder (atau `label` bebas, mis. "3 folder") |
+| POST | `/words/pick` | Login | Ambil semua kata dari folder terpilih (termasuk subfolder) + kata terpilih, untuk latihan |
 | GET | `/sessions` | Login | Riwayat latihan folder |
 | POST | `/batch/move` | Login | Pindahkan banyak folder & kata ke satu folder tujuan (menolak ke subfolder sendiri / nama kembar) |
 | POST | `/batch/delete` | Login | Hapus banyak folder (beserta isinya) dan kata sekaligus |
@@ -502,7 +504,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
 
-Status terakhir: **104 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal kelompokkan/hapus (termasuk hapus massal kamus di admin), profil, dan manajemen pengguna).
+Status terakhir: **108 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal kelompokkan/hapus (termasuk hapus massal kamus di admin), profil, dan manajemen pengguna).
 
 ## Membuat Akun Admin
 

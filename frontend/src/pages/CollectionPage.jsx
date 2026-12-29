@@ -16,6 +16,7 @@ import {
   getCsvTemplateUrl,
   batchMoveItems,
   batchDeleteItems,
+  pickPersonalWords,
 } from "../api";
 
 /** Ratakan pohon folder jadi daftar untuk <select> (dengan indentasi). */
@@ -132,8 +133,8 @@ export default function CollectionPage() {
   const [indukPilihan, setIndukPilihan] = useState("");
   const [menyimpanFolder, setMenyimpanFolder] = useState(false);
 
-  const [showFlashcard, setShowFlashcard] = useState(false);
-  const [showQuiz, setShowQuiz] = useState(false);
+  // Latihan aktif: { jenis: "flashcard"|"kuis", words, label, folderId }
+  const [deck, setDeck] = useState(null);
 
   // --- Pilihan banyak item (folder & kata) ---
   const [pilihFolder, setPilihFolder] = useState(new Set());
@@ -322,17 +323,51 @@ export default function CollectionPage() {
     }
   };
 
-  const latih = (jenis) => {
-    if (!kata.length) {
+  const bukaLatihan = (jenis, words, label, folderId, namaLabel) => {
+    if (!words.length) {
       toast.info("Koleksi kosong", { description: "Impor file CSV dulu ke folder ini." });
       return;
     }
-    if (kata.length < 3) {
-      toast.info("Perlu minimal 3 kata untuk latihan");
+    if (words.length < 3) {
+      toast.info("Perlu minimal 3 kata untuk latihan", {
+        description: `Baru ada ${words.length} kata.`,
+      });
       return;
     }
-    if (jenis === "flashcard") setShowFlashcard(true);
-    else setShowQuiz(true);
+    toast.info(`Latihan dari ${namaLabel}`, { description: `${words.length} kata siap dipelajari` });
+    setDeck({ jenis, words, label, folderId });
+  };
+
+  /** Latihan dari isi folder yang sedang dibuka (atau semua kata). */
+  const latih = (jenis) => {
+    const nama = simpulAktif ? simpulAktif.name : "Semua kata";
+    bukaLatihan(jenis, kata, simpulAktif ? simpulAktif.name : "Semua kata", folderAktif, nama);
+  };
+
+  /** Latihan dari item yang dicentang (beberapa folder sekaligus + kata terpilih). */
+  const latihPilihan = async (jenis) => {
+    setProsesMassal(true);
+    try {
+      const kataPilihan = await pickPersonalWords({
+        folder_ids: [...pilihFolder],
+        word_ids: [...pilihKata],
+      });
+
+      const bagian = [];
+      if (pilihFolder.size) bagian.push(`${pilihFolder.size} folder`);
+      if (pilihKata.size) bagian.push(`${pilihKata.size} kata`);
+      const label = bagian.join(" + ") || "pilihan";
+
+      // Satu folder dan tanpa kata terpisah → catat folder_id-nya
+      const satuFolder =
+        pilihFolder.size === 1 && pilihKata.size === 0 ? [...pilihFolder][0] : null;
+
+      bukaLatihan(jenis, Array.isArray(kataPilihan) ? kataPilihan : [], label, satuFolder, label);
+    } catch (err) {
+      toast.error("Gagal menyiapkan latihan", { description: err.message });
+    } finally {
+      setProsesMassal(false);
+    }
   };
 
   // ---- Pilihan banyak (checkbox) ----
@@ -435,11 +470,16 @@ export default function CollectionPage() {
   const simpanSesiPribadi = async ({ answers }) => {
     const total = answers.length;
     const benar = answers.filter((a) => a.is_correct).length;
-    await savePersonalSession({
-      folder_id: folderAktif,
-      total_questions: total,
-      correct_answers: benar,
-    });
+    try {
+      await savePersonalSession({
+        folder_id: deck?.folderId ?? null,
+        label: deck?.label ?? null,
+        total_questions: total,
+        correct_answers: benar,
+      });
+    } catch (err) {
+      toast.error("Gagal menyimpan hasil latihan", { description: err.message });
+    }
   };
 
   return (
@@ -548,11 +588,29 @@ export default function CollectionPage() {
               <div className="toolbar-inline">
                 <button
                   type="button"
+                  className="btn btn--sm btn--soft"
+                  onClick={() => latihPilihan("flashcard")}
+                  disabled={prosesMassal}
+                  title="Flashcard dari folder/kata yang dicentang"
+                >
+                  🎴 Flashcard
+                </button>
+                <button
+                  type="button"
                   className="btn btn--sm btn--primary"
+                  onClick={() => latihPilihan("kuis")}
+                  disabled={prosesMassal}
+                  title="Kuis dari folder/kata yang dicentang"
+                >
+                  🎯 Kuis
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--sm"
                   onClick={bukaModalKelompok}
                   disabled={prosesMassal}
                 >
-                  📁 Kelompokkan ke folder…
+                  📁 Kelompokkan…
                 </button>
                 <button
                   type="button"
@@ -797,14 +855,14 @@ export default function CollectionPage() {
         </Modal>
       )}
 
-      {showFlashcard && kata.length > 0 && (
-        <FlashcardModal words={kata} onClose={() => setShowFlashcard(false)} />
+      {deck?.jenis === "flashcard" && (
+        <FlashcardModal words={deck.words} onClose={() => setDeck(null)} />
       )}
 
-      {showQuiz && kata.length > 0 && (
+      {deck?.jenis === "kuis" && (
         <QuizModal
-          words={kata}
-          onClose={() => setShowQuiz(false)}
+          words={deck.words}
+          onClose={() => setDeck(null)}
           onSubmitSession={simpanSesiPribadi}
         />
       )}
