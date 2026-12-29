@@ -131,7 +131,7 @@ Target yang diikuti: **WCAG 2.2** (kontras, keyboard, fokus, target sentuh).
 | --- | --- |
 | Modal | Semua modal (flashcard, kuis, goresan kanji) memakai `@radix-ui/react-dialog` lewat komponen `src/components/Modal.jsx`: **focus trap**, tombol **Esc** menutup, klik latar menutup, `role="dialog"` + `aria-modal="true"` + `aria-labelledby` |
 | Fokus | Setelah modal ditutup, fokus dikembalikan ke tombol pemicu |
-| Keyboard | Tombol kanji pada kartu kata memakai elemen `<button>` (bisa dijangkau Tab dan diaktifkan Enter/Spasi); flashcard punya navigasi ← → Spasi Esc |
+| Keyboard | Tombol kanji pada kartu kata memakai elemen `<button>` (bisa dijangkau Tab dan diaktifkan Enter/Spasi); flashcard & kuis punya navigasi ← → Spasi Esc — di kuis: Spasi balik kartu, **→ Benar**, **← Salah** |
 | Notifikasi | Pesan aksi (ekspor CSV, email uji, hapus kata, sukses/gagal bookmark) memakai **toast** `sonner` (`aria-live="polite"`), bukan `alert()` browser |
 | Tema | Dark mode berbasis design token; modal kanji tidak lagi memaksa warna putih di tema gelap |
 | Gerak | Semua animasi berhenti otomatis saat pengguna memilih `prefers-reduced-motion: reduce` |
