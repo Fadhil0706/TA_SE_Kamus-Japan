@@ -4271,3 +4271,8 @@ img.avatar {
     margin-right: var(--drawer-w);
   }
 }
+
+/* Semua baris menu sejajar: Panel Admin tidak lagi bergeser 8px */
+.drawer .nav__link--admin {
+  margin-left: 0;
+}
