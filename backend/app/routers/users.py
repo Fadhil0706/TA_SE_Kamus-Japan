@@ -74,6 +74,13 @@ class ResetPasswordTokenRequest(BaseModel):
     new_password: str = Field(min_length=8, max_length=128)
 
 
+class MyCredentialsRequest(BaseModel):
+    """Pengguna mengubah email dan/atau password miliknya sendiri."""
+    email: Optional[EmailStr] = None
+    current_password: str
+    new_password: Optional[str] = Field(default=None, max_length=128)
+
+
 class BookmarkItemResponse(BaseModel):
     bookmark_id: int
     word_id: int
@@ -304,6 +311,53 @@ def get_my_profile(current_user: User = Depends(get_current_user)):
 
 
 # --- 4. Lihat Daftar Bookmark User ---
+@router.patch("/me/credentials")
+def ubah_kredensial_saya(
+    payload: MyCredentialsRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Pengguna (atau admin) mengganti email dan/atau password dari halaman profil."""
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="Password saat ini salah")
+
+    diubah = []
+
+    if payload.email is not None:
+        email = payload.email.strip().lower()
+        bentrok = (
+            db.query(User)
+            .filter(func.lower(User.email) == email, User.id != current_user.id)
+            .first()
+        )
+        if bentrok:
+            raise HTTPException(status_code=400, detail="Email sudah dipakai pengguna lain")
+        if email != (current_user.email or "").lower():
+            current_user.email = email
+            diubah.append("email")
+
+    if payload.new_password:
+        if len(payload.new_password) < 8:
+            raise HTTPException(status_code=400, detail="Password baru minimal 8 karakter")
+        if payload.new_password == payload.current_password:
+            raise HTTPException(
+                status_code=400, detail="Password baru tidak boleh sama dengan password saat ini"
+            )
+        current_user.password_hash = hash_password(payload.new_password)
+        diubah.append("password")
+
+    if not diubah:
+        raise HTTPException(status_code=400, detail="Tidak ada perubahan yang dikirim")
+
+    db.commit()
+    return {
+        "message": f"Akun kamu diperbarui ({', '.join(diubah)}).",
+        "username": current_user.username,
+        "email": current_user.email,
+        "role": current_user.role,
+    }
+
+
 @router.get("/bookmarks", response_model=List[BookmarkItemResponse])
 def get_user_bookmarks(
     current_user: User = Depends(get_current_user), db: Session = Depends(get_db)

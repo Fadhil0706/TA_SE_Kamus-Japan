@@ -59,7 +59,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Kartu kosakata | Kana, kanji besar, romaji, kelas kata, badge level JLPT, dan arti |
 | Audio pelafalan | Membaca kata dan contoh kalimat dengan suara Jepang (`ja-JP`) lewat Web Speech API |
 | Kelompok kanji dari kartu | Di dalam modal goresan ada tombol **"Lihat kelompok kanji"** yang langsung membuka daftar kosakata yang memakai kanji tersebut |
-| Profil pengguna | Foto profil (otomatis diperkecil ke 256 px), nama lengkap, bio, dan statistik akun |
+| Profil pengguna | Foto profil (otomatis diperkecil ke 256 px), nama lengkap, bio, statistik akun, dan panel **Email & Password** untuk mengganti email dan/atau password sendiri (wajib memasukkan password saat ini) |
 | Laporan hafalan | Ringkasan bookmark, koleksi pribadi, sesi kuis, akurasi, progres per level JLPT, serta riwayat latihan folder |
 | Koleksi pribadi (folder) | Folder **bersarang tanpa batas** — bisa dibuat anak, dipindah ke folder lain, diganti nama, dan dihapus; satu folder bisa punya banyak subfolder |
 | Impor CSV pribadi | Unggah CSV milik sendiri ke folder tertentu. **Tidak mengubah kamus utama** — hanya tersimpan untuk pengguna itu |
@@ -315,6 +315,7 @@ Base URL: `http://127.0.0.1:8000/api`
 | GET | `/admin/users` | Admin | Daftar pengguna + jumlah aktivitasnya |
 | PATCH | `/admin/users/{id}` | Admin | Ubah peran (`admin`/`user`) |
 | PATCH | `/admin/users/{id}/credentials` | Admin | Ganti email dan/atau password pengguna (validasi email unik, password ≥ 8) |
+| PATCH | `/me/credentials` | Login | Pengguna/admin mengganti email & password sendiri (wajib `current_password`) |
 | DELETE | `/admin/users/{id}` | Admin | Hapus pengguna beserta seluruh datanya |
 
 ### Koleksi Pribadi (`/api/folders`)
@@ -516,7 +517,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
 
-Status terakhir: **119 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, dan ubah email/password pengguna oleh admin).
+Status terakhir: **122 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, ubah email/password pengguna oleh admin, dan pengaturan email/password sendiri di halaman profil).
 
 ## Membuat Akun Admin
 

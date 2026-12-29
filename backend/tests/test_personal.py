@@ -338,6 +338,80 @@ def test_admin_ubah_kredensial_validasi(client, admin_token, user_token):
     assert hilang.status_code == 404
 
 
+# ---------- Pengguna mengganti email & password sendiri (halaman profil) ----------
+def test_pengguna_ubah_email_dan_password_sendiri(client, user_token):
+    respons = client.patch(
+        "/api/users/me/credentials",
+        json={
+            "email": "budi.baru@example.com",
+            "current_password": PASSWORD,
+            "new_password": "sandiBaru123",
+        },
+        headers=auth(user_token),
+    )
+
+    assert respons.status_code == 200
+    assert respons.json()["email"] == "budi.baru@example.com"
+    assert "email" in respons.json()["message"] and "password" in respons.json()["message"]
+
+    # profil /me memakai email baru
+    me = client.get("/api/users/me", headers=auth(user_token)).json()
+    assert me["email"] == "budi.baru@example.com"
+
+    # password lama ditolak, password baru bisa login
+    lama = client.post("/api/users/login", data={"username": "budi", "password": PASSWORD})
+    assert lama.status_code == 401
+    login(client, "budi", "sandiBaru123")
+
+
+def test_pengguna_ubah_email_saja_password_tetap(client, user_token):
+    respons = client.patch(
+        "/api/users/me/credentials",
+        json={"email": "budi2@example.com", "current_password": PASSWORD},
+        headers=auth(user_token),
+    )
+
+    assert respons.status_code == 200
+    assert "password" not in respons.json()["message"]
+    login(client, "budi", PASSWORD)
+
+
+def test_ubah_kredensial_sendiri_validasi(client, user_token, admin_token):
+    url = "/api/users/me/credentials"
+    admin = client.get("/api/users/me", headers=auth(admin_token)).json()
+
+    # password saat ini salah
+    salah = client.patch(
+        url, json={"email": "x@example.com", "current_password": "bukanSandiSaya"}, headers=auth(user_token)
+    )
+    assert salah.status_code == 400 and "Password saat ini salah" in salah.json()["detail"]
+
+    # password baru terlalu pendek
+    pendek = client.patch(
+        url, json={"current_password": PASSWORD, "new_password": "123"}, headers=auth(user_token)
+    )
+    assert pendek.status_code == 400 and "minimal 8" in pendek.json()["detail"]
+
+    # password baru sama dengan yang sekarang
+    sama = client.patch(
+        url, json={"current_password": PASSWORD, "new_password": PASSWORD}, headers=auth(user_token)
+    )
+    assert sama.status_code == 400 and "tidak boleh sama" in sama.json()["detail"]
+
+    # tidak ada perubahan
+    kosong = client.patch(url, json={"current_password": PASSWORD}, headers=auth(user_token))
+    assert kosong.status_code == 400
+
+    # email sudah dipakai akun lain
+    bentrok = client.patch(
+        url, json={"email": admin["email"], "current_password": PASSWORD}, headers=auth(user_token)
+    )
+    assert bentrok.status_code == 400 and "sudah dipakai" in bentrok.json()["detail"]
+
+    # tanpa login
+    assert client.patch(url, json={"current_password": PASSWORD}).status_code == 401
+
+
 # ---------- Aksi massal: pilih banyak lalu kelompokkan / hapus ----------
 def test_pindah_massal_kata_ke_satu_folder(client, user_token):
     asal = buat_folder(client, user_token, "Asal").json()

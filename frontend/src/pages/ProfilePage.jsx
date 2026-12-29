@@ -6,7 +6,9 @@ import {
   getPersonalSessions,
   getQuizStats,
   updateSavedUser,
+  updateMyCredentials,
 } from "../api";
+import PasswordInput from "../components/PasswordInput";
 
 /** Perkecil gambar di browser sebelum disimpan (maks 256 px, JPEG). */
 function perkecilGambar(file, sisi = 256) {
@@ -50,6 +52,11 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [menyimpan, setMenyimpan] = useState(false);
   const [memuatGambar, setMemuatGambar] = useState(false);
+  // formulir email & password (pengaturan akun)
+  const [email, setEmail] = useState("");
+  const [sandiSekarang, setSandiSekarang] = useState("");
+  const [sandiBaru, setSandiBaru] = useState("");
+  const [menyimpanAkun, setMenyimpanAkun] = useState(false);
 
   useEffect(() => {
     let batal = false;
@@ -67,6 +74,7 @@ export default function ProfilePage() {
         setFullName(p.full_name || "");
         setBio(p.bio || "");
         setAvatar(p.avatar || null);
+        setEmail(p.email || "");
       } catch (err) {
         toast.error("Gagal memuat profil", { description: err.message });
       } finally {
@@ -110,6 +118,35 @@ export default function ProfilePage() {
       toast.error("Gagal menyimpan profil", { description: err.message });
     } finally {
       setMenyimpan(false);
+    }
+  };
+
+  const simpanAkun = async (event) => {
+    event.preventDefault();
+    if (sandiBaru && sandiBaru.length < 8) {
+      toast.error("Password baru minimal 8 karakter");
+      return;
+    }
+    if (!email.trim()) {
+      toast.error("Email tidak boleh kosong");
+      return;
+    }
+    setMenyimpanAkun(true);
+    try {
+      const hasil = await updateMyCredentials({
+        email: email.trim(),
+        currentPassword: sandiSekarang,
+        newPassword: sandiBaru,
+      });
+      setProfil((lama) => (lama ? { ...lama, email: hasil.email } : lama));
+      updateSavedUser({ email: hasil.email });
+      setSandiSekarang("");
+      setSandiBaru("");
+      toast.success(hasil.message);
+    } catch (err) {
+      toast.error("Gagal memperbarui akun", { description: err.message });
+    } finally {
+      setMenyimpanAkun(false);
     }
   };
 
@@ -242,6 +279,74 @@ export default function ProfilePage() {
 
         {/* Ringkasan angka */}
         <div className="profile-stats">
+          {/* Pengaturan email & password milik sendiri */}
+          <form className="panel" onSubmit={simpanAkun}>
+            <div className="panel__head">
+              <div>
+                <h2 className="panel__title">Email &amp; Password</h2>
+                <p className="panel__desc">
+                  Ubah email atau password akunmu sendiri. Perlu password saat ini untuk
+                  mengonfirmasi.
+                </p>
+              </div>
+            </div>
+
+            <div className="field">
+              <label className="field__label" htmlFor="akun-email">
+                Email
+              </label>
+              <input
+                id="akun-email"
+                type="email"
+                className="input"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label className="field__label" htmlFor="akun-sandi-sekarang">
+                Password saat ini
+              </label>
+              <PasswordInput
+                id="akun-sandi-sekarang"
+                value={sandiSekarang}
+                onChange={(e) => setSandiSekarang(e.target.value)}
+                placeholder="Masukkan password yang dipakai sekarang"
+                autoComplete="current-password"
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label className="field__label" htmlFor="akun-sandi-baru">
+                Password baru <span className="hint">(opsional)</span>
+              </label>
+              <PasswordInput
+                id="akun-sandi-baru"
+                value={sandiBaru}
+                onChange={(e) => setSandiBaru(e.target.value)}
+                placeholder="Kosongkan bila tidak mengganti password"
+                minLength={8}
+                autoComplete="new-password"
+                required={false}
+              />
+              <p className="hint" style={{ margin: "6px 0 0" }}>
+                Minimal 8 karakter. Kosongkan bila hanya ingin mengganti email.
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn--primary btn--block"
+              disabled={menyimpanAkun}
+            >
+              {menyimpanAkun ? "Menyimpan..." : "Simpan Perubahan Akun"}
+            </button>
+          </form>
+
           <div className="stat-grid">
             <div className="stat-card">
               <span className="stat-card__label">Kata tersimpan</span>

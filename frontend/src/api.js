@@ -309,6 +309,16 @@ export async function setUserRole(userId, role) {
   });
 }
 
+export async function updateMyCredentials({ email, currentPassword, newPassword } = {}) {
+  const payload = { current_password: currentPassword };
+  if (email !== undefined) payload.email = email;
+  if (newPassword) payload.new_password = newPassword;
+  return authFetch("/users/me/credentials", {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function updateUserCredentials(userId, { email, newPassword } = {}) {
   const payload = {};
   if (email !== undefined) payload.email = email;
