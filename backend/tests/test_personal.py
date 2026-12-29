@@ -3,7 +3,7 @@
 import csv
 import io
 
-from tests.conftest import auth, register
+from tests.conftest import PASSWORD, auth, login, register
 
 
 def _csv(baris):
