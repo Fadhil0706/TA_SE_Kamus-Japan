@@ -475,8 +475,12 @@ def test_import_pribadi_juga_mengisi_golongan_kata_kerja(client, user_token):
     folder = buat_folder(client, user_token, "Verba").json()
     teks = "kanji,kana,romaji,meaning_id,part_of_speech,jlpt_level,example_jp,example_romaji,example_id\n"
     teks += "書く,かく,kaku,menulis,Kata Kerja,N5,,,\n"
+    teks += "旅行,りょこう,ryokou,perjalanan,Kata Kerja,N5,,,\n"
     hasil = impor(client, user_token, teks.encode("utf-8"), folder["id"])
     assert hasil.status_code == 201
+    assert hasil.json()["auto_grouped"] == 1          # hanya 書く yang dikenali
 
     kata = client.get("/api/folders/words", headers=auth(user_token), params={"folder_id": folder["id"]}).json()
-    assert kata[0]["part_of_speech"] == "Kata Kerja (Gol 1)"
+    jenis = {k["kana"]: k["part_of_speech"] for k in kata}
+    assert jenis["かく"] == "Kata Kerja (Gol 1)"
+    assert jenis["りょこう"] == "Kata Kerja"         # tanpa okurigana → dibiarkan

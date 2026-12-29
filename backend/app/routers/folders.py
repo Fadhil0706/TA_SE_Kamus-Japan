@@ -437,6 +437,7 @@ async def impor_csv_pribadi(
         )
 
     ditambah = diperbarui = 0
+    auto_golongan = 0
     dilewati: List[int] = []
 
     for nomor, row in enumerate(reader, start=2):
@@ -462,12 +463,19 @@ async def impor_csv_pribadi(
             .first()
         )
 
+        pos_awal = (row.get("part_of_speech") or "").strip() or None
+        pos_hasil = lengkapi_jenis(pos_awal, kanji, kana)
+        if pos_hasil != pos_awal and pos_hasil in (
+            "Kata Kerja (Gol 1)",
+            "Kata Kerja (Gol 2)",
+            "Kata Kerja (Gol 3)",
+        ):
+            auto_golongan += 1
+
         data = dict(
             romaji=romaji,
             meaning_id=arti,
-            part_of_speech=lengkapi_jenis(
-                (row.get("part_of_speech") or "").strip() or None, kanji, kana
-            ),
+            part_of_speech=pos_hasil,
             jlpt_level=jlpt,
             example_jp=(row.get("example_jp") or "").strip() or None,
             example_romaji=(row.get("example_romaji") or "").strip() or None,
@@ -483,11 +491,17 @@ async def impor_csv_pribadi(
             ditambah += 1
 
     db.commit()
+
+    pesan = f"Berhasil menyimpan {ditambah + diperbarui} kata ke koleksi pribadi."
+    if auto_golongan:
+        pesan += f" {auto_golongan} kata kerja diisi golongannya otomatis."
+
     return {
-        "message": f"Berhasil menyimpan {ditambah + diperbarui} kata ke koleksi pribadi.",
+        "message": pesan,
         "added": ditambah,
         "updated": diperbarui,
         "skipped_rows": dilewati,
+        "auto_grouped": auto_golongan,
     }
 
 
