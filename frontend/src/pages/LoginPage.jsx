@@ -60,7 +60,7 @@ export default function LoginPage({ onAuthChange }) {
           辞
         </div>
         <h1 className="auth__title">
-          {isReset ? "Lupa password" : isRegister ? "Daftar akun user" : "Masuk ke FadhilHub"}
+          {isReset ? "Lupa password" : isRegister ? "Daftar akun user" : "Masuk ke NihonggoHub"}
         </h1>
         <p className="auth__desc">
           {isReset

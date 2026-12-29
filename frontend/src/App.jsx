@@ -74,7 +74,7 @@ export default function App() {
             <Link to="/" className="brand">
               <span className="brand__mark brand__mark--kanji jp-font">辞</span>
               <span className="brand__name">
-                Fadhil<em>Hub</em>
+                Nihonggo<em>Hub</em>
               </span>
             </Link>
 

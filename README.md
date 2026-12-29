@@ -1,4 +1,4 @@
-# FadhilHub — Kamus Bahasa Jepang
+# NihonggoHub — Kamus Bahasa Jepang
 
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
@@ -37,7 +37,7 @@ Pembelajar bahasa Jepang sering memakai kamus digital yang hanya menampilkan art
 untuk benar-benar menguasai kosakata, pembelajar perlu tahu **cara baca**, **cara menulis kanji**,
 **pelafalan**, **pemakaian dalam kalimat**, dan yang paling penting: **mengulang hafalan**.
 
-FadhilHub menggabungkan semua itu dalam satu aplikasi:
+NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 
 1. **Cari** — pencarian cepat lintas kanji, kana, romaji, dan arti Indonesia.
 2. **Pahami** — cara baca, kelas kata, level JLPT, contoh kalimat, audio, dan urutan goresan kanji.

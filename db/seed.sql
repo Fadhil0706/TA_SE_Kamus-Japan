@@ -1,4 +1,4 @@
--- Data awal FadhilHub: seluruh kosakata + contoh kalimat dari database pengembangan.
+-- Data awal NihonggoHub: seluruh kosakata + contoh kalimat dari database pengembangan.
 -- Dijalankan otomatis oleh image MySQL saat volume masih kosong.
 SET NAMES utf8mb4;
 

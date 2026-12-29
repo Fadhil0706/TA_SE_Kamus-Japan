@@ -63,12 +63,12 @@ def send_reset_email(to_email: str, username: str, reset_url: str) -> bool:
         return False
 
     message = EmailMessage()
-    message["Subject"] = "Atur ulang password FadhilHub"
+    message["Subject"] = "Atur ulang password NihonggoHub"
     message["From"] = settings["sender"]
     message["To"] = to_email
     message.set_content(
         f"Halo {username},\n\n"
-        "Kami menerima permintaan mengatur ulang password akun FadhilHub.\n"
+        "Kami menerima permintaan mengatur ulang password akun NihonggoHub.\n"
         f"Buka tautan berikut (berlaku 30 menit, sekali pakai):\n\n{reset_url}\n\n"
         "Abaikan email ini jika kamu tidak merasa meminta reset password.\n"
     )
@@ -77,7 +77,7 @@ def send_reset_email(to_email: str, username: str, reset_url: str) -> bool:
         <div style="font-family:system-ui,sans-serif;max-width:520px;margin:0 auto">
           <h2 style="color:#4338ca;margin:0 0 8px">Atur ulang password</h2>
           <p style="color:#334155">Halo <strong>{username}</strong>, kami menerima permintaan
-          mengatur ulang password akun FadhilHub.</p>
+          mengatur ulang password akun NihonggoHub.</p>
           <p style="margin:22px 0">
             <a href="{reset_url}"
                style="background:#4f46e5;color:#fff;padding:11px 20px;border-radius:10px;
@@ -131,11 +131,11 @@ def send_test_email(to_email: str) -> tuple[bool, str]:
         return False, "SMTP belum diatur (SMTP_HOST kosong)"
 
     message = EmailMessage()
-    message["Subject"] = "Uji konfigurasi email FadhilHub"
+    message["Subject"] = "Uji konfigurasi email NihonggoHub"
     message["From"] = settings["sender"]
     message["To"] = to_email
     message.set_content(
-        "Email ini dikirim untuk memastikan konfigurasi SMTP FadhilHub sudah benar.\n"
+        "Email ini dikirim untuk memastikan konfigurasi SMTP NihonggoHub sudah benar.\n"
         "Jika kamu menerimanya, fitur lupa password siap dipakai.\n"
     )
 
