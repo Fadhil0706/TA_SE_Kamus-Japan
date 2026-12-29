@@ -92,9 +92,11 @@ export default function QuizModal({ words, jlptLevel = null, onClose, onSubmitSe
       } else if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
         toggleFlip();
-      } else if (event.key === "1") {
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
         answer(true);
-      } else if (event.key === "2") {
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
         answer(false);
       }
     };
@@ -207,7 +209,7 @@ export default function QuizModal({ words, jlptLevel = null, onClose, onSubmitSe
                   <div className="fc__romaji">/{current.romaji}/</div>
                   <div className="fc__divider" />
                   <div className="fc__meaning">{current.meaning_id}</div>
-                  <div className="fc__hint">Sudah ingat? Tekan ✅ Benar</div>
+                  <div className="fc__hint">Sudah ingat? Tekan Benar →</div>
                 </div>
               </div>
             </div>
@@ -218,9 +220,9 @@ export default function QuizModal({ words, jlptLevel = null, onClose, onSubmitSe
                 onClick={() => answer(false)}
                 disabled={!flipped}
                 className="btn btn--danger"
-                title="Belum ingat (tekan 2)"
+                title="Belum ingat (tekan ←)"
               >
-                ❌ Salah
+                ← Salah
               </button>
               <button type="button" onClick={toggleFlip} className="btn">
                 Balik Kartu
@@ -230,14 +232,14 @@ export default function QuizModal({ words, jlptLevel = null, onClose, onSubmitSe
                 onClick={() => answer(true)}
                 disabled={!flipped}
                 className="btn btn--primary"
-                title="Sudah ingat (tekan 1)"
+                title="Sudah ingat (tekan →)"
               >
-                ✅ Benar
+                Benar →
               </button>
             </div>
 
             <p className="fc-keys">
-              Tip: Spasi balik kartu · 1 benar · 2 salah · Esc tutup
+              Tip: Spasi balik kartu · ← salah · → benar · Esc tutup
             </p>
           </>
         )}
