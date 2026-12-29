@@ -8,6 +8,17 @@ import AdminDashboard from "./pages/AdminDashboard";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ProfilePage from "./pages/ProfilePage";
 import CollectionPage from "./pages/CollectionPage";
+import {
+  IkonDasbor,
+  IkonFolder,
+  IkonProfil,
+  IkonAdmin,
+  IkonMatahari,
+  IkonBulan,
+  IkonKeluar,
+  IkonMenu,
+  IkonTutup,
+} from "./components/Icons";
 
 function UserRoute({ user, children }) {
   if (!user) {
@@ -79,6 +90,82 @@ export default function App() {
             </Link>
 
             <nav className="nav">
+              <div
+                id="nav-menu"
+                className={`nav-links${menuTerbuka ? " is-open" : ""}`}
+                onClick={() => setMenuTerbuka(false)}
+              >
+                <NavLink
+                  to="/"
+                  end
+                  className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
+                >
+                  <IkonDasbor />
+                  <span>Dashboard Belajar</span>
+                </NavLink>
+
+                {user && (
+                  <>
+                    <NavLink
+                      to="/koleksi"
+                      className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
+                    >
+                      <IkonFolder />
+                      <span>Koleksi Pribadi</span>
+                    </NavLink>
+                    <NavLink
+                      to="/profil"
+                      className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
+                    >
+                      <IkonProfil />
+                      <span>Profil</span>
+                    </NavLink>
+                  </>
+                )}
+
+                {user?.role === "admin" && (
+                  <NavLink
+                    to="/admin"
+                    className={({ isActive }) =>
+                      `nav__link nav__link--admin${isActive ? " is-active" : ""}`
+                    }
+                  >
+                    <IkonAdmin />
+                    <span>Panel Admin</span>
+                  </NavLink>
+                )}
+
+                {user ? (
+                  <div className="nav__user">
+                    <Link to="/profil" className="nav__me" title="Buka halaman profil">
+                      {user.avatar ? (
+                        <img
+                          src={user.avatar}
+                          alt={`Foto profil ${user.username}`}
+                          className="avatar avatar--foto"
+                        />
+                      ) : (
+                        <span className="avatar">{user.username?.[0] || "U"}</span>
+                      )}
+                      <span className="nav__user-name">{user.full_name || user.username}</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="nav__logout"
+                      title="Keluar dari akun"
+                    >
+                      <IkonKeluar />
+                      <span>Keluar</span>
+                    </button>
+                  </div>
+                ) : (
+                  <Link to="/login" className="btn btn--primary btn--sm">
+                    Masuk / Daftar
+                  </Link>
+                )}
+              </div>
+
               <button
                 type="button"
                 onClick={toggleTheme}
@@ -86,7 +173,7 @@ export default function App() {
                 title={theme === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap"}
                 aria-label="Ganti tema"
               >
-                {theme === "dark" ? "☀️" : "🌙"}
+                {theme === "dark" ? <IkonMatahari /> : <IkonBulan />}
               </button>
 
               <button
@@ -97,72 +184,8 @@ export default function App() {
                 aria-controls="nav-menu"
                 onClick={() => setMenuTerbuka((sebelumnya) => !sebelumnya)}
               >
-                {menuTerbuka ? "✕" : "☰"}
+                {menuTerbuka ? <IkonTutup /> : <IkonMenu />}
               </button>
-
-              <div
-                id="nav-menu"
-                className={`nav-links${menuTerbuka ? " is-open" : ""}`}
-                onClick={() => setMenuTerbuka(false)}
-              >
-              <NavLink
-                to="/"
-                end
-                className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
-              >
-                Dashboard Belajar
-              </NavLink>
-
-              {user && (
-                <>
-                  <NavLink
-                    to="/koleksi"
-                    className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
-                  >
-                    🗂️ Koleksi Pribadi
-                  </NavLink>
-                  <NavLink
-                    to="/profil"
-                    className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
-                  >
-                    👤 Profil
-                  </NavLink>
-                </>
-              )}
-
-              {user?.role === "admin" && (
-                <NavLink
-                  to="/admin"
-                  className={({ isActive }) =>
-                    `nav__link nav__link--admin${isActive ? " is-active" : ""}`
-                  }
-                >
-                  ⚙️ Panel Admin
-                </NavLink>
-              )}
-
-              {user ? (
-                <div className="nav__user">
-                  {user.avatar ? (
-                    <img
-                      src={user.avatar}
-                      alt={`Foto profil ${user.username}`}
-                      className="avatar avatar--foto"
-                    />
-                  ) : (
-                    <span className="avatar">{user.username?.[0] || "U"}</span>
-                  )}
-                  <span className="nav__user-name">{user.full_name || user.username}</span>
-                  <button type="button" onClick={handleLogout} className="btn btn--sm btn--danger">
-                    Keluar
-                  </button>
-                </div>
-              ) : (
-                <Link to="/login" className="btn btn--primary btn--sm">
-                  Masuk / Daftar
-                </Link>
-              )}
-              </div>
             </nav>
           </div>
         </header>

@@ -3546,3 +3546,221 @@ img.avatar {
   height: 32px;
   border-radius: 50%;
 }
+
+/* ---------- 27. Navbar rapi: pil tautan + ikon seragam ---------- */
+.nav {
+  gap: 8px;
+}
+
+.topbar .icon-btn {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+}
+
+.topbar .icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--ink-900);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--sh-xs);
+}
+
+.nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.1;
+  color: var(--ink-500);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.nav__link svg {
+  flex: 0 0 auto;
+}
+
+.nav__link:hover {
+  color: var(--ink-900);
+  background: var(--surface-2);
+}
+
+.nav__link.is-active {
+  color: var(--brand-700);
+  background: var(--brand-50);
+}
+
+/* Panel Admin dipisah garis tipis dari tautan lain */
+.nav__link--admin {
+  position: relative;
+  margin-left: 8px;
+}
+
+.nav__link--admin::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--line);
+}
+
+.nav__link--admin:not(.is-active) {
+  color: var(--brand-700);
+  background: transparent;
+}
+
+.nav__link--admin:not(.is-active):hover {
+  background: var(--brand-50);
+}
+
+/* Area pengguna: foto + nama (bisa diklik) dan tombol Keluar */
+.nav__user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+
+.nav__me {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 9px 3px 3px;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--ink-800);
+  font-weight: 700;
+  font-size: 13px;
+  transition: background-color 0.14s ease;
+}
+
+.nav__me:hover {
+  background: var(--surface-2);
+}
+
+.nav__logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px solid #fecaca;
+  border-radius: 11px;
+  background: #fff5f5;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.nav__logout:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+
+[data-theme="dark"] .nav__logout,
+:root:not([data-theme="light"]) .nav__logout {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .nav__logout:hover,
+:root:not([data-theme="light"]) .nav__logout:hover {
+  background: rgba(239, 68, 68, 0.2);
+}
+
+/* Ponsel / tablet kecil: menu jadi panel penuh, item lebih lega */
+@media (max-width: 860px) {
+  .nav {
+    gap: 6px;
+  }
+
+  .nav-links {
+    padding: 10px 14px 16px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: var(--sh-md);
+    gap: 2px;
+  }
+
+  .nav-links .nav__link {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 15px;
+    background: transparent;
+  }
+
+  .nav-links .nav__link.is-active {
+    background: var(--brand-50);
+  }
+
+  .nav-links .nav__link--admin {
+    margin-left: 0;
+  }
+
+  .nav-links .nav__link--admin::before {
+    display: none;
+  }
+
+  .nav-links .nav__user {
+    width: 100%;
+    margin: 6px 0 0;
+    padding: 12px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line-soft);
+    justify-content: space-between;
+  }
+
+  .topbar .icon-btn,
+  .nav__burger {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* Ponsel: kembalikan perilaku panel menu (basis di atas menimpa aturan lama) */
+@media (max-width: 860px) {
+  .nav-links {
+    display: none;
+  }
+
+  .nav-links.is-open {
+    display: flex;
+  }
+}
+
+/* Ponsel: item menu rata kiri, bukan di tengah */
+@media (max-width: 860px) {
+  .nav-links {
+    align-items: stretch;
+  }
+
+  .nav-links .nav__link {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
