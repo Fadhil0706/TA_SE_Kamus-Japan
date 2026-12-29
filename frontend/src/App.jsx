@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Link, NavLink, Navigate } from "react-router-dom";
 import { Toaster } from "sonner";
+import Modal from "./components/Modal";
 import { getSavedUser, clearAuthSession } from "./api";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
@@ -37,6 +38,7 @@ function AdminRoute({ user, children }) {
 export default function App() {
   const [user, setUser] = useState(() => getSavedUser());
   const [menuTerbuka, setMenuTerbuka] = useState(false);
+  const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false);
 
   const [theme, setTheme] = useState(() => {
     if (typeof window === "undefined") return "light";
@@ -92,6 +94,16 @@ export default function App() {
   const handleLogout = () => {
     clearAuthSession();
     setUser(null);
+  };
+
+  const mintaKonfirmasiKeluar = () => {
+    setMenuTerbuka(false);
+    setKonfirmasiKeluar(true);
+  };
+
+  const keluarSekarang = () => {
+    setKonfirmasiKeluar(false);
+    handleLogout();
   };
 
   return (
@@ -215,7 +227,7 @@ export default function App() {
             {user && (
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={mintaKonfirmasiKeluar}
                 className="nav__logout nav__logout--lebar"
                 title="Keluar dari akun"
               >
@@ -305,6 +317,27 @@ export default function App() {
             />
           </Routes>
         </main>
+
+        {/* Konfirmasi sebelum benar-benar keluar */}
+        {konfirmasiKeluar && (
+          <Modal
+            onClose={() => setKonfirmasiKeluar(false)}
+            title="Keluar dari akun?"
+          >
+            <p className="hint" style={{ marginTop: 0 }}>
+              Kamu akan keluar dari akun <b>{user?.full_name || user?.username}</b>. Untuk
+              mengakses koleksi pribadi dan statistik hafalan, kamu perlu masuk lagi.
+            </p>
+            <div className="modal__controls">
+              <button type="button" className="btn" onClick={() => setKonfirmasiKeluar(false)}>
+                Batal
+              </button>
+              <button type="button" className="btn btn--danger" onClick={keluarSekarang}>
+                Ya, keluar
+              </button>
+            </div>
+          </Modal>
+        )}
 
         {/* Notifikasi ringan (toast) — tema mengikuti pilihan pengguna */}
         <Toaster position="top-center" theme={theme} richColors closeButton />

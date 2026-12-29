@@ -345,7 +345,7 @@ export default function HomePage() {
         <button
           type="button"
           onClick={() => setShowSidebar((prev) => !prev)}
-          className={`btn btn--sm ${showSidebar ? "btn--soft" : "btn--dark"}`}
+          className={`btn btn--sm ${showSidebar ? "btn--secondary" : "btn--primary"}`}
         >
           {showSidebar ? "◀ Sembunyikan Filter" : "☰ Menu Filter"}
         </button>
