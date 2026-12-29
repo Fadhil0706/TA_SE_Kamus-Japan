@@ -58,6 +58,13 @@ FadhilHub menggabungkan semua itu dalam satu aplikasi:
 | Filter jenis kata | Kata benda, kata sifat -i/-na, kata kerja golongan 1–3, *jidoshi*, *tadoshi* — diproses di server sehingga jumlah dan pagination selalu akurat |
 | Kartu kosakata | Kana, kanji besar, romaji, kelas kata, badge level JLPT, dan arti |
 | Audio pelafalan | Membaca kata dan contoh kalimat dengan suara Jepang (`ja-JP`) lewat Web Speech API |
+| Kelompok kanji dari kartu | Di dalam modal goresan ada tombol **"Lihat kelompok kanji"** yang langsung membuka daftar kosakata yang memakai kanji tersebut |
+| Profil pengguna | Foto profil (otomatis diperkecil ke 256 px), nama lengkap, bio, dan statistik akun |
+| Laporan hafalan | Ringkasan bookmark, koleksi pribadi, sesi kuis, akurasi, progres per level JLPT, serta riwayat latihan folder |
+| Koleksi pribadi (folder) | Folder **bersarang tanpa batas** — bisa dibuat anak, dipindah ke folder lain, diganti nama, dan dihapus; satu folder bisa punya banyak subfolder |
+| Impor CSV pribadi | Unggah CSV milik sendiri ke folder tertentu. **Tidak mengubah kamus utama** — hanya tersimpan untuk pengguna itu |
+| Latihan dari folder | Flashcard dan kuis yang dijalankan dari isi folder (termasuk subfoldernya), skor tercatat di riwayat pribadi |
+| Pindah kata antar folder | Setiap kata punya pilihan folder di tabel koleksi, jadi bisa dipindah tanpa impor ulang |
 | Urutan goresan kanji | Klik kanji mana pun → animasi menulis SVG dari KanjiVG, lengkap dengan jumlah goresan, kecepatan animasi, tampil/sembunyi nomor goresan, serta onyomi & kunyomi dari kanjiapi.dev |
 | Contoh kalimat | Setiap kata punya contoh (Jepang + romaji + terjemahan); bisa dibuka semua sekaligus |
 | Bookmark / Hafalan Saya | Simpan kata ke akun sendiri, lihat daftarnya, dan jumlahnya tampil di sidebar |
@@ -81,6 +88,8 @@ FadhilHub menggabungkan semua itu dalam satu aplikasi:
 | Export CSV | Mengunduh seluruh kamus (atau hasil filter) dalam format yang **sama persis** dengan template import, jadi bisa langsung diunggah kembali |
 | Anti-duplikat | Kombinasi `kanji` + `kana` yang sama akan **diperbarui**, bukan digandakan |
 | Hapus entri | Menghapus kosakata (beserta contoh kalimat dan bookmark terkait via `ON DELETE CASCADE`) |
+| Manajemen pengguna | Tab **Pengguna** di dashboard admin: daftar akun + jumlah kata tersimpan, koleksi pribadi, sesi kuis, akurasi; tombol jadikan admin/pengguna dan hapus akun |
+| Pengaman peran | Admin tidak bisa menurunkan atau menghapus akunnya sendiri, dan sistem menolak bila admin terakhir akan hilang |
 
 ### Autentikasi & Peran
 
@@ -188,6 +197,7 @@ username      UNIQUE         kanji         NULL-able
 email         UNIQUE         kana          NOT NULL
 password_hash                romaji        NOT NULL
 role          admin|user     meaning_id    TEXT
+full_name / bio / avatar
 created_at                   part_of_speech
                              jlpt_level    N5..N1|Umum
                              created_at, updated_at
@@ -210,6 +220,24 @@ jlpt_level    NULL-able      word_id    FK → words
 total_questions              is_correct BOOLEAN
 correct_answers
 created_at
+
+folders                              user_words
+───────                              ──────────
+id          PK                       id              PK
+user_id     FK → users               user_id         FK → users
+parent_id   FK → folders (NULL =      folder_id       FK → folders (NULL = tanpa folder)
+            folder paling luar)      kanji / kana / romaji
+name        VARCHAR(60)              meaning_id      TEXT
+created_at / updated_at              part_of_speech / jlpt_level
+(bersarang bebas: folder bisa        example_jp / example_romaji / example_id
+ punya anak & dipindah)              created_at
+                                     (terpisah dari tabel `words` → tidak
+                                      mengubah kamus utama)
+
+personal_quiz_sessions
+──────────────────────
+id, user_id FK → users, folder_id FK → folders (NULL-able)
+folder_name VARCHAR(60), total_questions, correct_answers, created_at
 
 word_strokes
 ────────────
@@ -261,6 +289,31 @@ Base URL: `http://127.0.0.1:8000/api`
 | POST | `/` | Admin | Tambah satu kosakata |
 | PUT | `/{word_id}` | Admin | Perbarui kosakata |
 | DELETE | `/{word_id}` | Admin | Hapus kosakata |
+
+### Profil & Manajemen Pengguna (`/api/users`)
+
+| Method | Endpoint | Akses | Keterangan |
+| --- | --- | --- | --- |
+| GET | `/me/profile` | Login | Profil + statistik (bookmark, koleksi, sesi kuis, akurasi) |
+| PUT | `/me/profile` | Login | Ubah nama lengkap, bio, foto profil (data URL) |
+| GET | `/admin/users` | Admin | Daftar pengguna + jumlah aktivitasnya |
+| PATCH | `/admin/users/{id}` | Admin | Ubah peran (`admin`/`user`) |
+| DELETE | `/admin/users/{id}` | Admin | Hapus pengguna beserta seluruh datanya |
+
+### Koleksi Pribadi (`/api/folders`)
+
+| Method | Endpoint | Akses | Keterangan |
+| --- | --- | --- | --- |
+| GET | `/` | Login | Pohon folder bersarang + jumlah kata |
+| POST | `/` | Login | Buat folder (opsional `parent_id` untuk subfolder) |
+| PATCH | `/{id}` | Login | Ganti nama dan/atau pindah folder (menolak perpindahan ke turunannya sendiri) |
+| DELETE | `/{id}` | Login | Hapus folder beserta subfolder & katanya |
+| POST | `/import-csv` | Login | Impor CSV ke koleksi pribadi (`?folder_id=`) |
+| GET | `/words` | Login | Daftar kata (filter `folder_id`, `include_children`, `q`) |
+| PATCH | `/words/{id}` | Login | Pindahkan kata ke folder lain |
+| DELETE | `/words/{id}` | Login | Hapus kata dari koleksi pribadi |
+| POST | `/sessions` | Login | Simpan skor latihan dari folder |
+| GET | `/sessions` | Login | Riwayat latihan folder |
 
 ### Kuis & Statistik (`/api/quiz`)
 
@@ -442,7 +495,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
 
-Status terakhir: **75 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, dan ekspor CSV).
+Status terakhir: **94 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, profil, dan manajemen pengguna).
 
 ## Membuat Akun Admin
 

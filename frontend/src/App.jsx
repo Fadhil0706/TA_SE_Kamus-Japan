@@ -6,6 +6,15 @@ import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import AdminDashboard from "./pages/AdminDashboard";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
+import ProfilePage from "./pages/ProfilePage";
+import CollectionPage from "./pages/CollectionPage";
+
+function UserRoute({ user, children }) {
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+}
 
 function AdminRoute({ user, children }) {
   if (!user || user.role !== "admin") {
@@ -70,6 +79,23 @@ export default function App() {
                 Dashboard Belajar
               </NavLink>
 
+              {user && (
+                <>
+                  <NavLink
+                    to="/koleksi"
+                    className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
+                  >
+                    🗂️ Koleksi Pribadi
+                  </NavLink>
+                  <NavLink
+                    to="/profil"
+                    className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
+                  >
+                    👤 Profil
+                  </NavLink>
+                </>
+              )}
+
               {user?.role === "admin" && (
                 <NavLink
                   to="/admin"
@@ -106,6 +132,22 @@ export default function App() {
               element={<LoginPage onAuthChange={(loggedInUser) => setUser(loggedInUser)} />}
             />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route
+              path="/koleksi"
+              element={
+                <UserRoute user={user}>
+                  <CollectionPage />
+                </UserRoute>
+              }
+            />
+            <Route
+              path="/profil"
+              element={
+                <UserRoute user={user}>
+                  <ProfilePage />
+                </UserRoute>
+              }
+            />
             <Route
               path="/admin"
               element={

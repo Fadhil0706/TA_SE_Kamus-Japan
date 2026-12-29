@@ -1,0 +1,271 @@
+"""Test fitur koleksi pribadi: folder bersarang, impor CSV pribadi, latihan, profil, manajemen user."""
+
+import csv
+import io
+
+from tests.conftest import auth, register
+
+
+def _csv(baris):
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["kanji", "kana", "romaji", "meaning_id", "jlpt_level", "example_jp", "example_id"])
+    for b in baris:
+        w.writerow(b)
+    return buf.getvalue().encode("utf-8")
+
+
+def buat_folder(client, token, nama, parent_id=None):
+    return client.post(
+        "/api/folders/", json={"name": nama, "parent_id": parent_id}, headers=auth(token)
+    )
+
+
+def impor(client, token, isi_csv, folder_id=None):
+    params = {"folder_id": folder_id} if folder_id is not None else None
+    return client.post(
+        "/api/folders/import-csv",
+        headers=auth(token),
+        files={"file": ("pribadi.csv", isi_csv, "text/csv")},
+        params=params,
+    )
+
+
+# ---------- Folder ----------
+def test_buat_folder_bersarang_dan_pohon(client, user_token):
+    akar = buat_folder(client, user_token, "Minggu 1").json()
+    anak = buat_folder(client, user_token, "Kata Kerja", parent_id=akar["id"])
+    cucu = buat_folder(client, user_token, "Golongan 1", parent_id=anak.json()["id"] if anak.json() else None)
+
+    assert akar["id"] and anak.status_code == 201
+
+    pohon = client.get("/api/folders/", headers=auth(user_token)).json()
+    assert len(pohon["folders"]) == 1
+    simpul = pohon["folders"][0]
+    assert simpul["name"] == "Minggu 1"
+    assert simpul["children"][0]["name"] == "Kata Kerja"
+
+
+def test_nama_folder_kembar_ditolak(client, user_token):
+    buat_folder(client, user_token, "N5")
+    kembar = buat_folder(client, user_token, "N5")
+
+    assert kembar.status_code == 400
+    assert "sudah dipakai" in kembar.json()["detail"]
+
+
+def test_folder_bisa_dipindah_dan_pindah_ke_turunan_ditolak(client, user_token):
+    a = buat_folder(client, user_token, "A").json()
+    b = buat_folder(client, user_token, "B").json()
+    anak = buat_folder(client, user_token, "Anak", parent_id=a["id"]).json()
+
+    # pindahkan "Anak" dari A ke B
+    pindah = client.patch(
+        f"/api/folders/{anak['id']}", json={"parent_id": b["id"]}, headers=auth(user_token)
+    )
+    assert pindah.status_code == 200
+    assert pindah.json()["parent_id"] == b["id"]
+
+    # B tidak boleh dipindah ke dalam Anak (turunannya sendiri)
+    cycle = client.patch(
+        f"/api/folders/{b['id']}", json={"parent_id": anak["id"]}, headers=auth(user_token)
+    )
+    assert cycle.status_code == 400
+    assert "turunannya" in cycle.json()["detail"]
+
+
+def test_folder_tidak_bisa_diubah_orang_lain(client, user_token, db):
+    milik_budi = buat_folder(client, user_token, "Pribadi Budi").json()
+
+    register(client, "siti")
+    siti_token = client.post(
+        "/api/users/login", data={"username": "siti", "password": "rahasia123"}
+    ).json()["access_token"]
+
+    respons = client.patch(
+        f"/api/folders/{milik_budi['id']}", json={"name": "Dibajak"}, headers=auth(siti_token)
+    )
+    assert respons.status_code == 404
+
+
+def test_hapus_folder_menghapus_subfolder_dan_kata(client, user_token):
+    akar = buat_folder(client, user_token, "Root").json()
+    anak = buat_folder(client, user_token, "Anak", parent_id=akar["id"]).json()
+    impor(client, user_token, _csv([["猫", "ねこ", "neko", "kucing", "N5", "", ""]]), anak["id"])
+
+    hapus = client.delete(f"/api/folders/{akar['id']}", headers=auth(user_token))
+    assert hapus.status_code == 200
+    assert hapus.json()["folders_deleted"] == 2
+    assert hapus.json()["words_deleted"] == 1
+
+    assert client.get("/api/folders/", headers=auth(user_token)).json()["total_words"] == 0
+
+
+# ---------- Impor CSV pribadi ----------
+def test_import_pribadi_tidak_mengubah_kamus_utama(client, user_token):
+    folder = buat_folder(client, user_token, "Latihan").json()
+    hasil = impor(client, user_token, _csv([["犬", "いぬ", "inu", "anjing", "N5", "", ""]]), folder["id"])
+
+    assert hasil.status_code == 201
+    assert hasil.json()["added"] == 1
+
+    # kamus utama tetap kosong
+    assert client.get("/api/words/").json()["total"] == 0
+    # tapi koleksi pribadi berisi 1 kata
+    pribadi = client.get("/api/folders/words", headers=auth(user_token), params={"folder_id": folder["id"]})
+    assert len(pribadi.json()) == 1
+    assert pribadi.json()[0]["meaning_id"] == "anjing"
+
+
+def test_import_pribadi_upsert_dan_baris_dilewati(client, user_token):
+    folder = buat_folder(client, user_token, "Latihan").json()
+    isi = _csv(
+        [
+            ["犬", "いぬ", "inu", "anjing", "N5", "", ""],
+            ["", "", "", "baris rusak", "", "", ""],
+        ]
+    )
+    pertama = impor(client, user_token, isi, folder["id"]).json()
+    assert pertama["added"] == 1 and pertama["skipped_rows"] == [3]
+
+    isi_ubah = _csv([["犬", "いぬ", "inu", "anjing peliharaan", "N5", "", ""]])
+    kedua = impor(client, user_token, isi_ubah, folder["id"]).json()
+    assert kedua["updated"] == 1 and kedua["added"] == 0
+
+    kata = client.get("/api/folders/words", headers=auth(user_token), params={"folder_id": folder["id"]}).json()
+    assert len(kata) == 1 and kata[0]["meaning_id"] == "anjing peliharaan"
+
+
+def test_import_pribadi_header_salah_ditolak(client, user_token):
+    hasil = impor(client, user_token, b"kolom,aneh\n1,2\n")
+    assert hasil.status_code == 400
+
+
+def test_pindah_dan_hapus_kata_pribadi(client, user_token):
+    f1 = buat_folder(client, user_token, "F1").json()
+    f2 = buat_folder(client, user_token, "F2").json()
+    impor(client, user_token, _csv([["鳥", "とり", "tori", "burung", "N5", "", ""]]), f1["id"])
+    kata = client.get("/api/folders/words", headers=auth(user_token), params={"folder_id": f1["id"]}).json()[0]
+
+    pindah = client.patch(
+        f"/api/folders/words/{kata['id']}", json={"folder_id": f2["id"]}, headers=auth(user_token)
+    )
+    assert pindah.status_code == 200 and pindah.json()["folder_id"] == f2["id"]
+
+    hapus = client.delete(f"/api/folders/words/{kata['id']}", headers=auth(user_token))
+    assert hapus.status_code == 200
+    assert client.get("/api/folders/words", headers=auth(user_token)).json() == []
+
+
+def test_koleksi_pribadi_butuh_login(client):
+    assert client.get("/api/folders/").status_code == 401
+    assert client.get("/api/folders/words").status_code == 401
+
+
+# ---------- Sesi latihan pribadi ----------
+def test_simpan_dan_riwayat_sesi_pribadi(client, user_token):
+    folder = buat_folder(client, user_token, "Latihan").json()
+    simpan = client.post(
+        "/api/folders/sessions",
+        json={"folder_id": folder["id"], "total_questions": 4, "correct_answers": 3},
+        headers=auth(user_token),
+    )
+
+    assert simpan.status_code == 201
+    assert simpan.json()["accuracy"] == 75.0
+    assert simpan.json()["folder_name"] == "Latihan"
+
+    riwayat = client.get("/api/folders/sessions", headers=auth(user_token)).json()
+    assert len(riwayat) == 1
+
+
+# ---------- Profil ----------
+def test_profil_ubah_nama_bio_dan_avatar(client, user_token):
+    avatar = "data:image/png;base64,iVBORw0KGgo="
+    respons = client.put(
+        "/api/users/me/profile",
+        json={"full_name": "Budi Santoso", "bio": "Belajar N5", "avatar": avatar},
+        headers=auth(user_token),
+    )
+
+    assert respons.status_code == 200
+    body = respons.json()
+    assert body["full_name"] == "Budi Santoso"
+    assert body["bio"] == "Belajar N5"
+    assert body["avatar"] == avatar
+    assert body["stats"]["bookmarks"] == 0
+
+
+def test_profil_tolak_avatar_bukan_gambar(client, user_token):
+    respons = client.put(
+        "/api/users/me/profile", json={"avatar": "javascript:alert(1)"}, headers=auth(user_token)
+    )
+    assert respons.status_code == 400
+
+
+def test_statistik_profil_menghitung_data_pengguna(client, user_token):
+    folder = buat_folder(client, user_token, "Latihan").json()
+    impor(client, user_token, _csv([["犬", "いぬ", "inu", "anjing", "N5", "", ""]]), folder["id"])
+    client.post(
+        "/api/folders/sessions",
+        json={"folder_id": folder["id"], "total_questions": 2, "correct_answers": 2},
+        headers=auth(user_token),
+    )
+
+    profil = client.get("/api/users/me/profile", headers=auth(user_token)).json()
+    assert profil["stats"]["personal_words"] == 1
+    assert profil["stats"]["folders"] == 1
+    assert profil["stats"]["personal_sessions"] == 1
+    assert profil["stats"]["personal_accuracy"] == 100.0
+
+
+# ---------- Manajemen pengguna (admin) ----------
+def test_admin_daftar_pengguna(client, admin_token, user_token):
+    register(client, "siti")
+    respons = client.get("/api/users/admin/users", headers=auth(admin_token))
+
+    assert respons.status_code == 200
+    nama = {u["username"] for u in respons.json()["items"]}
+    assert {"admin", "budi", "siti"} <= nama
+
+
+def test_manajemen_pengguna_butuh_admin(client, user_token):
+    assert client.get("/api/users/admin/users", headers=auth(user_token)).status_code == 403
+    assert client.get("/api/users/admin/users").status_code == 401
+
+
+def test_admin_ubah_peran_pengguna(client, admin_token, user_token, db):
+    from app.models import User
+
+    siti = register(client, "siti").json()
+    naik = client.patch(
+        f"/api/users/admin/users/{siti['id']}", json={"role": "admin"}, headers=auth(admin_token)
+    )
+    assert naik.status_code == 200 and naik.json()["role"] == "admin"
+
+    turun = client.patch(
+        f"/api/users/admin/users/{siti['id']}", json={"role": "user"}, headers=auth(admin_token)
+    )
+    assert turun.status_code == 200 and turun.json()["role"] == "user"
+
+
+def test_admin_tidak_bisa_turunkan_atau_hapus_diri_sendiri(client, admin_token):
+    admin = client.get("/api/users/me", headers=auth(admin_token)).json()
+
+    turun = client.patch(
+        f"/api/users/admin/users/{admin['id']}", json={"role": "user"}, headers=auth(admin_token)
+    )
+    hapus = client.delete(f"/api/users/admin/users/{admin['id']}", headers=auth(admin_token))
+
+    assert turun.status_code == 400
+    assert hapus.status_code == 400
+
+
+def test_admin_hapus_pengguna_beserta_datanya(client, admin_token, user_token, db):
+    from app.models import User
+
+    budi = client.get("/api/users/me", headers=auth(user_token)).json()
+    hapus = client.delete(f"/api/users/admin/users/{budi['id']}", headers=auth(admin_token))
+
+    assert hapus.status_code == 200
+    assert db.query(User).filter(User.id == budi["id"]).first() is None

@@ -4,13 +4,43 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError
 
 from .database import Base, DATABASE_URL, engine
-from .routers import quiz, users, words
+from .routers import folders, quiz, users, words
+
+
+def _tambah_kolom_baru() -> None:
+    """Tambahkan kolom profil pada tabel users bila database lama belum memilikinya.
+
+    create_all() hanya membuat tabel baru, tidak mengubah tabel yang sudah ada —
+    jadi kolom full_name/bio/avatar perlu ditambahkan manual (khusus MySQL).
+    """
+    from sqlalchemy import inspect, text
+
+    try:
+        inspector = inspect(engine)
+        if "users" not in inspector.get_table_names():
+            return
+        kolom = {c["name"] for c in inspector.get_columns("users")}
+        tambahan = {
+            "full_name": "VARCHAR(100) NULL",
+            "bio": "VARCHAR(255) NULL",
+            "avatar": "TEXT NULL",
+        }
+        kurang = {nama: tipe for nama, tipe in tambahan.items() if nama not in kolom}
+        if not kurang:
+            return
+        with engine.begin() as koneksi:
+            for nama, tipe in kurang.items():
+                koneksi.execute(text(f"ALTER TABLE users ADD COLUMN {nama} {tipe}"))
+        print("Migrasi: kolom ditambahkan ke tabel users →", ", ".join(kurang))
+    except Exception as exc:  # pragma: no cover - hanya untuk database baru/lama
+        print("Peringatan migrasi kolom users:", exc)
 
 
 def _pastikan_database_terhubung() -> None:
     """Buat tabel, dan beri pesan jelas bila database belum menyala."""
     try:
         Base.metadata.create_all(bind=engine)
+        _tambah_kolom_baru()
     except OperationalError as exc:
         alamat = make_url(DATABASE_URL)
         tujuan = f"{alamat.host or '?'}:{alamat.port or '?'}"
@@ -53,6 +83,7 @@ app.add_middleware(
 app.include_router(users.router, prefix="/api/users", tags=["Users & Auth"])
 app.include_router(words.router, prefix="/api/words", tags=["Words & Kamus"])
 app.include_router(quiz.router, prefix="/api/quiz", tags=["Kuis & Statistik"])
+app.include_router(folders.router, prefix="/api/folders", tags=["Koleksi Pribadi"])
 
 
 @app.get("/")

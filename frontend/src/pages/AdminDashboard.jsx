@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { searchWords, deleteWord, getSavedUser, downloadWordsCsv, sendTestEmail } from "../api";
 import CsvUploader from "../components/CsvUploader";
+import UserManager from "../components/UserManager";
 
 export default function AdminDashboard() {
   const user = getSavedUser();
@@ -14,6 +15,7 @@ export default function AdminDashboard() {
   const [exporting, setExporting] = useState(false);
   const [emailTes, setEmailTes] = useState("");
   const [mengirimEmail, setMengirimEmail] = useState(false);
+  const [tab, setTab] = useState("kamus");
 
   const handleKirimEmailUji = async () => {
     setMengirimEmail(true);
@@ -86,6 +88,31 @@ export default function AdminDashboard() {
         </div>
       </div>
 
+      <div className="tabs" role="tablist" aria-label="Bagian dashboard admin">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "kamus"}
+          className={`tab${tab === "kamus" ? " is-active" : ""}`}
+          onClick={() => setTab("kamus")}
+        >
+          📚 Kamus
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "pengguna"}
+          className={`tab${tab === "pengguna" ? " is-active" : ""}`}
+          onClick={() => setTab("pengguna")}
+        >
+          👥 Pengguna
+        </button>
+      </div>
+
+      {tab === "pengguna" ? (
+        <UserManager />
+      ) : (
+        <>
       {/* Komponen Bulk Import CSV + Preview */}
       <CsvUploader
         onUploadSuccess={() => {
@@ -254,6 +281,8 @@ export default function AdminDashboard() {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -281,3 +281,93 @@ export async function sendTestEmail(email) {
     body: JSON.stringify({ email }),
   });
 }
+
+// ---------- Manajemen pengguna (admin) ----------
+export async function listUsers({ q = "", page = 1, limit = 20 } = {}) {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (q) params.append("q", q);
+  return authFetch(`/users/admin/users?${params}`);
+}
+
+export async function setUserRole(userId, role) {
+  return authFetch(`/users/admin/users/${userId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ role }),
+  });
+}
+
+export async function deleteUser(userId) {
+  return authFetch(`/users/admin/users/${userId}`, { method: "DELETE" });
+}
+
+// ---------- Profil ----------
+export async function getProfile() {
+  return authFetch("/users/me/profile");
+}
+
+export async function updateProfile(payload) {
+  return authFetch("/users/me/profile", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+// ---------- Koleksi pribadi: folder & kata ----------
+export async function getFolders() {
+  return authFetch("/folders/");
+}
+
+export async function createFolder({ name, parent_id = null }) {
+  return authFetch("/folders/", {
+    method: "POST",
+    body: JSON.stringify({ name, parent_id }),
+  });
+}
+
+export async function updateFolder(folderId, payload) {
+  return authFetch(`/folders/${folderId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteFolder(folderId) {
+  return authFetch(`/folders/${folderId}`, { method: "DELETE" });
+}
+
+export async function importPersonalCsv(file, folderId = null) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const query = folderId != null ? `?folder_id=${folderId}` : "";
+  return authFetch(`/folders/import-csv${query}`, { method: "POST", body: formData });
+}
+
+export async function getPersonalWords({ folder_id = null, include_children = true, q = "" } = {}) {
+  const params = new URLSearchParams();
+  if (folder_id != null) params.append("folder_id", String(folder_id));
+  params.append("include_children", include_children ? "true" : "false");
+  if (q) params.append("q", q);
+  return authFetch(`/folders/words?${params}`);
+}
+
+export async function movePersonalWord(wordId, folderId) {
+  return authFetch(`/folders/words/${wordId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ folder_id: folderId }),
+  });
+}
+
+export async function deletePersonalWord(wordId) {
+  return authFetch(`/folders/words/${wordId}`, { method: "DELETE" });
+}
+
+export async function savePersonalSession({ folder_id = null, total_questions, correct_answers }) {
+  return authFetch("/folders/sessions", {
+    method: "POST",
+    body: JSON.stringify({ folder_id, total_questions, correct_answers }),
+  });
+}
+
+export async function getPersonalSessions(limit = 10) {
+  return authFetch(`/folders/sessions?limit=${limit}`);
+}

@@ -4,7 +4,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func
@@ -12,7 +12,16 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..mailer import is_configured as smtp_is_configured, send_reset_email, send_test_email
-from ..models import Bookmark, PasswordReset, User, Word
+from ..models import (
+    Bookmark,
+    Folder,
+    PasswordReset,
+    PersonalQuizSession,
+    QuizSession,
+    User,
+    UserWord,
+    Word,
+)
 from ..auth import (
     create_access_token,
     get_current_admin,
@@ -297,3 +306,207 @@ def toggle_bookmark(
     db.add(new_bookmark)
     db.commit()
     return {"status": "added", "message": "Kosakata disimpan ke bookmark"}
+
+# --- 4. Profil pengguna ---
+class ProfileUpdateRequest(BaseModel):
+    full_name: Optional[str] = Field(default=None, max_length=100)
+    bio: Optional[str] = Field(default=None, max_length=255)
+    avatar: Optional[str] = Field(default=None, max_length=400_000, description="data URL gambar")
+
+
+class ProfileResponse(BaseModel):
+    id: int
+    username: str
+    email: str
+    role: str
+    full_name: Optional[str] = None
+    bio: Optional[str] = None
+    avatar: Optional[str] = None
+    created_at: Optional[str] = None
+    stats: dict
+
+
+def _statistik_user(db: Session, user: User) -> dict:
+    jumlah_bookmark = db.query(Bookmark).filter(Bookmark.user_id == user.id).count()
+    jumlah_kata_pribadi = db.query(UserWord).filter(UserWord.user_id == user.id).count()
+    jumlah_folder = db.query(Folder).filter(Folder.user_id == user.id).count()
+
+    sesi = db.query(QuizSession).filter(QuizSession.user_id == user.id).all()
+    total_jawaban = sum(s.total_questions for s in sesi)
+    benar = sum(s.correct_answers for s in sesi)
+
+    sesi_pribadi = (
+        db.query(PersonalQuizSession).filter(PersonalQuizSession.user_id == user.id).all()
+    )
+    total_pribadi = sum(s.total_questions for s in sesi_pribadi)
+    benar_pribadi = sum(s.correct_answers for s in sesi_pribadi)
+
+    return {
+        "bookmarks": jumlah_bookmark,
+        "personal_words": jumlah_kata_pribadi,
+        "folders": jumlah_folder,
+        "quiz_sessions": len(sesi),
+        "quiz_answers": total_jawaban,
+        "quiz_accuracy": round(benar / total_jawaban * 100, 1) if total_jawaban else 0.0,
+        "personal_sessions": len(sesi_pribadi),
+        "personal_accuracy": round(benar_pribadi / total_pribadi * 100, 1) if total_pribadi else 0.0,
+    }
+
+
+@router.get("/me/profile", response_model=ProfileResponse)
+def ambil_profil(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return {
+        "id": current_user.id,
+        "username": current_user.username,
+        "email": current_user.email,
+        "role": current_user.role,
+        "full_name": current_user.full_name,
+        "bio": current_user.bio,
+        "avatar": current_user.avatar,
+        "created_at": current_user.created_at.isoformat() if current_user.created_at else None,
+        "stats": _statistik_user(db, current_user),
+    }
+
+
+@router.put("/me/profile", response_model=ProfileResponse)
+def ubah_profil(
+    payload: ProfileUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if payload.avatar is not None and payload.avatar != "":
+        if not payload.avatar.startswith("data:image/"):
+            raise HTTPException(status_code=400, detail="Foto profil harus berupa gambar")
+        if len(payload.avatar) > 400_000:
+            raise HTTPException(status_code=400, detail="Ukuran foto terlalu besar (maksimal ±300 KB)")
+
+    if "full_name" in payload.model_fields_set:
+        current_user.full_name = (payload.full_name or "").strip() or None
+    if "bio" in payload.model_fields_set:
+        current_user.bio = (payload.bio or "").strip() or None
+    if "avatar" in payload.model_fields_set:
+        current_user.avatar = payload.avatar or None
+
+    db.commit()
+    db.refresh(current_user)
+    return ambil_profil(current_user=current_user, db=db)
+
+
+# --- 5. Manajemen pengguna (khusus admin) ---
+class AdminUserItem(BaseModel):
+    id: int
+    username: str
+    email: str
+    role: str
+    full_name: Optional[str] = None
+    created_at: Optional[str] = None
+    bookmarks: int = 0
+    personal_words: int = 0
+    quiz_sessions: int = 0
+    accuracy: float = 0.0
+
+
+class RoleUpdateRequest(BaseModel):
+    role: str
+
+
+@router.get("/admin/users")
+def daftar_pengguna(
+    q: Optional[str] = Query(None, description="Cari username atau email"),
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    query = db.query(User)
+    if q and q.strip():
+        kata = f"%{q.strip()}%"
+        query = query.filter((User.username.ilike(kata)) | (User.email.ilike(kata)))
+
+    total = query.count()
+    pengguna = (
+        query.order_by(User.id.asc()).offset((page - 1) * limit).limit(limit).all()
+    )
+
+    items = []
+    for u in pengguna:
+        sesi = db.query(QuizSession).filter(QuizSession.user_id == u.id).all()
+        total_jawaban = sum(s.total_questions for s in sesi)
+        benar = sum(s.correct_answers for s in sesi)
+        items.append(
+            {
+                "id": u.id,
+                "username": u.username,
+                "email": u.email,
+                "role": u.role,
+                "full_name": u.full_name,
+                "created_at": u.created_at.isoformat() if u.created_at else None,
+                "bookmarks": db.query(Bookmark).filter(Bookmark.user_id == u.id).count(),
+                "personal_words": db.query(UserWord).filter(UserWord.user_id == u.id).count(),
+                "quiz_sessions": len(sesi),
+                "accuracy": round(benar / total_jawaban * 100, 1) if total_jawaban else 0.0,
+            }
+        )
+
+    return {"total": total, "page": page, "limit": limit, "items": items}
+
+
+@router.patch("/admin/users/{user_id}")
+def ubah_peran(
+    user_id: int,
+    payload: RoleUpdateRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    peran = payload.role.strip().lower()
+    if peran not in {"admin", "user"}:
+        raise HTTPException(status_code=400, detail="Peran harus 'admin' atau 'user'")
+
+    target = db.query(User).filter(User.id == user_id).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Pengguna tidak ditemukan")
+
+    if target.id == admin.id and peran != "admin":
+        raise HTTPException(status_code=400, detail="Tidak bisa menurunkan peran akun sendiri")
+
+    if peran == "user" and target.role == "admin":
+        sisa_admin = db.query(User).filter(User.role == "admin", User.id != target.id).count()
+        if sisa_admin == 0:
+            raise HTTPException(status_code=400, detail="Harus ada minimal satu admin")
+
+    target.role = peran
+    db.commit()
+    return {"message": f"Peran {target.username} sekarang {peran}", "id": target.id, "role": peran}
+
+
+@router.delete("/admin/users/{user_id}")
+def hapus_pengguna(
+    user_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    target = db.query(User).filter(User.id == user_id).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Pengguna tidak ditemukan")
+
+    if target.id == admin.id:
+        raise HTTPException(status_code=400, detail="Tidak bisa menghapus akun sendiri")
+
+    if target.role == "admin":
+        sisa_admin = db.query(User).filter(User.role == "admin", User.id != target.id).count()
+        if sisa_admin == 0:
+            raise HTTPException(status_code=400, detail="Harus ada minimal satu admin")
+
+    username = target.username
+    # hapus data milik pengguna (portabel untuk MySQL & SQLite)
+    db.query(Bookmark).filter(Bookmark.user_id == target.id).delete(synchronize_session=False)
+    db.query(UserWord).filter(UserWord.user_id == target.id).delete(synchronize_session=False)
+    db.query(PersonalQuizSession).filter(PersonalQuizSession.user_id == target.id).delete(synchronize_session=False)
+    db.query(QuizSession).filter(QuizSession.user_id == target.id).delete(synchronize_session=False)
+    db.query(PasswordReset).filter(PasswordReset.user_id == target.id).delete(synchronize_session=False)
+    db.query(Folder).filter(Folder.user_id == target.id, Folder.parent_id.isnot(None)).delete(synchronize_session=False)
+    db.query(Folder).filter(Folder.user_id == target.id).delete(synchronize_session=False)
+    db.delete(target)
+    db.commit()
+
+    return {"message": f"Pengguna {username} dihapus"}

@@ -22,9 +22,15 @@ class User(Base):
     email = Column(String(100), unique=True, nullable=False)
     password_hash = Column(String(255), nullable=False)
     role = Column(Enum("admin", "user", name="user_roles"), nullable=False, default="user")
+    # Profil (diisi pengguna sendiri lewat halaman Profil)
+    full_name = Column(String(100), nullable=True)
+    bio = Column(String(255), nullable=True)
+    avatar = Column(Text, nullable=True)  # data URL gambar kecil (<= ±300 KB)
     created_at = Column(TIMESTAMP, server_default=func.now())
 
     bookmarks = relationship("Bookmark", back_populates="user", cascade="all, delete-orphan")
+    folders = relationship("Folder", back_populates="user", cascade="all, delete-orphan")
+    user_words = relationship("UserWord", back_populates="user", cascade="all, delete-orphan")
 
 
 class Word(Base):
@@ -135,4 +141,56 @@ class PasswordReset(Base):
     token_hash = Column(String(64), unique=True, nullable=False, index=True)
     expires_at = Column(TIMESTAMP, nullable=False)
     used_at = Column(TIMESTAMP, nullable=True)
+    created_at = Column(TIMESTAMP, server_default=func.now())
+
+class Folder(Base):
+    """Folder pribadi milik satu pengguna. Boleh bersarang (parent_id) tanpa batas."""
+
+    __tablename__ = "folders"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    parent_id = Column(Integer, ForeignKey("folders.id", ondelete="CASCADE"), nullable=True, index=True)
+    name = Column(String(60), nullable=False)
+    created_at = Column(TIMESTAMP, server_default=func.now())
+    updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
+
+    user = relationship("User", back_populates="folders")
+    words = relationship("UserWord", back_populates="folder", cascade="all, delete-orphan")
+
+
+class UserWord(Base):
+    """Kosakata milik pengguna (hasil impor CSV pribadi). Tidak mengubah kamus utama."""
+
+    __tablename__ = "user_words"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    folder_id = Column(Integer, ForeignKey("folders.id", ondelete="SET NULL"), nullable=True, index=True)
+    kanji = Column(String(100), nullable=True)
+    kana = Column(String(100), nullable=False)
+    romaji = Column(String(100), nullable=False)
+    meaning_id = Column(Text, nullable=False)
+    part_of_speech = Column(String(50), nullable=True)
+    jlpt_level = Column(String(10), nullable=False, default="Umum")
+    example_jp = Column(Text, nullable=True)
+    example_romaji = Column(Text, nullable=True)
+    example_id = Column(Text, nullable=True)
+    created_at = Column(TIMESTAMP, server_default=func.now())
+
+    user = relationship("User", back_populates="user_words")
+    folder = relationship("Folder", back_populates="words")
+
+
+class PersonalQuizSession(Base):
+    """Catatan latihan (kuis) yang dijalankan dari folder pribadi pengguna."""
+
+    __tablename__ = "personal_quiz_sessions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    folder_id = Column(Integer, ForeignKey("folders.id", ondelete="SET NULL"), nullable=True)
+    folder_name = Column(String(60), nullable=True)
+    total_questions = Column(Integer, nullable=False, default=0)
+    correct_answers = Column(Integer, nullable=False, default=0)
     created_at = Column(TIMESTAMP, server_default=func.now())

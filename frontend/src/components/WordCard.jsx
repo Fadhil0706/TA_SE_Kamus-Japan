@@ -15,7 +15,9 @@ function isKanjiChar(char) {
   return /[\u4e00-\u9faf\u3400-\u4dbf]/.test(char);
 }
 
-export default function WordCard({ word, isBookmarked, onToggleBookmark, isLoggedIn }) {
+export default function WordCard({ word, isBookmarked, onToggleBookmark, isLoggedIn,
+  onLihatKelompok,
+}) {
   const [selectedKanji, setSelectedKanji] = useState(null);
   const [showAllExamples, setShowAllExamples] = useState(false);
   const [hoveredKanjiIdx, setHoveredKanjiIdx] = useState(null);
@@ -173,7 +175,14 @@ export default function WordCard({ word, isBookmarked, onToggleBookmark, isLogge
       </article>
 
       {selectedKanji && (
-        <KanjiStrokeModal kanjiChar={selectedKanji} onClose={() => setSelectedKanji(null)} />
+        <KanjiStrokeModal
+          kanjiChar={selectedKanji}
+          onClose={() => setSelectedKanji(null)}
+          onLihatKelompok={(karakter) => {
+            setSelectedKanji(null);
+            onLihatKelompok?.(karakter);
+          }}
+        />
       )}
     </>
   );

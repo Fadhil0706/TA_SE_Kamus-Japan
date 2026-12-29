@@ -334,6 +334,7 @@ export default function HomePage() {
         isBookmarked={bookmarkedIds.has(word.id)}
         onToggleBookmark={handleToggleBookmark}
         isLoggedIn={Boolean(user)}
+        onLihatKelompok={openKanjiDetail}
       />
     ));
   };
@@ -718,6 +719,7 @@ export default function HomePage() {
                     isBookmarked={bookmarkedIds.has(word.id)}
                     onToggleBookmark={handleToggleBookmark}
                     isLoggedIn={Boolean(user)}
+                    onLihatKelompok={openKanjiDetail}
                   />
                 ))
               )}

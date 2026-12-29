@@ -9,7 +9,7 @@ const SPEED_OPTIONS = [
 
 import Modal, { ModalClose, ModalTitle } from "./Modal";
 
-export default function KanjiStrokeModal({ kanjiChar, onClose }) {
+export default function KanjiStrokeModal({ kanjiChar, onClose, onLihatKelompok }) {
   const [svgContent, setSvgContent] = useState("");
   const [strokeCount, setStrokeCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -284,6 +284,17 @@ export default function KanjiStrokeModal({ kanjiChar, onClose }) {
             </>
           )}
         </div>
+
+        {onLihatKelompok && (
+          <button
+            type="button"
+            className="btn btn--primary btn--block"
+            onClick={() => onLihatKelompok(kanjiChar)}
+            title="Buka daftar kosakata yang memakai kanji ini"
+          >
+            🗂️ Lihat kelompok kanji {kanjiChar} — kosakata yang memakainya →
+          </button>
+        )}
     </Modal>
   );
 }
