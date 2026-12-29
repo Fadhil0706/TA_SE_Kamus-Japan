@@ -1,7 +1,7 @@
 /* Service worker sederhana: cache berkas statis agar aplikasi bisa dibuka saat offline.
    Permintaan ke API (/api/...) selalu diambil dari jaringan agar data tidak basi. */
 
-const CACHE = "fadhilhub-v2";
+const CACHE = "nihonggohub-v3";
 const PRECACHE = ["/", "/index.html", "/favicon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {

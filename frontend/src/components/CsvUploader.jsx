@@ -127,6 +127,7 @@ export default function CsvUploader({ onUploadSuccess }) {
           accept=".csv"
           onChange={handleFileChange}
           className="file-input"
+          aria-label="Pilih berkas CSV untuk diimpor"
         />
         {selectedFile && (
           <button type="button" onClick={handleUpload} disabled={loading} className="btn btn--primary">

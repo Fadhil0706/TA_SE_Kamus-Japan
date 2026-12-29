@@ -239,6 +239,7 @@ export default function AdminDashboard() {
                 setPage(1);
               }}
               className="select"
+              aria-label="Filter level JLPT"
             >
               <option value="">Semua Level JLPT</option>
               <option value="N5">N5</option>
