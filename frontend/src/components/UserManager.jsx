@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-  listUsers,
-  setUserRole,
-  deleteUser,
-  updateUserCredentials,
-  getSavedUser,
-} from "../api";
-import Modal from "./Modal";
-import PasswordInput from "./PasswordInput";
+import { listUsers, setUserRole, deleteUser, getSavedUser } from "../api";
 
 export default function UserManager() {
   const saya = getSavedUser();
@@ -18,10 +10,6 @@ export default function UserManager() {
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
   const [sedangProses, setSedangProses] = useState(null);
-  const [editAkun, setEditAkun] = useState(null);     // pengguna yang datanya diubah
-  const [emailBaru, setEmailBaru] = useState("");
-  const [sandiBaru, setSandiBaru] = useState("");
-  const [menyimpan, setMenyimpan] = useState(false);
 
   const limit = 10;
 
@@ -69,41 +57,6 @@ export default function UserManager() {
       toast.error("Gagal menghapus pengguna", { description: err.message });
     } finally {
       setSedangProses(null);
-    }
-  };
-
-  const bukaEdit = (user) => {
-    setEditAkun(user);
-    setEmailBaru(user.email || "");
-    setSandiBaru("");
-  };
-
-  const simpanAkun = async (e) => {
-    e.preventDefault();
-    if (sandiBaru && sandiBaru.length < 8) {
-      toast.error("Password baru minimal 8 karakter");
-      return;
-    }
-    setMenyimpan(true);
-    try {
-      const hasil = await updateUserCredentials(editAkun.id, {
-        email: emailBaru.trim(),
-        newPassword: sandiBaru,
-      });
-      toast.success(hasil.message);
-      setEditAkun(null);
-      await muat();
-      // kalau yang diedit akun sendiri, perbarui data sesi agar cocok
-      if (editAkun.id === saya?.id) {
-        const user = getSavedUser();
-        if (user) {
-          localStorage.setItem("kamus_user", JSON.stringify({ ...user, email: hasil.email }));
-        }
-      }
-    } catch (err) {
-      toast.error("Gagal memperbarui akun", { description: err.message });
-    } finally {
-      setMenyimpan(false);
     }
   };
 
@@ -183,14 +136,6 @@ export default function UserManager() {
                         <button
                           type="button"
                           className="btn btn--sm"
-                          disabled={sedangProses === u.id}
-                          onClick={() => bukaEdit(u)}
-                        >
-                          Ubah akun
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--sm"
                           disabled={sedangProses === u.id || diriSendiri}
                           onClick={() => ubahPeran(u, u.role === "admin" ? "user" : "admin")}
                         >
@@ -228,54 +173,6 @@ export default function UserManager() {
             </button>
           </div>
         </div>
-      )}
-
-      {editAkun && (
-        <Modal onClose={() => setEditAkun(null)} title={`Ubah akun ${editAkun.username}`}>
-          <form onSubmit={simpanAkun}>
-            <div className="field">
-              <label className="field__label" htmlFor="ubah-email">
-                Email
-              </label>
-              <input
-                id="ubah-email"
-                type="email"
-                className="input"
-                value={emailBaru}
-                onChange={(e) => setEmailBaru(e.target.value)}
-                autoComplete="off"
-                required
-              />
-            </div>
-
-            <div className="field">
-              <label className="field__label" htmlFor="ubah-sandi">
-                Password baru
-              </label>
-              <PasswordInput
-                id="ubah-sandi"
-                value={sandiBaru}
-                onChange={(e) => setSandiBaru(e.target.value)}
-                placeholder="Kosongkan jika tidak ingin mengganti"
-                minLength={8}
-                autoComplete="new-password"
-                required={false}
-              />
-              <p className="hint" style={{ margin: "6px 0 0" }}>
-                Minimal 8 karakter. Kosongkan bila password tidak diganti.
-              </p>
-            </div>
-
-            <div className="modal__controls">
-              <button type="button" className="btn" onClick={() => setEditAkun(null)} disabled={menyimpan}>
-                Batal
-              </button>
-              <button type="submit" className="btn btn--primary" disabled={menyimpan}>
-                {menyimpan ? "Menyimpan..." : "Simpan perubahan"}
-              </button>
-            </div>
-          </form>
-        </Modal>
       )}
     </div>
   );

@@ -319,16 +319,6 @@ export async function updateMyCredentials({ email, currentPassword, newPassword 
   });
 }
 
-export async function updateUserCredentials(userId, { email, newPassword } = {}) {
-  const payload = {};
-  if (email !== undefined) payload.email = email;
-  if (newPassword) payload.new_password = newPassword;
-  return authFetch(`/users/admin/users/${userId}/credentials`, {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
-}
-
 export async function deleteUser(userId) {
   return authFetch(`/users/admin/users/${userId}`, { method: "DELETE" });
 }

@@ -3,7 +3,7 @@
 import csv
 import io
 
-from tests.conftest import PASSWORD, auth, login, register
+from tests.conftest import auth, register
 
 
 def _csv(baris):
@@ -269,74 +269,6 @@ def test_admin_hapus_pengguna_beserta_datanya(client, admin_token, user_token, d
 
     assert hapus.status_code == 200
     assert db.query(User).filter(User.id == budi["id"]).first() is None
-
-# ---------- Admin mengganti email & password pengguna ----------
-def test_admin_ubah_email_dan_password_pengguna(client, admin_token):
-    siti = register(client, "siti").json()
-    respons = client.patch(
-        f"/api/users/admin/users/{siti['id']}/credentials",
-        json={"email": "siti.baru@example.com", "new_password": "sandiBaru123"},
-        headers=auth(admin_token),
-    )
-
-    assert respons.status_code == 200
-    assert respons.json()["email"] == "siti.baru@example.com"
-    assert "email" in respons.json()["message"]
-    assert "password" in respons.json()["message"]
-
-    # password lama tidak berlaku lagi, password baru bisa dipakai
-    lama = client.post(
-        "/api/users/login", data={"username": "siti", "password": PASSWORD}
-    )
-    assert lama.status_code == 401
-    login(client, "siti", "sandiBaru123")
-
-    # email baru yang dipakai login (lupa password) dikenali
-    daftar = client.get("/api/users/admin/users", headers=auth(admin_token)).json()["items"]
-    assert [u["email"] for u in daftar if u["username"] == "siti"] == ["siti.baru@example.com"]
-
-
-def test_admin_ubah_email_saja_password_tetap(client, admin_token):
-    siti = register(client, "siti").json()
-    respons = client.patch(
-        f"/api/users/admin/users/{siti['id']}/credentials",
-        json={"email": "siti2@example.com"},
-        headers=auth(admin_token),
-    )
-
-    assert respons.status_code == 200
-    assert "password" not in respons.json()["message"]
-    login(client, "siti", PASSWORD)          # password lama masih jalan
-
-
-def test_admin_ubah_kredensial_validasi(client, admin_token, user_token):
-    siti = register(client, "siti").json()
-    admin = client.get("/api/users/me", headers=auth(admin_token)).json()
-    url = f"/api/users/admin/users/{siti['id']}/credentials"
-
-    # email sudah dipakai akun lain
-    bentrok = client.patch(url, json={"email": admin["email"]}, headers=auth(admin_token))
-    assert bentrok.status_code == 400 and "sudah dipakai" in bentrok.json()["detail"]
-
-    # password terlalu pendek
-    pendek = client.patch(url, json={"new_password": "123"}, headers=auth(admin_token))
-    assert pendek.status_code == 400 and "minimal 8" in pendek.json()["detail"]
-
-    # tidak ada perubahan
-    kosong = client.patch(url, json={}, headers=auth(admin_token))
-    assert kosong.status_code == 400
-
-    # pengguna biasa ditolak
-    assert client.patch(url, json={"email": "x@example.com"}, headers=auth(user_token)).status_code == 403
-
-    # pengguna tidak ditemukan
-    hilang = client.patch(
-        "/api/users/admin/users/999999/credentials",
-        json={"email": "siapa@example.com"},
-        headers=auth(admin_token),
-    )
-    assert hilang.status_code == 404
-
 
 # ---------- Pengguna mengganti email & password sendiri (halaman profil) ----------
 def test_pengguna_ubah_email_dan_password_sendiri(client, user_token):
