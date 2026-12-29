@@ -89,7 +89,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Fitur | Keterangan |
 | --- | --- |
 | Dashboard admin | Statistik total kosakata, pencarian, dan filter level JLPT |
-| Import massal CSV | Unggah sekali untuk ribuan baris; ada **pratinjau** sebelum disimpan, baris tidak lengkap ditandai |
+| Import massal CSV | Unggah sekali untuk ribuan baris; ada **pratinjau** sebelum disimpan, baris tidak lengkap ditandai. Kolom `part_of_speech` = `Kata Kerja` (tanpa golongan) otomatis diisi **Gol 1/2/3** dari akhiran kana, dan ringkasan impor menyebut jumlahnya |
 | Unduh template CSV | Endpoint menyediakan template kolom yang siap diisi |
 | Export CSV | Mengunduh seluruh kamus (atau hasil filter) dalam format yang **sama persis** dengan template import, jadi bisa langsung diunggah kembali |
 | Anti-duplikat | Kombinasi `kanji` + `kana` yang sama akan **diperbarui**, bukan digandakan |
@@ -515,7 +515,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
 
-Status terakhir: **113 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, dan ekspor koleksi pribadi).
+Status terakhir: **116 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, dan klasifikasi golongan kata kerja otomatis saat impor).
 
 ## Membuat Akun Admin
 
@@ -627,9 +627,13 @@ Kolom `part_of_speech` sebagian berisi "Kata Kerja" tanpa keterangan golongan. S
 | `う く ぐ す つ ぬ ぶ む` dan `-る` baris a/u/o | **Gol 1** (godan) |
 | Tanpa okurigana (kata benda), katakana semua, frasa | dibiarkan — ditandai `PERIKSA` |
 
+Aturan yang sama dipakai **otomatis saat Import CSV** (`backend/app/verb_classifier.py`):
+baris dengan `part_of_speech` = `Kata Kerja` langsung tersimpan sebagai `Kata Kerja (Gol 1/2/3)`;
+yang tidak dikenali dibiarkan `Kata Kerja` dan tidak dihitung. Respons impor memuat `auto_grouped`.
+
 ```bash
 python3 scripts/klasifikasi_verba.py            # simulasi, laporan → backups/klasifikasi_verba.csv
-python3 scripts/klasifikasi_verba.py --terapkan # tulis ke database
+python3 scripts/klasifikasi_verba.py --terapkan # tulis ke database (data lama)
 ```
 
 Hasil pada data saat ini: 431 Gol 1 · 212 Gol 2 · 202 Gol 3 · **378 ditandai PERIKSA**

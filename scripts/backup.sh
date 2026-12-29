@@ -2,8 +2,11 @@
 # Backup database kamus_jepang ke folder backups/ (jalankan dari folder kamus-jepang/)
 set -euo pipefail
 
+AKAR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$AKAR"
+
 NAMA_BERKAS="kamus_jepang-$(date +%Y%m%d-%H%M%S).sql"
-FOLDER="backups"
+FOLDER="$AKAR/backups"
 mkdir -p "$FOLDER"
 
 echo "Membuat backup → $FOLDER/$NAMA_BERKAS"

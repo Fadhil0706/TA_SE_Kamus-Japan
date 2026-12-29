@@ -470,3 +470,13 @@ def test_ekspor_koleksi_pribadi_terpisah_per_pengguna(client, user_token):
     hasil = client.get("/api/folders/export-csv", headers=auth(token_siti))
     baris = hasil.content.decode("utf-8-sig").strip().splitlines()
     assert len(baris) == 1          # hanya header — koleksi siti kosong
+
+def test_import_pribadi_juga_mengisi_golongan_kata_kerja(client, user_token):
+    folder = buat_folder(client, user_token, "Verba").json()
+    teks = "kanji,kana,romaji,meaning_id,part_of_speech,jlpt_level,example_jp,example_romaji,example_id\n"
+    teks += "書く,かく,kaku,menulis,Kata Kerja,N5,,,\n"
+    hasil = impor(client, user_token, teks.encode("utf-8"), folder["id"])
+    assert hasil.status_code == 201
+
+    kata = client.get("/api/folders/words", headers=auth(user_token), params={"folder_id": folder["id"]}).json()
+    assert kata[0]["part_of_speech"] == "Kata Kerja (Gol 1)"

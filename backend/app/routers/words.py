@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, joinedload
 from ..auth import get_current_admin
 from ..database import get_db
 from ..models import Example, User, Word, WordStroke
+from ..verb_classifier import lengkapi_jenis
 
 router = APIRouter()
 
@@ -415,6 +416,7 @@ async def import_words_csv(
 
     processed_count = 0
     skipped_rows = []
+    auto_golongan = 0
 
     for row_num, row in enumerate(reader, start=2):
         kana = (row.get("kana") or "").strip()
@@ -427,7 +429,15 @@ async def import_words_csv(
 
         # Catatan MySQL UNIQUE KEY: NULL != NULL di MySQL, jadi kosong diisi string ''
         kanji = (row.get("kanji") or "").strip()
-        part_of_speech = (row.get("part_of_speech") or "").strip() or None
+        pos_awal = (row.get("part_of_speech") or "").strip() or None
+        # "Kata Kerja" tanpa golongan → isi Gol 1/2/3 otomatis dari akhiran kana
+        part_of_speech = lengkapi_jenis(pos_awal, kanji, kana)
+        if part_of_speech != pos_awal and part_of_speech in (
+            "Kata Kerja (Gol 1)",
+            "Kata Kerja (Gol 2)",
+            "Kata Kerja (Gol 3)",
+        ):
+            auto_golongan += 1
         raw_jlpt = (row.get("jlpt_level") or "Umum").strip().upper()
         jlpt_level = raw_jlpt if raw_jlpt in VALID_JLPT else "Umum"
 
@@ -485,10 +495,15 @@ async def import_words_csv(
 
     db.commit()
 
+    pesan = f"Berhasil memproses {processed_count} kosakata."
+    if auto_golongan:
+        pesan += f" {auto_golongan} kata kerja diisi golongannya otomatis."
+
     return {
-        "message": f"Berhasil memproses {processed_count} kosakata.",
+        "message": pesan,
         "processed": processed_count,
         "skipped_rows": skipped_rows,
+        "auto_grouped": auto_golongan,
     }
 
 

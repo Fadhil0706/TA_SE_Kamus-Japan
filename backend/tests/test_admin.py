@@ -187,3 +187,47 @@ def test_hapus_banyak_kosakata_tidak_ketemu(client, admin_token):
         "/api/words/admin/batch-delete", json={"word_ids": [999999]}, headers=auth(admin_token)
     )
     assert hasil.status_code == 404
+
+# ---------- Klasifikasi golongan kata kerja otomatis saat impor ----------
+CSV_KATA_KERJA_POLOS = CSV_HEADER + (
+    "話す,はなす,hanasu,berbicara,Kata Kerja,N5,,,\n"
+    "食べる,たべる,taberu,makan,Kata Kerja,N5,,,\n"
+    "来る,くる,kuru,datang,Kata Kerja,N5,,,\n"
+    "旅行,りょこう,ryokou,perjalanan,Kata Kerja,N5,,,\n"
+    "先生,せんせい,sensei,guru,Kata Benda,N5,,,\n"
+)
+
+
+def test_import_mengisi_golongan_kata_kerja_otomatis(client, admin_token, db):
+    from app.models import Word
+
+    response = upload(client, admin_token, CSV_KATA_KERJA_POLOS)
+
+    assert response.status_code == 200
+    assert response.json()["auto_grouped"] == 3          # 話す, 食べる, 来る
+
+    jenis = {w.kana: w.part_of_speech for w in db.query(Word).all()}
+    assert jenis["はなす"] == "Kata Kerja (Gol 1)"
+    assert jenis["たべる"] == "Kata Kerja (Gol 2)"
+    assert jenis["くる"] == "Kata Kerja (Gol 3)"
+    # tanpa okurigana → bukan verba, dibiarkan apa adanya
+    assert jenis["りょこう"] == "Kata Kerja"
+    # jenis lain tidak disentuh
+    assert jenis["せんせい"] == "Kata Benda"
+
+    # hasil klasifikasi langsung bisa difilter di sidebar
+    assert client.get("/api/words/", params={"pos": "verb-1"}).json()["total"] == 1
+    assert client.get("/api/words/", params={"pos": "verb-2"}).json()["total"] == 1
+    assert client.get("/api/words/", params={"pos": "verb-3"}).json()["total"] == 1
+
+
+def test_import_tidak_menimpa_golongan_yang_sudah_ada(client, admin_token, db):
+    from app.models import Word
+
+    upload(client, admin_token, CSV_VALID)               # sudah "(Gol 1)" / "(Gol 2)"
+    response = upload(client, admin_token, CSV_VALID)
+
+    assert response.json()["auto_grouped"] == 0
+    jenis = {w.kana: w.part_of_speech for w in db.query(Word).all()}
+    assert jenis["のむ"] == "Kata Kerja (Gol 1)"
+    assert jenis["たべる"] == "Kata Kerja (Gol 2)"

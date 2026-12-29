@@ -2,6 +2,9 @@
 # Kembalikan database kamus_jepang dari berkas backup hasil scripts/backup.sh
 set -euo pipefail
 
+AKAR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$AKAR"
+
 BERKAS="${1:-}"
 if [ -z "$BERKAS" ] || [ ! -f "$BERKAS" ]; then
   echo "Pemakaian: bash scripts/restore.sh backups/kamus_jepang-YYYYMMDD-HHMMSS.sql"

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from ..auth import get_current_user
 from ..database import get_db
 from ..models import Folder, PersonalQuizSession, User, UserWord
+from ..verb_classifier import lengkapi_jenis
 
 router = APIRouter()
 
@@ -464,7 +465,9 @@ async def impor_csv_pribadi(
         data = dict(
             romaji=romaji,
             meaning_id=arti,
-            part_of_speech=(row.get("part_of_speech") or "").strip() or None,
+            part_of_speech=lengkapi_jenis(
+                (row.get("part_of_speech") or "").strip() or None, kanji, kana
+            ),
             jlpt_level=jlpt,
             example_jp=(row.get("example_jp") or "").strip() or None,
             example_romaji=(row.get("example_romaji") or "").strip() or None,
