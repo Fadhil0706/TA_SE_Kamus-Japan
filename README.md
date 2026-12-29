@@ -65,6 +65,8 @@ FadhilHub menggabungkan semua itu dalam satu aplikasi:
 | Impor CSV pribadi | Unggah CSV milik sendiri ke folder tertentu. **Tidak mengubah kamus utama** — hanya tersimpan untuk pengguna itu |
 | Latihan dari folder | Flashcard dan kuis yang dijalankan dari isi folder (termasuk subfoldernya), skor tercatat di riwayat pribadi |
 | Pindah kata antar folder | Setiap kata punya pilihan folder di tabel koleksi, jadi bisa dipindah tanpa impor ulang |
+| Tampilan responsif | Semua halaman menyesuaikan layar ponsel, tablet, dan desktop: menu berubah jadi hamburger, grid jadi satu kolom, tabel bisa digulir mendatar, tombol folder tetap tampak tanpa hover |
+| Kelola folder akar | Tombol aksi (＋ subfolder, ✎ ganti nama, ⇄ pindah, 🗑 hapus) **selalu terlihat** di setiap folder — termasuk folder paling luar — sehingga bisa diubah dari layar sentuh sekalipun |
 | Urutan goresan kanji | Klik kanji mana pun → animasi menulis SVG dari KanjiVG, lengkap dengan jumlah goresan, kecepatan animasi, tampil/sembunyi nomor goresan, serta onyomi & kunyomi dari kanjiapi.dev |
 | Contoh kalimat | Setiap kata punya contoh (Jepang + romaji + terjemahan); bisa dibuka semua sekaligus |
 | Bookmark / Hafalan Saya | Simpan kata ke akun sendiri, lihat daftarnya, dan jumlahnya tampil di sidebar |

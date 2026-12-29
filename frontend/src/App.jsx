@@ -25,6 +25,7 @@ function AdminRoute({ user, children }) {
 
 export default function App() {
   const [user, setUser] = useState(() => getSavedUser());
+  const [menuTerbuka, setMenuTerbuka] = useState(false);
 
   const [theme, setTheme] = useState(() => {
     if (typeof window === "undefined") return "light";
@@ -36,6 +37,16 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  // Tutup menu mobile dengan tombol Escape
+  useEffect(() => {
+    if (!menuTerbuka) return undefined;
+    const tekan = (event) => {
+      if (event.key === "Escape") setMenuTerbuka(false);
+    };
+    window.addEventListener("keydown", tekan);
+    return () => window.removeEventListener("keydown", tekan);
+  }, [menuTerbuka]);
 
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
@@ -71,6 +82,22 @@ export default function App() {
                 {theme === "dark" ? "☀️" : "🌙"}
               </button>
 
+              <button
+                type="button"
+                className="nav__burger"
+                aria-label={menuTerbuka ? "Tutup menu navigasi" : "Buka menu navigasi"}
+                aria-expanded={menuTerbuka}
+                aria-controls="nav-menu"
+                onClick={() => setMenuTerbuka((sebelumnya) => !sebelumnya)}
+              >
+                {menuTerbuka ? "✕" : "☰"}
+              </button>
+
+              <div
+                id="nav-menu"
+                className={`nav-links${menuTerbuka ? " is-open" : ""}`}
+                onClick={() => setMenuTerbuka(false)}
+              >
               <NavLink
                 to="/"
                 end
@@ -120,6 +147,7 @@ export default function App() {
                   Masuk / Daftar
                 </Link>
               )}
+              </div>
             </nav>
           </div>
         </header>

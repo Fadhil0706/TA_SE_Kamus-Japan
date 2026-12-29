@@ -59,7 +59,12 @@ function SimpulFolder({ node, aktifId, terbuka, onToggle, onPilih, onAksi, jumla
           {punyaAnak ? (dibuka ? "▾" : "▸") : "·"}
         </button>
 
-        <button type="button" className="tree-name" onClick={() => onPilih(node.id)}>
+        <button
+          type="button"
+          className="tree-name"
+          onClick={() => onPilih(node.id)}
+          title={node.name}
+        >
           📁 <span>{node.name}</span>
           <span className="tree-count">{node.total_words}</span>
         </button>
