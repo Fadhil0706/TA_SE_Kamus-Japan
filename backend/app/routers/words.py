@@ -5,7 +5,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload
 
@@ -569,6 +569,33 @@ def update_word(
     db.commit()
     db.refresh(word)
     return word
+
+
+class HapusMassalRequest(BaseModel):
+    word_ids: List[int] = Field(min_length=1, max_length=1000)
+
+
+@router.post("/admin/batch-delete")
+def hapus_kosakata_massal(
+    payload: HapusMassalRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    """Hapus banyak kosakata sekaligus (khusus admin). Contoh & bookmark ikut terhapus."""
+    kata = db.query(Word).filter(Word.id.in_(payload.word_ids)).all()
+    if not kata:
+        raise HTTPException(status_code=404, detail="Kosakata tidak ditemukan")
+
+    jumlah = len(kata)
+    for w in kata:
+        db.delete(w)  # cascade ORM menghapus examples & bookmarks
+    db.commit()
+
+    return {
+        "message": f"{jumlah} kosakata berhasil dihapus",
+        "deleted": jumlah,
+        "missing": len(payload.word_ids) - jumlah,
+    }
 
 
 @router.delete("/{word_id}")

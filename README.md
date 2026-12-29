@@ -91,6 +91,7 @@ FadhilHub menggabungkan semua itu dalam satu aplikasi:
 | Export CSV | Mengunduh seluruh kamus (atau hasil filter) dalam format yang **sama persis** dengan template import, jadi bisa langsung diunggah kembali |
 | Anti-duplikat | Kombinasi `kanji` + `kana` yang sama akan **diperbarui**, bukan digandakan |
 | Hapus entri | Menghapus kosakata (beserta contoh kalimat dan bookmark terkait via `ON DELETE CASCADE`) |
+| Pilih banyak & hapus massal | Kotak centang di tabel kamus (plus pilih-semua per halaman) → bilah **"N kosakata dipilih"** dengan tombol **🗑 Hapus terpilih**; contoh kalimat & bookmark ikut terhapus |
 | Manajemen pengguna | Tab **Pengguna** di dashboard admin: daftar akun + jumlah kata tersimpan, koleksi pribadi, sesi kuis, akurasi; tombol jadikan admin/pengguna dan hapus akun |
 | Pengaman peran | Admin tidak bisa menurunkan atau menghapus akunnya sendiri, dan sistem menolak bila admin terakhir akan hilang |
 
@@ -292,6 +293,7 @@ Base URL: `http://127.0.0.1:8000/api`
 | POST | `/` | Admin | Tambah satu kosakata |
 | PUT | `/{word_id}` | Admin | Perbarui kosakata |
 | DELETE | `/{word_id}` | Admin | Hapus kosakata |
+| POST | `/admin/batch-delete` | Admin | Hapus banyak kosakata sekaligus (body `{word_ids: [...]}`) |
 
 ### Profil & Manajemen Pengguna (`/api/users`)
 
@@ -500,7 +502,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
 
-Status terakhir: **100 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal kelompokkan/hapus, profil, dan manajemen pengguna).
+Status terakhir: **104 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal kelompokkan/hapus (termasuk hapus massal kamus di admin), profil, dan manajemen pengguna).
 
 ## Membuat Akun Admin
 

@@ -137,3 +137,53 @@ def test_user_biasa_tidak_bisa_menulis(client, user_token):
     payload = {"kana": "ねこ", "romaji": "neko", "meaning_id": "kucing"}
 
     assert client.post("/api/words/", headers=auth(user_token), json=payload).status_code == 403
+
+# ---------- Hapus banyak kosakata (checkbox di panel admin) ----------
+def test_admin_hapus_banyak_kosakata(client, admin_token, db):
+    from app.models import Example, Word
+
+    kata = [
+        Word(kanji="犬", kana="いぬ", romaji="inu", meaning_id="anjing", jlpt_level="N5"),
+        Word(kanji="猫", kana="ねこ", romaji="neko", meaning_id="kucing", jlpt_level="N5"),
+        Word(kanji="鳥", kana="とり", romaji="tori", meaning_id="burung", jlpt_level="N5"),
+    ]
+    for k in kata:
+        db.add(k)
+    db.commit()
+    for k in kata:
+        db.refresh(k)
+    db.add(Example(word_id=kata[0].id, sentence_jp="犬が好きです。", sentence_id="Saya suka anjing."))
+    db.commit()
+
+    ids = [kata[0].id, kata[1].id]
+    hasil = client.post(
+        "/api/words/admin/batch-delete", json={"word_ids": ids}, headers=auth(admin_token)
+    )
+
+    assert hasil.status_code == 200
+    assert hasil.json()["deleted"] == 2
+    assert db.query(Word).count() == 1
+    assert db.query(Word).first().kanji == "鳥"
+    assert db.query(Example).count() == 0  # contoh kalimat ikut terhapus
+
+
+def test_hapus_banyak_kosakata_butuh_admin(client, user_token):
+    hasil = client.post(
+        "/api/words/admin/batch-delete", json={"word_ids": [1]}, headers=auth(user_token)
+    )
+    assert hasil.status_code == 403
+    assert client.post("/api/words/admin/batch-delete", json={"word_ids": [1]}).status_code == 401
+
+
+def test_hapus_banyak_kosakata_kosong_ditolak(client, admin_token):
+    hasil = client.post(
+        "/api/words/admin/batch-delete", json={"word_ids": []}, headers=auth(admin_token)
+    )
+    assert hasil.status_code == 422
+
+
+def test_hapus_banyak_kosakata_tidak_ketemu(client, admin_token):
+    hasil = client.post(
+        "/api/words/admin/batch-delete", json={"word_ids": [999999]}, headers=auth(admin_token)
+    )
+    assert hasil.status_code == 404

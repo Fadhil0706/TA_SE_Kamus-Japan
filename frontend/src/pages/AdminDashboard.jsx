@@ -1,6 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
-import { searchWords, deleteWord, getSavedUser, downloadWordsCsv, sendTestEmail } from "../api";
+import {
+  searchWords,
+  deleteWord,
+  getSavedUser,
+  downloadWordsCsv,
+  sendTestEmail,
+  batchDeleteWords,
+} from "../api";
 import CsvUploader from "../components/CsvUploader";
 import UserManager from "../components/UserManager";
 
@@ -16,6 +23,8 @@ export default function AdminDashboard() {
   const [emailTes, setEmailTes] = useState("");
   const [mengirimEmail, setMengirimEmail] = useState(false);
   const [tab, setTab] = useState("kamus");
+  const [pilihKata, setPilihKata] = useState(new Set());
+  const [hapusMassal, setHapusMassal] = useState(false);
 
   const handleKirimEmailUji = async () => {
     setMengirimEmail(true);
@@ -37,6 +46,7 @@ export default function AdminDashboard() {
       const data = await searchWords({ q: query, jlpt: jlptFilter, page, limit });
       setWords(data.items);
       setTotal(data.total);
+      setPilihKata(new Set());
     } catch (err) {
       toast.error("Gagal memuat data kamus", { description: err.message });
     } finally {
@@ -57,6 +67,43 @@ export default function AdminDashboard() {
       fetchWordsList();
     } catch (err) {
       toast.error("Gagal menghapus kosakata", { description: err.message });
+    }
+  };
+
+  const centangKata = (id, nilai) =>
+    setPilihKata((lama) => {
+      const baru = new Set(lama);
+      if (nilai) baru.add(id);
+      else baru.delete(id);
+      return baru;
+    });
+
+  const semuaTercentang = words.length > 0 && words.every((w) => pilihKata.has(w.id));
+  const sebagianTercentang = pilihKata.size > 0 && !semuaTercentang;
+
+  const centangSemua = (nilai) =>
+    setPilihKata(() => (nilai ? new Set(words.map((w) => w.id)) : new Set()));
+
+  const handleHapusTerpilih = async () => {
+    const jumlah = pilihKata.size;
+    if (!jumlah) return;
+    const yakin = window.confirm(
+      `Hapus ${jumlah} kosakata terpilih dari database? Contoh kalimat dan bookmark terkait ikut terhapus.`
+    );
+    if (!yakin) return;
+
+    setHapusMassal(true);
+    try {
+      const hasil = await batchDeleteWords([...pilihKata]);
+      toast.success(hasil.message, {
+        description: hasil.missing ? `${hasil.missing} id tidak ditemukan` : undefined,
+      });
+      setPilihKata(new Set());
+      fetchWordsList();
+    } catch (err) {
+      toast.error("Gagal menghapus kosakata", { description: err.message });
+    } finally {
+      setHapusMassal(false);
     }
   };
 
@@ -204,10 +251,48 @@ export default function AdminDashboard() {
           </div>
         </div>
 
+        {pilihKata.size > 0 && (
+          <div className="pilih-bar" role="region" aria-label="Aksi untuk kosakata terpilih">
+            <span className="pilih-bar__info">
+              ✅ <b>{pilihKata.size}</b> kosakata dipilih
+            </span>
+            <div className="toolbar-inline">
+              <button
+                type="button"
+                className="btn btn--sm btn--danger"
+                onClick={handleHapusTerpilih}
+                disabled={hapusMassal}
+              >
+                {hapusMassal ? "Menghapus..." : "🗑 Hapus terpilih"}
+              </button>
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={() => setPilihKata(new Set())}
+                disabled={hapusMassal}
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
+                <th className="col-check">
+                  <input
+                    type="checkbox"
+                    checked={semuaTercentang}
+                    ref={(el) => {
+                      if (el) el.indeterminate = sebagianTercentang;
+                    }}
+                    onChange={(event) => centangSemua(event.target.checked)}
+                    aria-label="Pilih semua kosakata di halaman ini"
+                    title="Pilih semua di halaman ini"
+                  />
+                </th>
                 <th>Kanji</th>
                 <th>Kana</th>
                 <th>Romaji</th>
@@ -221,19 +306,27 @@ export default function AdminDashboard() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="8" className="table__empty">
+                  <td colSpan="9" className="table__empty">
                     Memuat data kosakata...
                   </td>
                 </tr>
               ) : words.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="table__empty">
+                  <td colSpan="9" className="table__empty">
                     Belum ada kosakata. Silakan unggah file CSV di atas.
                   </td>
                 </tr>
               ) : (
                 words.map((w) => (
-                  <tr key={w.id}>
+                  <tr key={w.id} className={pilihKata.has(w.id) ? "is-selected" : ""}>
+                    <td className="col-check">
+                      <input
+                        type="checkbox"
+                        checked={pilihKata.has(w.id)}
+                        onChange={(event) => centangKata(w.id, event.target.checked)}
+                        aria-label={`Pilih ${w.kanji || w.kana}`}
+                      />
+                    </td>
                     <td className="jp">{w.kanji || "-"}</td>
                     <td className="jp">{w.kana}</td>
                     <td>{w.romaji}</td>

@@ -386,3 +386,11 @@ export async function batchDeleteItems({ folder_ids = [], word_ids = [] }) {
     body: JSON.stringify({ folder_ids, word_ids }),
   });
 }
+
+// ---------- Hapus banyak kosakata (panel admin) ----------
+export async function batchDeleteWords(word_ids) {
+  return authFetch("/words/admin/batch-delete", {
+    method: "POST",
+    body: JSON.stringify({ word_ids }),
+  });
+}
