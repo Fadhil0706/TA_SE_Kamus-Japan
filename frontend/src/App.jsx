@@ -56,7 +56,24 @@ export default function App() {
     return () => window.removeEventListener("kamus:user-updated", dengar);
   }, []);
 
-  // Tutup menu mobile dengan tombol Escape
+  // Tutup menu bila pengguna mengeklik di luar panel / tombol hamburger
+  useEffect(() => {
+    if (!menuTerbuka) return undefined;
+    const klikLuar = (event) => {
+      const panel = document.getElementById("nav-menu");
+      if (panel && panel.contains(event.target)) return;
+      if (event.target.closest?.(".nav__burger")) return;
+      setMenuTerbuka(false);
+    };
+    document.addEventListener("mousedown", klikLuar);
+    document.addEventListener("touchstart", klikLuar);
+    return () => {
+      document.removeEventListener("mousedown", klikLuar);
+      document.removeEventListener("touchstart", klikLuar);
+    };
+  }, [menuTerbuka]);
+
+  // Tutup menu dengan tombol Escape
   useEffect(() => {
     if (!menuTerbuka) return undefined;
     const tekan = (event) => {

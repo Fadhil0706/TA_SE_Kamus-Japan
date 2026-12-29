@@ -3764,3 +3764,140 @@ img.avatar {
     text-align: left;
   }
 }
+
+/* ---------- 28. Semua menu masuk ke tombol hamburger di kanan ---------- */
+.topbar__inner {
+  position: relative;
+}
+
+.nav__burger {
+  display: inline-flex;
+}
+
+/* Panel menu: tersembunyi sampai tombol hamburger ditekan */
+.nav-links {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 20px;
+  z-index: 95;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: min(300px, calc(100vw - 32px));
+  max-height: calc(100vh - var(--nav-h) - 28px);
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--sh-lg);
+}
+
+.nav-links.is-open {
+  display: flex;
+  animation: menuTurun 0.16s ease both;
+}
+
+@keyframes menuTurun {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nav-links .nav__link {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-700);
+  background: transparent;
+}
+
+.nav-links .nav__link:hover {
+  background: var(--surface-2);
+  color: var(--ink-900);
+}
+
+.nav-links .nav__link.is-active {
+  background: var(--brand-50);
+  color: var(--brand-700);
+}
+
+.nav-links .nav__link--admin {
+  margin-left: 0;
+  color: var(--brand-700);
+}
+
+.nav-links .nav__link--admin::before {
+  display: none;
+}
+
+.nav-links .nav__link--admin.is-active {
+  background: var(--brand-50);
+}
+
+/* Pemisah tipis sebelum Panel Admin */
+.nav-links .nav__link--admin {
+  margin-top: 4px;
+  border-top: 1px solid var(--line-soft);
+  border-radius: 0 0 11px 11px;
+  padding-top: 12px;
+}
+
+/* Baris pengguna di bawah menu */
+.nav-links .nav__user {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 10px 6px 4px;
+  border-left: 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.nav-links > .btn {
+  align-self: stretch;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+/* Ponsel: panel menempel ke kanan, lebar penuh dikurangi margin */
+@media (max-width: 860px) {
+  .nav-links {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: auto;
+    right: 8px;
+    width: min(330px, calc(100vw - 16px));
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: var(--sh-lg);
+    gap: 2px;
+  }
+
+  .nav-links .nav__link {
+    padding: 11px 12px;
+    border-radius: 11px;
+    font-size: 14px;
+  }
+
+  .nav-links .nav__user {
+    width: 100%;
+    margin: 6px 0 0;
+    padding: 10px 6px 4px;
+    border-left: 0;
+    border-top: 1px solid var(--line-soft);
+  }
+}

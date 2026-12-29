@@ -347,7 +347,7 @@ export default function HomePage() {
           onClick={() => setShowSidebar((prev) => !prev)}
           className={`btn btn--sm ${showSidebar ? "btn--soft" : "btn--dark"}`}
         >
-          {showSidebar ? "◀ Sembunyikan Filter" : "☰ Buka Menu Filter"}
+          {showSidebar ? "◀ Sembunyikan Filter" : "☰ Menu Filter"}
         </button>
 
         <div className="chip-row">
