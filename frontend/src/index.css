@@ -3901,3 +3901,190 @@ img.avatar {
     border-top: 1px solid var(--line-soft);
   }
 }
+
+/* ---------- 29. Chip user di navbar + panel menu (user di atas, tema di dalam) ---------- */
+
+/* Chip user: avatar + nama, di samping tombol menu */
+.nav__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 11px 3px 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  text-decoration: none;
+  color: var(--ink-800);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  transition: background-color 0.14s ease;
+}
+
+.nav__chip:hover {
+  background: var(--surface-2);
+}
+
+.nav__chip .avatar {
+  width: 30px;
+  height: 30px;
+}
+
+/* Panel: blok pengguna paling atas */
+.nav-links .nav__user--atas {
+  display: block;
+  width: auto;
+  margin: 0;
+  padding: 4px 2px 8px;
+  border: 0;
+}
+
+.nav__me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 4px;
+  border-radius: 12px;
+  text-decoration: none;
+  transition: background-color 0.14s ease;
+}
+
+.nav__me:hover {
+  background: var(--surface-2);
+}
+
+.nav__me .avatar {
+  width: 42px;
+  height: 42px;
+  font-size: 16px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.nav__me-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.nav__me-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink-900);
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav__me-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-500);
+}
+
+/* Garis pemisah di dalam panel */
+.nav__sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--line-soft);
+}
+
+/* Saklar mode gelap di dalam panel */
+.nav__theme {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-700);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.nav__theme:hover {
+  background: var(--surface-2);
+}
+
+.nav__theme > span:first-of-type {
+  flex: 1;
+}
+
+.nav__theme svg {
+  flex: 0 0 auto;
+}
+
+.switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--line);
+  flex: 0 0 auto;
+  transition: background-color 0.16s ease;
+}
+
+.switch i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  transition: transform 0.16s ease;
+}
+
+.switch.is-on {
+  background: var(--brand-600);
+}
+
+.switch.is-on i {
+  transform: translateX(16px);
+}
+
+/* Tombol Keluar lebar penuh di dasar panel */
+.nav-links .nav__logout--lebar {
+  width: 100%;
+  justify-content: center;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 11px;
+}
+
+/* Tautan Masuk / Daftar (belum login) lebar penuh juga */
+.nav-links > .btn {
+  width: 100%;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+/* Panel Admin tidak lagi butuh garis atas karena sudah ada .nav__sep */
+.nav-links .nav__link--admin {
+  margin-top: 0;
+  padding-top: 11px;
+  border-top: 0;
+  border-radius: 11px;
+}
+
+/* Ponsel kecil: nama di chip disembunyikan, sisakan avatar */
+@media (max-width: 520px) {
+  .nav__chip {
+    padding: 3px;
+  }
+
+  .nav__chip-name {
+    display: none;
+  }
+}
