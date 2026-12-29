@@ -4276,3 +4276,211 @@ img.avatar {
 .drawer .nav__link--admin {
   margin-left: 0;
 }
+
+/* ---------- 32. Mode gelap: palet baru (lebih lembut, kontras lebih baik) ---------- */
+:root[data-theme="dark"] {
+  --page: #080d18;
+  --surface: #101a2c;
+  --surface-2: #17223a;
+  --line: #283553;
+  --line-soft: #1b2740;
+  --ink-900: #eef3fb;
+  --ink-800: #dbe4f4;
+  --ink-700: #c1cde3;
+  --ink-500: #93a2bc;
+  --ink-400: #7b88a3;
+  --brand-700: #b4beff;
+  --brand-600: #5f63ee;
+  --brand-500: #818cf8;
+  --brand-200: #5562b8;
+  --brand-100: #2a3465;
+  --brand-50: #1a2246;
+  --sakura-700: #fda4af;
+  --sakura-600: #fb7185;
+  --sakura-50: #3a1c28;
+  --amber-600: #fbbf24;
+  --amber-50: #3a2e13;
+  --sh-xs: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --sh-sm: 0 1px 3px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --sh-md: 0 10px 28px -12px rgba(0, 0, 0, 0.75);
+  --sh-lg: 0 28px 56px -24px rgba(0, 0, 0, 0.88);
+  --sh-brand: 0 14px 30px -14px rgba(99, 102, 241, 0.55);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #080d18;
+    --surface: #101a2c;
+    --surface-2: #17223a;
+    --line: #283553;
+    --line-soft: #1b2740;
+    --ink-900: #eef3fb;
+    --ink-800: #dbe4f4;
+    --ink-700: #c1cde3;
+    --ink-500: #93a2bc;
+    --ink-400: #7b88a3;
+    --brand-700: #b4beff;
+    --brand-600: #5f63ee;
+    --brand-500: #818cf8;
+    --brand-200: #5562b8;
+    --brand-100: #2a3465;
+    --brand-50: #1a2246;
+    --sakura-700: #fda4af;
+    --sakura-600: #fb7185;
+    --sakura-50: #3a1c28;
+    --amber-600: #fbbf24;
+    --amber-50: #3a2e13;
+    color-scheme: dark;
+  }
+}
+
+/* Karena --brand-700 kini terang (untuk teks di latar gelap),
+   gradasi & tombol hover yang memakainya sebagai latar dikunci ke indigo tua. */
+[data-theme="dark"] .brand__mark,
+[data-theme="dark"] .auth__mark,
+[data-theme="dark"] .kanji-detail__char,
+:root:not([data-theme="light"]) .brand__mark,
+:root:not([data-theme="light"]) .auth__mark,
+:root:not([data-theme="light"]) .kanji-detail__char {
+  background: linear-gradient(145deg, #6366f1, #4338ca);
+}
+
+[data-theme="dark"] .btn--primary:hover,
+:root:not([data-theme="light"]) .btn--primary:hover {
+  --btn-bg: #4f46e5;
+}
+
+/* Header atas */
+[data-theme="dark"] .topbar,
+:root:not([data-theme="light"]) .topbar {
+  background: rgba(8, 13, 24, 0.82);
+  border-bottom-color: var(--line);
+}
+
+/* Hero: gradasi lebih dalam, tidak norak */
+[data-theme="dark"] .hero,
+:root:not([data-theme="light"]) .hero {
+  background:
+    radial-gradient(120% 140% at 88% 0%, rgba(99, 102, 241, 0.42) 0%, transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, rgba(244, 114, 182, 0.16) 0%, transparent 60%),
+    linear-gradient(135deg, #16143c 0%, #241f6e 48%, #3a35a8 100%);
+  box-shadow: 0 28px 56px -34px rgba(0, 0, 0, 0.95);
+}
+
+/* Sidebar: item aktif lembut (bukan blok ungu terang) */
+[data-theme="dark"] .side-item.is-active,
+:root:not([data-theme="light"]) .side-item.is-active {
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0.3), rgba(99, 102, 241, 0.08));
+  border-color: rgba(129, 140, 248, 0.45);
+  color: #e4e9ff;
+  box-shadow: inset 3px 0 0 0 #818cf8;
+}
+
+[data-theme="dark"] .side-item.is-active .side-count,
+:root:not([data-theme="light"]) .side-item.is-active .side-count {
+  background: rgba(255, 255, 255, 0.14);
+  color: #eef2ff;
+}
+
+/* Kartu kata sorotan: ganti nuansa merah muda jadi ungu lembut */
+[data-theme="dark"] .wotd,
+:root:not([data-theme="light"]) .wotd {
+  border-color: var(--line);
+  background: linear-gradient(120deg, #1b1a3f 0%, var(--surface) 70%);
+}
+
+[data-theme="dark"] .wotd__word,
+[data-theme="dark"] .wotd__meaning,
+:root:not([data-theme="light"]) .wotd__word,
+:root:not([data-theme="light"]) .wotd__meaning {
+  color: #dfe5ff;
+}
+
+[data-theme="dark"] .wotd__meaning,
+:root:not([data-theme="light"]) .wotd__meaning {
+  background: rgba(0, 0, 0, 0.28);
+  border-color: var(--line);
+}
+
+/* Tombol audio bundar: gelap, bukan lingkaran putih */
+[data-theme="dark"] .example__audio,
+:root:not([data-theme="light"]) .example__audio {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--ink-500);
+}
+
+[data-theme="dark"] .example__audio:hover,
+:root:not([data-theme="light"]) .example__audio:hover {
+  background: var(--brand-50);
+  color: var(--brand-700);
+}
+
+/* Hover kartu & garis tabel lebih jelas */
+[data-theme="dark"] .word-card:hover,
+:root:not([data-theme="light"]) .word-card:hover {
+  border-color: #3a4c78;
+}
+
+[data-theme="dark"] .table tbody tr:hover,
+:root:not([data-theme="light"]) .table tbody tr:hover {
+  background: rgba(99, 102, 241, 0.08);
+}
+
+/* Kotak "perlu diulang" pada kuis */
+[data-theme="dark"] .quiz-wrong,
+:root:not([data-theme="light"]) .quiz-wrong {
+  border-color: #6d2f3d;
+  background: #2a1720;
+}
+
+[data-theme="dark"] .quiz-wrong__row,
+:root:not([data-theme="light"]) .quiz-wrong__row {
+  border-color: #6d2f3d;
+  color: #fecdd3;
+}
+
+/* Placeholder input */
+[data-theme="dark"] ::placeholder,
+:root:not([data-theme="light"]) ::placeholder {
+  color: var(--ink-400);
+}
+
+/* Scrollbar gelap */
+[data-theme="dark"] ::-webkit-scrollbar,
+:root:not([data-theme="light"]) ::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-track,
+:root:not([data-theme="light"]) ::-webkit-scrollbar-track {
+  background: #0a1122;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb,
+:root:not([data-theme="light"]) ::-webkit-scrollbar-thumb {
+  background: #2b3a5a;
+  border-radius: 8px;
+  border: 2px solid #0a1122;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover,
+:root:not([data-theme="light"]) ::-webkit-scrollbar-thumb:hover {
+  background: #3d5080;
+}
+
+/* Mode gelap: tombol bahaya (Hapus) lembut, tidak putih kemerahan */
+[data-theme="dark"] .btn--danger,
+:root:not([data-theme="light"]) .btn--danger {
+  --btn-bg: rgba(239, 68, 68, 0.14);
+  --btn-fg: #fca5a5;
+  --btn-bd: rgba(239, 68, 68, 0.38);
+}
+
+[data-theme="dark"] .btn--danger:hover,
+:root:not([data-theme="light"]) .btn--danger:hover {
+  --btn-bg: rgba(239, 68, 68, 0.26);
+  --btn-fg: #fecaca;
+}
