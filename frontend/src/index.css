@@ -3411,3 +3411,29 @@ button {
     opacity: 0.9;
   }
 }
+
+/* ---------- Perbaikan mode gelap: kotak pencarian ---------- */
+/* Sebelumnya latar .search selalu putih (#fff) sementara warna teks ikut tema
+   (terang di mode gelap) → huruf yang diketik tidak terlihat. */
+[data-theme="dark"] .search,
+:root:not([data-theme="light"]) .search {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 40px -22px rgba(0, 0, 0, 0.85);
+}
+
+[data-theme="dark"] .search__input,
+:root:not([data-theme="light"]) .search__input {
+  color: var(--ink-900);
+  caret-color: #a5b4fc;
+}
+
+[data-theme="dark"] .search__input::placeholder,
+:root:not([data-theme="light"]) .search__input::placeholder {
+  color: var(--ink-500);
+}
+
+[data-theme="dark"] .search__icon,
+:root:not([data-theme="light"]) .search__icon {
+  color: var(--ink-400);
+}
