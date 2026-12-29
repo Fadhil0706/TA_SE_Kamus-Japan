@@ -95,7 +95,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Anti-duplikat | Kombinasi `kanji` + `kana` yang sama akan **diperbarui**, bukan digandakan |
 | Hapus entri | Menghapus kosakata (beserta contoh kalimat dan bookmark terkait via `ON DELETE CASCADE`) |
 | Pilih banyak & hapus massal | Kotak centang di tabel kamus (plus pilih-semua per halaman) → bilah **"N kosakata dipilih"** dengan tombol **🗑 Hapus terpilih**; contoh kalimat & bookmark ikut terhapus |
-| Manajemen pengguna | Tab **Pengguna** di dashboard admin: daftar akun + jumlah kata tersimpan, koleksi pribadi, sesi kuis, akurasi; tombol jadikan admin/pengguna dan hapus akun |
+| Manajemen pengguna | Tab **Pengguna** di dashboard admin: daftar akun + jumlah kata tersimpan, koleksi pribadi, sesi kuis, akurasi; tombol **Ubah akun** (ganti email & password lewat dialog — password kosong = tidak diganti, ikon mata untuk melihatnya), **Jadikan admin/pengguna**, dan **Hapus** |
 | Pengaman peran | Admin tidak bisa menurunkan atau menghapus akunnya sendiri, dan sistem menolak bila admin terakhir akan hilang |
 
 ### Keamanan Akun
@@ -314,6 +314,7 @@ Base URL: `http://127.0.0.1:8000/api`
 | PUT | `/me/profile` | Login | Ubah nama lengkap, bio, foto profil (data URL) |
 | GET | `/admin/users` | Admin | Daftar pengguna + jumlah aktivitasnya |
 | PATCH | `/admin/users/{id}` | Admin | Ubah peran (`admin`/`user`) |
+| PATCH | `/admin/users/{id}/credentials` | Admin | Ganti email dan/atau password pengguna (validasi email unik, password ≥ 8) |
 | DELETE | `/admin/users/{id}` | Admin | Hapus pengguna beserta seluruh datanya |
 
 ### Koleksi Pribadi (`/api/folders`)
@@ -515,7 +516,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
 
-Status terakhir: **116 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, dan klasifikasi golongan kata kerja otomatis saat impor).
+Status terakhir: **119 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, dan ubah email/password pengguna oleh admin).
 
 ## Membuat Akun Admin
 

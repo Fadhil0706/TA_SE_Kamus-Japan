@@ -462,6 +462,12 @@ class RoleUpdateRequest(BaseModel):
     role: str
 
 
+class AdminCredentialsRequest(BaseModel):
+    """Diisi admin untuk mengganti email dan/atau password pengguna."""
+    email: Optional[EmailStr] = None
+    new_password: Optional[str] = Field(default=None, max_length=128)
+
+
 @router.get("/admin/users")
 def daftar_pengguna(
     q: Optional[str] = Query(None, description="Cari username atau email"),
@@ -529,6 +535,52 @@ def ubah_peran(
     target.role = peran
     db.commit()
     return {"message": f"Peran {target.username} sekarang {peran}", "id": target.id, "role": peran}
+
+
+@router.patch("/admin/users/{user_id}/credentials")
+def ubah_kredensial_pengguna(
+    user_id: int,
+    payload: AdminCredentialsRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    """Admin mengganti email dan/atau password milik pengguna tertentu."""
+    target = db.query(User).filter(User.id == user_id).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Pengguna tidak ditemukan")
+
+    diubah = []
+
+    if payload.email is not None:
+        email = payload.email.strip().lower()
+        bentrok = (
+            db.query(User)
+            .filter(func.lower(User.email) == email, User.id != target.id)
+            .first()
+        )
+        if bentrok:
+            raise HTTPException(status_code=400, detail="Email sudah dipakai pengguna lain")
+        if email != (target.email or "").lower():
+            target.email = email
+            diubah.append("email")
+
+    if payload.new_password:
+        if len(payload.new_password) < 8:
+            raise HTTPException(
+                status_code=400, detail="Password baru minimal 8 karakter"
+            )
+        target.password_hash = hash_password(payload.new_password)
+        diubah.append("password")
+
+    if not diubah:
+        raise HTTPException(status_code=400, detail="Tidak ada perubahan yang dikirim")
+
+    db.commit()
+    return {
+        "message": f"Akun {target.username} diperbarui ({', '.join(diubah)}).",
+        "id": target.id,
+        "email": target.email,
+    }
 
 
 @router.delete("/admin/users/{user_id}")
