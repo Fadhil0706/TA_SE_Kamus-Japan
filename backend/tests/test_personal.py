@@ -269,3 +269,104 @@ def test_admin_hapus_pengguna_beserta_datanya(client, admin_token, user_token, d
 
     assert hapus.status_code == 200
     assert db.query(User).filter(User.id == budi["id"]).first() is None
+
+# ---------- Aksi massal: pilih banyak lalu kelompokkan / hapus ----------
+def test_pindah_massal_kata_ke_satu_folder(client, user_token):
+    asal = buat_folder(client, user_token, "Asal").json()
+    tujuan = buat_folder(client, user_token, "Tujuan").json()
+    impor(client, user_token, _csv([["犬", "いぬ", "inu", "anjing", "N5", "", ""], ["猫", "ねこ", "neko", "kucing", "N5", "", ""]]), asal["id"])
+    kata = client.get("/api/folders/words", headers=auth(user_token), params={"folder_id": asal["id"]}).json()
+    ids = [k["id"] for k in kata]
+
+    hasil = client.post(
+        "/api/folders/batch/move",
+        json={"word_ids": ids, "target_folder_id": tujuan["id"]},
+        headers=auth(user_token),
+    )
+    assert hasil.status_code == 200
+    assert hasil.json()["words_moved"] == 2
+
+    pindah = client.get("/api/folders/words", headers=auth(user_token), params={"folder_id": tujuan["id"]}).json()
+    assert len(pindah) == 2
+    assert client.get("/api/folders/words", headers=auth(user_token), params={"folder_id": asal["id"]}).json() == []
+
+
+def test_pindah_massal_folder_menolak_tujuan_di_dalam_subfolder(client, user_token):
+    akar = buat_folder(client, user_token, "Akar").json()
+    anak = buat_folder(client, user_token, "Anak", parent_id=akar["id"]).json()
+
+    hasil = client.post(
+        "/api/folders/batch/move",
+        json={"folder_ids": [akar["id"]], "target_folder_id": anak["id"]},
+        headers=auth(user_token),
+    )
+    assert hasil.status_code == 400
+    assert "subfoldernya" in hasil.json()["detail"]
+
+
+def test_pindah_massal_folder_menolak_nama_kembar(client, user_token):
+    a = buat_folder(client, user_token, "Sama").json()
+    tujuan = buat_folder(client, user_token, "Tujuan").json()
+    buat_folder(client, user_token, "Sama", parent_id=tujuan["id"])
+
+    hasil = client.post(
+        "/api/folders/batch/move",
+        json={"folder_ids": [a["id"]], "target_folder_id": tujuan["id"]},
+        headers=auth(user_token),
+    )
+    assert hasil.status_code == 400
+    assert "sudah ada folder bernama" in hasil.json()["detail"]
+
+
+def test_pindah_massal_folder_le_banyak_sekaligus(client, user_token):
+    a = buat_folder(client, user_token, "Satu").json()
+    b = buat_folder(client, user_token, "Dua").json()
+    tujuan = buat_folder(client, user_token, "Kumpulan").json()
+
+    hasil = client.post(
+        "/api/folders/batch/move",
+        json={"folder_ids": [a["id"], b["id"]], "target_folder_id": tujuan["id"]},
+        headers=auth(user_token),
+    )
+    assert hasil.json()["folders_moved"] == 2
+
+    pohon = client.get("/api/folders/", headers=auth(user_token)).json()["folders"]
+    simpul = next(s for s in pohon if s["name"] == "Kumpulan")
+    assert {anak["name"] for anak in simpul["children"]} == {"Satu", "Dua"}
+
+
+def test_hapus_massal_folder_dan_kata(client, user_token):
+    f1 = buat_folder(client, user_token, "Hapus 1").json()
+    sub = buat_folder(client, user_token, "Sub", parent_id=f1["id"]).json()
+    f2 = buat_folder(client, user_token, "Hapus 2").json()
+    impor(client, user_token, _csv([["鳥", "とり", "tori", "burung", "N5", "", ""]]), sub["id"])
+    impor(client, user_token, _csv([["魚", "さかな", "sakana", "ikan", "N5", "", ""]]), None)
+    kata_lepas = client.get("/api/folders/words", headers=auth(user_token)).json()
+    id_lepas = next(k["id"] for k in kata_lepas if k["kanji"] == "魚")
+
+    hasil = client.post(
+        "/api/folders/batch/delete",
+        json={"folder_ids": [f1["id"], f2["id"]], "word_ids": [id_lepas]},
+        headers=auth(user_token),
+    )
+    assert hasil.status_code == 200
+    assert hasil.json()["folders_deleted"] == 3      # Hapus 1 + Sub + Hapus 2
+    assert hasil.json()["words_deleted"] == 2       # burung (di sub) + ikan (tanpa folder)
+    assert client.get("/api/folders/", headers=auth(user_token)).json()["total_words"] == 0
+
+
+def test_aksi_massal_butuh_pilihan_dan_terisolasi_per_pengguna(client, user_token, db):
+    hasil = client.post("/api/folders/batch/delete", json={}, headers=auth(user_token))
+    assert hasil.status_code == 400
+
+    milik_budi = buat_folder(client, user_token, "Milik Budi").json()
+    register(client, "siti")
+    token_siti = client.post(
+        "/api/users/login", data={"username": "siti", "password": "rahasia123"}
+    ).json()["access_token"]
+
+    dihapus = client.post(
+        "/api/folders/batch/delete", json={"folder_ids": [milik_budi["id"]]}, headers=auth(token_siti)
+    )
+    assert dihapus.json()["folders_deleted"] == 0
+    assert client.get("/api/folders/", headers=auth(user_token)).json()["folders"]

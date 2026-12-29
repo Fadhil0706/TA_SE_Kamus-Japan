@@ -14,6 +14,8 @@ import {
   deletePersonalWord,
   savePersonalSession,
   getCsvTemplateUrl,
+  batchMoveItems,
+  batchDeleteItems,
 } from "../api";
 
 /** Ratakan pohon folder jadi daftar untuk <select> (dengan indentasi). */
@@ -42,13 +44,21 @@ function cariSimpul(nodes, id) {
   return null;
 }
 
-function SimpulFolder({ node, aktifId, terbuka, onToggle, onPilih, onAksi, jumlahTerbuka }) {
+function SimpulFolder({ node, aktifId, terbuka, onToggle, onPilih, onAksi, pilihFolder, onCentangFolder }) {
   const dibuka = terbuka.has(node.id);
   const punyaAnak = node.children.length > 0;
 
   return (
     <li className="tree-node">
       <div className={`tree-row${aktifId === node.id ? " is-active" : ""}`}>
+        <input
+          type="checkbox"
+          className="tree-check"
+          checked={pilihFolder.has(node.id)}
+          onChange={(event) => onCentangFolder(node.id, event.target.checked)}
+          aria-label={`Pilih folder ${node.name}`}
+          title="Pilih folder"
+        />
         <button
           type="button"
           className="tree-toggle"
@@ -96,7 +106,8 @@ function SimpulFolder({ node, aktifId, terbuka, onToggle, onPilih, onAksi, jumla
               onToggle={onToggle}
               onPilih={onPilih}
               onAksi={onAksi}
-              jumlahTerbuka={jumlahTerbuka}
+              pilihFolder={pilihFolder}
+              onCentangFolder={onCentangFolder}
             />
           ))}
         </ul>
@@ -123,6 +134,14 @@ export default function CollectionPage() {
 
   const [showFlashcard, setShowFlashcard] = useState(false);
   const [showQuiz, setShowQuiz] = useState(false);
+
+  // --- Pilihan banyak item (folder & kata) ---
+  const [pilihFolder, setPilihFolder] = useState(new Set());
+  const [pilihKata, setPilihKata] = useState(new Set());
+  const [modalKelompok, setModalKelompok] = useState(false);
+  const [tujuanKelompok, setTujuanKelompok] = useState("");
+  const [namaKelompokBaru, setNamaKelompokBaru] = useState("");
+  const [prosesMassal, setProsesMassal] = useState(false);
 
   const muatPohon = useCallback(async () => {
     try {
@@ -316,6 +335,103 @@ export default function CollectionPage() {
     else setShowQuiz(true);
   };
 
+  // ---- Pilihan banyak (checkbox) ----
+  const centangFolder = (id, nilai) =>
+    setPilihFolder((lama) => {
+      const baru = new Set(lama);
+      if (nilai) baru.add(id);
+      else baru.delete(id);
+      return baru;
+    });
+
+  const centangKata = (id, nilai) =>
+    setPilihKata((lama) => {
+      const baru = new Set(lama);
+      if (nilai) baru.add(id);
+      else baru.delete(id);
+      return baru;
+    });
+
+  const semuaKataTercentang = kata.length > 0 && kata.every((w) => pilihKata.has(w.id));
+  const sebagianKataTercentang = pilihKata.size > 0 && !semuaKataTercentang;
+
+  const centangSemuaKata = (nilai) =>
+    setPilihKata(() => (nilai ? new Set(kata.map((w) => w.id)) : new Set()));
+
+  const bersihkanPilihan = () => {
+    setPilihFolder(new Set());
+    setPilihKata(new Set());
+  };
+
+  const totalDipilih = pilihFolder.size + pilihKata.size;
+
+  const bukaModalKelompok = () => {
+    setTujuanKelompok(folderAktif ? String(folderAktif) : "");
+    setNamaKelompokBaru("");
+    setModalKelompok(true);
+  };
+
+  const simpanKelompok = async (event) => {
+    event.preventDefault();
+    setProsesMassal(true);
+    try {
+      let tujuanId = tujuanKelompok ? Number(tujuanKelompok) : null;
+
+      // Bila nama folder baru diisi → buat dulu, lalu jadikan tujuan
+      if (namaKelompokBaru.trim()) {
+        const folderBaru = await createFolder({
+          name: namaKelompokBaru.trim(),
+          parent_id: tujuanId,
+        });
+        tujuanId = folderBaru.id;
+        if (tujuanId) setTerbuka((prev) => new Set(prev).add(tujuanId));
+      }
+
+      const hasil = await batchMoveItems({
+        folder_ids: [...pilihFolder],
+        word_ids: [...pilihKata],
+        target_folder_id: tujuanId,
+      });
+      toast.success(hasil.message, {
+        description: `${hasil.folders_moved} folder, ${hasil.words_moved} kata dipindahkan`,
+      });
+      setModalKelompok(false);
+      bersihkanPilihan();
+      await muatPohon();
+      await muatKata();
+    } catch (err) {
+      toast.error("Gagal mengelompokkan", { description: err.message });
+    } finally {
+      setProsesMassal(false);
+    }
+  };
+
+  const hapusTerpilih = async () => {
+    const pesan = `Hapus ${totalDipilih} item terpilih?${
+      pilihFolder.size ? `\nSemua isi di dalam ${pilihFolder.size} folder ikut terhapus.` : ""
+    }`;
+    if (!window.confirm(pesan)) return;
+    setProsesMassal(true);
+    try {
+      const hasil = await batchDeleteItems({
+        folder_ids: [...pilihFolder],
+        word_ids: [...pilihKata],
+      });
+      toast.success(hasil.message, {
+        description: `${hasil.folders_deleted} folder, ${hasil.words_deleted} kata dihapus`,
+      });
+      // Bila folder aktif termasuk yang dihapus → kembali ke "Semua kata"
+      if (folderAktif && pilihFolder.has(folderAktif)) setFolderAktif(null);
+      bersihkanPilihan();
+      await muatPohon();
+      await muatKata();
+    } catch (err) {
+      toast.error("Gagal menghapus", { description: err.message });
+    } finally {
+      setProsesMassal(false);
+    }
+  };
+
   const simpanSesiPribadi = async ({ answers }) => {
     const total = answers.length;
     const benar = answers.filter((a) => a.is_correct).length;
@@ -368,7 +484,8 @@ export default function CollectionPage() {
                 onToggle={toggleFolder}
                 onPilih={setFolderAktif}
                 onAksi={aksiFolder}
-                jumlahTerbuka={terbuka.size}
+                pilihFolder={pilihFolder}
+                onCentangFolder={centangFolder}
               />
             ))}
             {!pohon.length && (
@@ -419,6 +536,39 @@ export default function CollectionPage() {
             </div>
           </div>
 
+          {/* Bilah aksi untuk item yang dicentang */}
+          {totalDipilih > 0 && (
+            <div className="pilih-bar" role="region" aria-label="Aksi untuk item terpilih">
+              <span className="pilih-bar__info">
+                ✅ <b>{totalDipilih}</b> item dipilih
+                <span className="pilih-bar__rincian">
+                  ({pilihFolder.size} folder · {pilihKata.size} kata)
+                </span>
+              </span>
+              <div className="toolbar-inline">
+                <button
+                  type="button"
+                  className="btn btn--sm btn--primary"
+                  onClick={bukaModalKelompok}
+                  disabled={prosesMassal}
+                >
+                  📁 Kelompokkan ke folder…
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--sm btn--danger"
+                  onClick={hapusTerpilih}
+                  disabled={prosesMassal}
+                >
+                  🗑 Hapus
+                </button>
+                <button type="button" className="btn btn--sm" onClick={bersihkanPilihan} disabled={prosesMassal}>
+                  Batal
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Impor CSV */}
           <div className="collection-import">
             <input
@@ -462,6 +612,18 @@ export default function CollectionPage() {
               <table className="table">
                 <thead>
                   <tr>
+                    <th className="col-check">
+                      <input
+                        type="checkbox"
+                        checked={semuaKataTercentang}
+                        ref={(el) => {
+                          if (el) el.indeterminate = sebagianKataTercentang;
+                        }}
+                        onChange={(event) => centangSemuaKata(event.target.checked)}
+                        aria-label="Pilih semua kata yang tampil"
+                        title="Pilih semua"
+                      />
+                    </th>
                     <th>Kanji</th>
                     <th>Kana</th>
                     <th>Arti</th>
@@ -472,7 +634,15 @@ export default function CollectionPage() {
                 </thead>
                 <tbody>
                   {kata.map((w) => (
-                    <tr key={w.id}>
+                    <tr key={w.id} className={pilihKata.has(w.id) ? "is-selected" : ""}>
+                      <td className="col-check">
+                        <input
+                          type="checkbox"
+                          checked={pilihKata.has(w.id)}
+                          onChange={(event) => centangKata(w.id, event.target.checked)}
+                          aria-label={`Pilih ${w.kanji || w.kana}`}
+                        />
+                      </td>
                       <td className="jp-font">{w.kanji || "-"}</td>
                       <td className="jp-font">{w.kana}</td>
                       <td>{w.meaning_id}</td>
@@ -505,6 +675,62 @@ export default function CollectionPage() {
           )}
         </section>
       </div>
+
+      {/* Modal kelompokkan item terpilih */}
+      {modalKelompok && (
+        <Modal onClose={() => setModalKelompok(false)} title={`Kelompokkan ${totalDipilih} item`}>
+          <p className="hint" style={{ marginTop: 0 }}>
+            Pindahkan {pilihFolder.size} folder dan {pilihKata.size} kata ke satu folder tujuan.
+          </p>
+          <form onSubmit={simpanKelompok}>
+            <div className="field">
+              <label className="field__label" htmlFor="tujuan-kelompok">
+                Folder tujuan yang sudah ada
+              </label>
+              <select
+                id="tujuan-kelompok"
+                className="input"
+                value={tujuanKelompok}
+                onChange={(e) => setTujuanKelompok(e.target.value)}
+              >
+                <option value="">(akar — keluar dari folder)</option>
+                {opsiInduk.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label className="field__label" htmlFor="nama-kelompok-baru">
+                …atau buat folder baru bernama
+              </label>
+              <input
+                id="nama-kelompok-baru"
+                className="input"
+                value={namaKelompokBaru}
+                onChange={(e) => setNamaKelompokBaru(e.target.value)}
+                placeholder="contoh: Bab 1 — Kata Kerja"
+                maxLength={60}
+              />
+              <p className="hint" style={{ marginTop: "6px" }}>
+                Folder baru dibuat di dalam folder tujuan di atas, lalu semua item terpilih langsung dipindahkan ke
+                sana.
+              </p>
+            </div>
+
+            <div className="modal__controls">
+              <button type="button" className="btn" onClick={() => setModalKelompok(false)}>
+                Batal
+              </button>
+              <button type="submit" className="btn btn--primary" disabled={prosesMassal}>
+                {prosesMassal ? "Memproses..." : "Kelompokkan"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
 
       {/* Modal folder */}
       {modalFolder && (
@@ -549,7 +775,7 @@ export default function CollectionPage() {
                   value={indukPilihan}
                   onChange={(e) => setIndukPilihan(e.target.value)}
                 >
-                  <option value="">(akar — paling luar)</option>
+                  <option value="">(Main Folder)</option>
                   {opsiInduk.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.label}

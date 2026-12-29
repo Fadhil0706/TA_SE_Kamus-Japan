@@ -292,7 +292,7 @@ export default function KanjiStrokeModal({ kanjiChar, onClose, onLihatKelompok }
             onClick={() => onLihatKelompok(kanjiChar)}
             title="Buka daftar kosakata yang memakai kanji ini"
           >
-            🗂️ Lihat kelompok kanji {kanjiChar} — kosakata yang memakainya →
+            🗂️ Lihat kelompok kanji {kanjiChar}
           </button>
         )}
     </Modal>

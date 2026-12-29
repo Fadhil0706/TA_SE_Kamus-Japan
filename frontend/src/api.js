@@ -371,3 +371,18 @@ export async function savePersonalSession({ folder_id = null, total_questions, c
 export async function getPersonalSessions(limit = 10) {
   return authFetch(`/folders/sessions?limit=${limit}`);
 }
+
+// ---------- Aksi massal: kelompokkan / hapus banyak item ----------
+export async function batchMoveItems({ folder_ids = [], word_ids = [], target_folder_id = null }) {
+  return authFetch("/folders/batch/move", {
+    method: "POST",
+    body: JSON.stringify({ folder_ids, word_ids, target_folder_id }),
+  });
+}
+
+export async function batchDeleteItems({ folder_ids = [], word_ids = [] }) {
+  return authFetch("/folders/batch/delete", {
+    method: "POST",
+    body: JSON.stringify({ folder_ids, word_ids }),
+  });
+}

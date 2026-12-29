@@ -50,6 +50,17 @@ class MoveWordRequest(BaseModel):
     folder_id: Optional[int] = None
 
 
+class BatchSelection(BaseModel):
+    folder_ids: List[int] = Field(default_factory=list, max_length=500)
+    word_ids: List[int] = Field(default_factory=list, max_length=2000)
+
+
+class BatchMoveRequest(BatchSelection):
+    target_folder_id: Optional[int] = Field(
+        default=None, description="Folder tujuan; null berarti pindah ke akar (tanpa folder)"
+    )
+
+
 class PracticeSessionIn(BaseModel):
     folder_id: Optional[int] = None
     total_questions: int = Field(ge=1, le=500)
@@ -114,6 +125,23 @@ def _kedalaman(db: Session, user: User, folder_id: Optional[int]) -> int:
         now = peta.get(now)
         penjaga += 1
     return kedalaman
+
+
+def _tinggi_subtree(db: Session, user: User, root_id: int) -> int:
+    """Jumlah tingkat folder di bawah root_id (root sendiri dihitung 1)."""
+    anak: dict[int, list[int]] = {}
+    for fid, pid in db.query(Folder.id, Folder.parent_id).filter(Folder.user_id == user.id).all():
+        anak.setdefault(pid, []).append(fid)
+
+    tinggi, lapis = 1, [root_id]
+    while True:
+        berikut: list[int] = []
+        for sekarang in lapis:
+            berikut.extend(anak.get(sekarang, []))
+        if not berikut:
+            return tinggi
+        tinggi += 1
+        lapis = berikut
 
 
 def _nama_kembar(db: Session, user: User, name: str, parent_id: Optional[int], abaikan_id: Optional[int] = None) -> bool:
@@ -254,6 +282,123 @@ def hapus_folder(folder_id: int, db: Session = Depends(get_db), user: User = Dep
     db.commit()
 
     return {"message": "Folder dihapus", "folders_deleted": len(semua_id), "words_deleted": jumlah_kata}
+
+
+# ---------- Aksi massal: kelompokkan (pindahkan) & hapus banyak item ----------
+@router.post("/batch/move")
+def pindah_massal(
+    payload: BatchMoveRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Kelompokkan item terpilih: pindahkan banyak folder & kata ke satu folder tujuan."""
+    tujuan = None
+    tujuan_id = None
+    if payload.target_folder_id is not None:
+        tujuan = _folder_milik_user(db, user, payload.target_folder_id)
+        tujuan_id = tujuan.id
+
+    folder_dipindah = 0
+    kata_dipindah = 0
+
+    if payload.folder_ids:
+        terpilih = (
+            db.query(Folder)
+            .filter(Folder.user_id == user.id, Folder.id.in_(payload.folder_ids))
+            .all()
+        )
+
+        for folder in terpilih:
+            if tujuan_id == folder.id:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f'Folder "{folder.name}" tidak bisa dipindah ke dirinya sendiri',
+                )
+            if tujuan_id is not None and tujuan_id in _turunan_ids(db, user, folder.id):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f'Folder "{folder.name}" tidak bisa dipindah ke dalam subfoldernya sendiri',
+                )
+
+        for folder in terpilih:
+            if folder.parent_id == tujuan_id:
+                continue  # sudah berada di lokasi tujuan
+            if _nama_kembar(db, user, folder.name, tujuan_id, abaikan_id=folder.id):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f'Di folder tujuan sudah ada folder bernama "{folder.name}"',
+                )
+            kedalaman_tujuan = _kedalaman(db, user, tujuan_id) if tujuan_id else 0
+            if kedalaman_tujuan + _tinggi_subtree(db, user, folder.id) > MAX_FOLDER_DEPTH:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Folder terlalu dalam (maksimal 12 tingkat)",
+                )
+            folder.parent_id = tujuan_id
+            folder_dipindah += 1
+
+    if payload.word_ids:
+        kata = (
+            db.query(UserWord)
+            .filter(UserWord.user_id == user.id, UserWord.id.in_(payload.word_ids))
+            .all()
+        )
+        for w in kata:
+            if w.folder_id != tujuan_id:
+                w.folder_id = tujuan_id
+                kata_dipindah += 1
+
+    db.commit()
+
+    jumlah = folder_dipindah + kata_dipindah
+    return {
+        "message": f"{jumlah} item dipindahkan",
+        "folders_moved": folder_dipindah,
+        "words_moved": kata_dipindah,
+    }
+
+
+@router.post("/batch/delete")
+def hapus_massal(
+    payload: BatchSelection,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Hapus semua item terpilih: folder (beserta isinya) dan kata."""
+    if not payload.folder_ids and not payload.word_ids:
+        raise HTTPException(status_code=400, detail="Belum ada item yang dipilih")
+
+    semua_folder: set[int] = set()
+    for fid in payload.folder_ids:
+        ada = db.query(Folder).filter(Folder.id == fid, Folder.user_id == user.id).first()
+        if ada:
+            semua_folder |= _turunan_ids(db, user, fid)
+
+    kata_terhapus = 0
+    folder_terhapus = len(semua_folder)
+
+    if semua_folder:
+        q_folder = db.query(UserWord).filter(
+            UserWord.user_id == user.id, UserWord.folder_id.in_(semua_folder)
+        )
+        kata_terhapus += q_folder.count()
+        q_folder.delete(synchronize_session=False)
+        db.query(Folder).filter(Folder.id.in_(semua_folder)).delete(synchronize_session=False)
+
+    if payload.word_ids:
+        q_kata = db.query(UserWord).filter(
+            UserWord.user_id == user.id, UserWord.id.in_(payload.word_ids)
+        )
+        kata_terhapus += q_kata.count()
+        q_kata.delete(synchronize_session=False)
+
+    db.commit()
+
+    return {
+        "message": f"{folder_terhapus + kata_terhapus} item dihapus",
+        "folders_deleted": folder_terhapus,
+        "words_deleted": kata_terhapus,
+    }
 
 
 # ---------- Kosakata pribadi ----------
