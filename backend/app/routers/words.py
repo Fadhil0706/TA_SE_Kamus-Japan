@@ -26,8 +26,9 @@ POS_KEYWORDS = {
     "verb-1": ["gol 1", "gol. 1", "golongan 1", "kel 1", "kelompok 1", "godan", "grup 1"],
     "verb-2": ["gol 2", "gol. 2", "golongan 2", "kel 2", "kelompok 2", "ichidan", "grup 2"],
     "verb-3": ["gol 3", "gol. 3", "golongan 3", "kel 3", "kelompok 3", "irregular", "grup 3"],
-    "jidoshi": ["jidoshi", "intransitif", "intransitive", "自動詞"],
-    "tadoshi": ["tadoshi", "transitif", "transitive", "他動詞"],
+    # Ejaan data bisa "Jidoushi"/"Tadoushi" (pakai u) — sertakan kedua bentuk
+    "jidoshi": ["jidoshi", "jidoushi", "intransitif", "intransitive", "自動詞"],
+    "tadoshi": ["tadoshi", "tadoushi", "transitif", "transitive", "他動詞"],
 }
 
 SORT_OPTIONS = {"newest", "az", "level", "strokes"}

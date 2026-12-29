@@ -615,6 +615,27 @@ supaya frontend bisa menjelaskan ke pengguna apakah email benar-benar terkirim.
 Data disimpan ke database melalui fitur **Import CSV** di dashboard admin (bukan dibaca langsung
 oleh frontend), sehingga kamus bisa diperluas tanpa mengubah kode.
 
+### Klasifikasi golongan kata kerja
+
+Kolom `part_of_speech` sebagian berisi "Kata Kerja" tanpa keterangan golongan. Skrip
+`scripts/klasifikasi_verba.py` menebak golongan dari akhiran kana:
+
+| Akhiran | Golongan |
+| --- | --- |
+| `する` (サ変), `来る`/`〜て来る` | **Gol 3** |
+| `-iru` / `-eru` (baris i/e), kecuali daftar pengecualian (帰る, 入る, 走る, 切る, 知る, 要る, …) | **Gol 2** (ichidan) |
+| `う く ぐ す つ ぬ ぶ む` dan `-る` baris a/u/o | **Gol 1** (godan) |
+| Tanpa okurigana (kata benda), katakana semua, frasa | dibiarkan — ditandai `PERIKSA` |
+
+```bash
+python3 scripts/klasifikasi_verba.py            # simulasi, laporan → backups/klasifikasi_verba.csv
+python3 scripts/klasifikasi_verba.py --terapkan # tulis ke database
+```
+
+Hasil pada data saat ini: 431 Gol 1 · 212 Gol 2 · 202 Gol 3 · **378 ditandai PERIKSA**
+(321 kata benda ber-kanji tanpa okurigana seperti 牛乳, 音楽, 銀行; 53 katakana seperti ミルク,
+ペットボトル; sisanya frasa/1 kana). Daftar lengkap ada di `backups/klasifikasi_verba.csv`.
+
 ---
 
 ## Backup & Restore Database
