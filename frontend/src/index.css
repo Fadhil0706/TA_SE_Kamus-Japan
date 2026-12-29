@@ -4246,3 +4246,28 @@ img.avatar {
     display: none;
   }
 }
+
+/* ---------- 31. Drawer dipindah ke KANAN (kiri sudah dipakai panel filter) ---------- */
+.drawer {
+  left: auto;
+  right: 0;
+  border-right: 0;
+  border-left: 1px solid var(--line);
+  transform: translateX(100%);
+}
+
+.drawer.is-open {
+  transform: translateX(0);
+}
+
+.app-shell {
+  transition: margin-right 0.22s ease;
+}
+
+/* Desktop: saat drawer kanan terbuka, konten bergeser ke kiri */
+@media (min-width: 901px) {
+  .app-shell--geser {
+    margin-left: 0;
+    margin-right: var(--drawer-w);
+  }
+}
