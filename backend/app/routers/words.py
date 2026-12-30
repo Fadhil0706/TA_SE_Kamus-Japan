@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_admin
 from ..database import get_db
-from ..models import Example, User, Word, WordStroke
+from ..models import Example, KanjiInfo, User, Word, WordStroke
 from ..verb_classifier import lengkapi_jenis
 from ..jenis_kata import JENIS, ke_key, ke_label
 
@@ -81,6 +81,11 @@ class PaginatedWordsResponse(BaseModel):
 class KanjiGroupItem(BaseModel):
     kanji: str
     count: int
+    arti: Optional[str] = None
+    onyomi: List[str] = []
+    kunyomi: List[str] = []
+    jlpt_level: str = "Umum"
+    stroke_count: Optional[int] = None
 
 
 class KanjiIndexResponse(BaseModel):
@@ -339,12 +344,30 @@ def kanji_index(db: Session = Depends(get_db)):
         for char in chars:
             counter[char] = counter.get(char, 0) + 1
 
-    items = sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))
+    info_kanji = {info.kanji: info for info in db.query(KanjiInfo).all()}
+
+    def _bacaan(teks: Optional[str]) -> List[str]:
+        return [b.strip() for b in (teks or "").split(",") if b.strip()]
+
+    items = []
+    for k, c in sorted(counter.items(), key=lambda kv: (-kv[1], kv[0])):
+        info = info_kanji.get(k)
+        items.append(
+            {
+                "kanji": k,
+                "count": c,
+                "arti": (info.arti_id or info.arti_en) if info else None,
+                "onyomi": _bacaan(info.onyomi) if info else [],
+                "kunyomi": _bacaan(info.kunyomi) if info else [],
+                "jlpt_level": (info.jlpt_level or "Umum") if info else "Umum",
+                "stroke_count": info.stroke_count if info else None,
+            }
+        )
 
     return {
         "total_kanji": len(items),
         "total_words_with_kanji": words_with_kanji,
-        "items": [{"kanji": k, "count": c} for k, c in items],
+        "items": items,
     }
 
 

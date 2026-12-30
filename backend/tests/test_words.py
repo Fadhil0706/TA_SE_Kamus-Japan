@@ -150,3 +150,50 @@ def test_filter_dan_urutan_goresan(client, db, many_words):
 
     urut = client.get("/api/words/", params={"sort": "strokes", "limit": 3}).json()
     assert urut["items"][0]["id"] == many_words[0].id  # paling sedikit goresan
+
+
+# ---------- Kanji index dengan info bacaan & arti ----------
+def test_kanji_index_memuat_arti_bacaan_dan_level(client, db):
+    from app.models import KanjiInfo, Word
+
+    db.add_all([
+        Word(kanji="会社", kana="かいしゃ", romaji="kaisha", meaning_id="perusahaan", jlpt_level="N5"),
+        Word(kanji="会議", kana="かいぎ", romaji="kaigi", meaning_id="rapat", jlpt_level="N3"),
+        Word(kanji="先", kana="せん", romaji="sen", meaning_id="sebelumnya", jlpt_level="N4"),
+    ])
+    db.add(KanjiInfo(
+        kanji="会", arti_id="bertemu", arti_en="meet, meeting",
+        onyomi="カイ, エ", kunyomi="あ-う, あ-わせる",
+        jlpt_level="N5", stroke_count=6,
+    ))
+    db.commit()
+
+    body = client.get("/api/words/kanji-index").json()
+    peta = {item["kanji"]: item for item in body["items"]}
+
+    info = peta["会"]
+    assert info["count"] == 2
+    assert info["arti"] == "bertemu"                 # arti_id menang
+    assert info["onyomi"] == ["カイ", "エ"]
+    assert info["kunyomi"] == ["あ-う", "あ-わせる"]
+    assert info["jlpt_level"] == "N5"
+    assert info["stroke_count"] == 6
+
+    # kanji tanpa baris kanji_info -> field kosong & level "Umum"
+    assert peta["先"]["arti"] is None
+    assert peta["先"]["onyomi"] == []
+    assert peta["先"]["kunyomi"] == []
+    assert peta["先"]["jlpt_level"] == "Umum"
+    assert peta["先"]["stroke_count"] is None
+
+
+def test_kanji_index_arti_fallback_ke_arti_en(client, db):
+    from app.models import KanjiInfo, Word
+
+    db.add(Word(kanji="先", kana="せん", romaji="sen", meaning_id="sebelumnya", jlpt_level="N4"))
+    db.add(KanjiInfo(kanji="先", arti_en="before, ahead", onyomi="セン", kunyomi="さき",
+                     jlpt_level="N4", stroke_count=6))
+    db.commit()
+
+    item = client.get("/api/words/kanji-index").json()["items"][0]
+    assert item["arti"] == "before, ahead"

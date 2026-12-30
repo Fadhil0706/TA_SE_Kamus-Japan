@@ -129,6 +129,21 @@ class WordStroke(Base):
     strokes = Column(Integer, nullable=False)
 
 
+class KanjiInfo(Base):
+    """Info per karakter kanji untuk halaman Daftar Kanji (arti, bacaan, level)."""
+
+    __tablename__ = "kanji_info"
+
+    kanji = Column(String(1), primary_key=True)
+    arti_id = Column(String(255), nullable=True)   # arti Indonesia (dari kata ber-kanji tunggal)
+    arti_en = Column(String(500), nullable=True)   # fallback arti Inggris (KANJIDIC2)
+    onyomi = Column(String(255), nullable=True)    # dipisah ", "
+    kunyomi = Column(String(255), nullable=True)   # dipisah ", " (okurigana pakai "-")
+    jlpt_level = Column(String(10), nullable=True)
+    stroke_count = Column(Integer, nullable=True)
+    updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
+
+
 class PasswordReset(Base):
     """Token sekali pakai untuk mengganti password lewat tautan email."""
 
