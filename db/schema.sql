@@ -127,3 +127,15 @@ CREATE TABLE IF NOT EXISTS personal_quiz_sessions (
     CONSTRAINT fk_pqs_folder FOREIGN KEY (folder_id) REFERENCES folders(id) ON DELETE SET NULL,
     INDEX idx_pqs_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Info per kanji untuk halaman Daftar Kanji (diisi scripts/isi_info_kanji.py)
+CREATE TABLE IF NOT EXISTS kanji_info (
+    kanji VARCHAR(1) PRIMARY KEY,
+    arti_id VARCHAR(255) NULL,
+    arti_en VARCHAR(500) NULL,
+    onyomi VARCHAR(255) NULL,
+    kunyomi VARCHAR(255) NULL,
+    jlpt_level VARCHAR(10) NULL,
+    stroke_count INT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

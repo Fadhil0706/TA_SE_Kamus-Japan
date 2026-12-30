@@ -80,7 +80,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Pencarian lanjutan | Urutkan hasil (terbaru / A–Z / level / jumlah goresan) dan saring berdasarkan jumlah goresan kanji — semuanya dijalankan di server |
 | Mode gelap | Tema gelap mengikuti pengaturan sistem, bisa diganti manual lewat tombol di navbar |
 | PWA | Bisa dipasang seperti aplikasi (manifest + service worker); halaman tetap terbuka saat offline, data API selalu diambil segar |
-| Kelompok Kanji | Indeks seluruh kanji di kamus (beserta jumlah kosakatanya); klik satu kanji untuk melihat semua kata yang memuat karakter tersebut |
+| Daftar Kanji (漢字一覧) | Halaman daftar kanji bergaya kartu: **pencarian** (kanji / onyomi & kunyomi kana / romaji / arti), **chip filter level** Semua–N5–N1, penghitung "N Kanji ditemukan", tiap kartu menampilkan kanji besar, arti utama, Onyomi, Kunyomi, dan badge level. Klik kartu → semua kosakata yang memuat kanji itu (lalu klik kanji pada kartu kata untuk animasi goresan) |
 | Pencarian tahan sesi | Token JWT disimpan di browser; bila kedaluwarsa, aplikasi memberi tahu dan mengarahkan ke halaman login |
 | Responsif | Tata letak menyesuaikan desktop, tablet, dan ponsel |
 
@@ -296,7 +296,7 @@ Base URL: `http://127.0.0.1:8000/api`
 | --- | --- | --- | --- |
 | GET | `/` | Publik | Pencarian berhalaman (`q`, `jlpt`, `page`, `limit`) |
 | GET | `/{word_id}` | Publik | Detail satu kosakata beserta contoh kalimat |
-| GET | `/kanji-index` | Publik | Indeks seluruh kanji + jumlah kosakata per kanji |
+| GET | `/kanji-index` | Publik | Indeks seluruh kanji: `kanji`, `count`, `arti` (Indonesia bila ada, fallback Inggris), `onyomi[]`, `kunyomi[]`, `jlpt_level`, `stroke_count` |
 | GET | `/kanji/{karakter}` | Publik | Semua kosakata yang memuat kanji tersebut |
 | GET | `/admin/template-csv` | Publik | Unduh template CSV import (kolom `kanji, kana, romaji, meaning_id, part_of_speech, jenis, jlpt_level, example_jp, example_romaji, example_id`) |
 | GET | `/admin/export-csv` | Admin | Ekspor kamus ke CSV (format identik dengan template import) |
@@ -516,7 +516,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), kolom `jenis` + alias + `default_jenis` + ringkasan `per_jenis`, template CSV, CRUD kata |
 
-Status terakhir: **157 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, dan pengaturan email/password sendiri di halaman profil).
+Status terakhir: **159 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, dan info kanji pada indeks kanji).
 
 ## Membuat Akun Admin
 
@@ -640,6 +640,24 @@ python3 scripts/klasifikasi_verba.py --terapkan # tulis ke database (data lama)
 Hasil pada data saat ini: 431 Gol 1 · 212 Gol 2 · 202 Gol 3 · **378 ditandai PERIKSA**
 (321 kata benda ber-kanji tanpa okurigana seperti 牛乳, 音楽, 銀行; 53 katakana seperti ミルク,
 ペットボトル; sisanya frasa/1 kana). Daftar lengkap ada di `backups/klasifikasi_verba.csv`.
+
+### Info kanji (arti, bacaan, level)
+
+Kolom pencarian & kartu Daftar Kanji memerlukan arti, Onyomi, Kunyomi, dan level per kanji.
+Data ini disimpan di tabel `kanji_info` dan diisi skrip `scripts/isi_info_kanji.py`:
+
+- **Bacaan & arti Inggris** dari [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) (diunduh sekali ke `backups/kanjidic2.xml.gz`).
+- **Arti Indonesia** dari kata ber-kanji tunggal di kamus (mis. `一 → satu`); bila tidak ada, dipakai arti Inggris KANJIDIC2.
+- **Level JLPT** = level paling dasar di antara kata kamus yang memuat kanji itu (N5 → N1; sisanya `Umum`).
+- **Goresan** dari `stroke_count` KANJIDIC2.
+
+```bash
+python3 scripts/isi_info_kanji.py            # simulasi + laporan
+python3 scripts/isi_info_kanji.py --terapkan # tulis/refresh tabel kanji_info
+```
+
+Hasil pada data saat ini: **1.325 kanji** (N5 143 · N4 373 · N3 805 · Umum 4), 359 punya arti Indonesia,
+sisanya memakai arti Inggris. Jalankan ulang `--terapkan` setelah menambah kosakata baru berkanji.
 
 ---
 
