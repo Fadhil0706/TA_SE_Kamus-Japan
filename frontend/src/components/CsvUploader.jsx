@@ -1,6 +1,19 @@
 import { useState, useRef } from "react";
 import { getCsvTemplateUrl, importWordsCsv } from "../api";
 
+// Nilai & label harus sama dengan JENIS di backend/app/jenis_kata.py
+export const JENIS_OPTIONS = [
+  { value: "benda", label: "Kata Benda" },
+  { value: "sifat-i", label: "Kata Sifat - i" },
+  { value: "sifat-na", label: "Kata Sifat - na" },
+  { value: "kerja-1", label: "Kata Kerja Gol. 1" },
+  { value: "kerja-2", label: "Kata Kerja Gol. 2" },
+  { value: "kerja-3", label: "Kata Kerja Gol. 3" },
+  { value: "jidoshi", label: "Jidoshi (Intransitif)" },
+  { value: "tadoshi", label: "Tadoshi (Transitif)" },
+];
+
+
 // Parser CSV sederhana untuk pratinjau di sisi client (menangani tanda kutip)
 function parseCsvPreview(text, maxRows = 15) {
   const cleanText = text.replace(/^\uFEFF/, ""); // Hapus UTF-8 BOM jika ada
@@ -47,6 +60,7 @@ export default function CsvUploader({ onUploadSuccess }) {
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [jenisDefault, setJenisDefault] = useState("");
   const fileInputRef = useRef(null);
 
   const handleFileChange = (e) => {
@@ -84,7 +98,7 @@ export default function CsvUploader({ onUploadSuccess }) {
     setStatusMsg(null);
 
     try {
-      const result = await importWordsCsv(selectedFile);
+      const result = await importWordsCsv(selectedFile, jenisDefault);
       let msg = `✅ ${result.message}`;
       if (result.skipped_rows && result.skipped_rows.length > 0) {
         msg += ` (Baris dilewati karena tidak lengkap: ${result.skipped_rows.join(", ")})`;
@@ -118,6 +132,30 @@ export default function CsvUploader({ onUploadSuccess }) {
         >
           ⬇ Unduh Template CSV
         </a>
+      </div>
+
+      <div className="field" style={{ marginBottom: "12px", maxWidth: "420px" }}>
+        <label className="field__label" htmlFor="csv-jenis-default">
+          Jika kolom <code>jenis</code> kosong, anggap:
+        </label>
+        <select
+          id="csv-jenis-default"
+          className="input"
+          value={jenisDefault}
+          onChange={(e) => setJenisDefault(e.target.value)}
+        >
+          <option value="">— ikuti kolom part_of_speech di file (perilaku lama) —</option>
+          {JENIS_OPTIONS.map((j) => (
+            <option key={j.value} value={j.value}>
+              {j.label}
+            </option>
+          ))}
+        </select>
+        <p className="hint" style={{ margin: "6px 0 0" }}>
+          Contoh: file daftar kosakata benda yang tidak punya kolom jenis → pilih “Kata Benda”,
+          semua barisnya masuk ke jenis itu. Kolom <code>jenis</code> di CSV (bila terisi) tetap
+          yang dipakai.
+        </p>
       </div>
 
       <div className="dropzone">

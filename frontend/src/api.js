@@ -190,9 +190,10 @@ export function getCsvTemplateUrl() {
   return `${API_BASE_URL}/words/admin/template-csv`;
 }
 
-export async function importWordsCsv(file) {
+export async function importWordsCsv(file, defaultJenis = "") {
   const formData = new FormData();
   formData.append("file", file);
+  if (defaultJenis) formData.append("default_jenis", defaultJenis);
 
   return authFetch("/words/admin/import-csv", {
     method: "POST",

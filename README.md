@@ -89,7 +89,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Fitur | Keterangan |
 | --- | --- |
 | Dashboard admin | Statistik total kosakata, pencarian, dan filter level JLPT |
-| Import massal CSV | Unggah sekali untuk ribuan baris; ada **pratinjau** sebelum disimpan, baris tidak lengkap ditandai. Kolom `part_of_speech` = `Kata Kerja` (tanpa golongan) otomatis diisi **Gol 1/2/3** dari akhiran kana, dan ringkasan impor menyebut jumlahnya |
+| Import massal CSV | Unggah sekali untuk ribuan baris; ada **pratinjau** sebelum disimpan, baris tidak lengkap ditandai. Kolom `part_of_speech` = `Kata Kerja` (tanpa golongan) otomatis diisi **Gol 1/2/3** dari akhiran kana. Kolom opsional **`jenis`** menerima kunci/alias (`benda`/`noun`/`meishi`, `Gol 1`/`godan`/`Kelompok 1`, `Jidoushi`/`Intransitif`, …), dan form impor punya pilihan **“Jika kolom `jenis` kosong, anggap: ___”** (mis. Kata Benda untuk file kosakata benda). Ringkasan impor menyebut rincian per jenis + `lainnya` |
 | Unduh template CSV | Endpoint menyediakan template kolom yang siap diisi |
 | Export CSV | Mengunduh seluruh kamus (atau hasil filter) dalam format yang **sama persis** dengan template import, jadi bisa langsung diunggah kembali |
 | Anti-duplikat | Kombinasi `kanji` + `kana` yang sama akan **diperbarui**, bukan digandakan |
@@ -298,9 +298,9 @@ Base URL: `http://127.0.0.1:8000/api`
 | GET | `/{word_id}` | Publik | Detail satu kosakata beserta contoh kalimat |
 | GET | `/kanji-index` | Publik | Indeks seluruh kanji + jumlah kosakata per kanji |
 | GET | `/kanji/{karakter}` | Publik | Semua kosakata yang memuat kanji tersebut |
-| GET | `/admin/template-csv` | Publik | Unduh template CSV import |
+| GET | `/admin/template-csv` | Publik | Unduh template CSV import (kolom `kanji, kana, romaji, meaning_id, part_of_speech, jenis, jlpt_level, example_jp, example_romaji, example_id`) |
 | GET | `/admin/export-csv` | Admin | Ekspor kamus ke CSV (format identik dengan template import) |
-| POST | `/admin/import-csv` | Admin | Import massal dari file CSV |
+| POST | `/admin/import-csv` | Admin | Import massal dari file CSV; field multipart opsional `default_jenis` (kunci kanonik `benda`, `sifat-i`, `sifat-na`, `kerja-1`, `kerja-2`, `kerja-3`, `jidoshi`, `tadoshi`) untuk baris yang kolom `jenis`-nya kosong. Respons memuat `per_jenis` (8 jenis + `lainnya`) dan `jenis_default` |
 | POST | `/` | Admin | Tambah satu kosakata |
 | PUT | `/{word_id}` | Admin | Perbarui kosakata |
 | DELETE | `/{word_id}` | Admin | Hapus kosakata |
@@ -514,9 +514,9 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_auth.py` | Registrasi, validasi input, login via username/email, password salah, token tidak valid |
 | `tests/test_words.py` | Pencarian (kanji/romaji/arti), filter JLPT, pagination, detail kata, indeks kanji, kata per kanji, karakter kanji tidak valid |
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
-| `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), template CSV, CRUD kata |
+| `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), kolom `jenis` + alias + `default_jenis` + ringkasan `per_jenis`, template CSV, CRUD kata |
 
-Status terakhir: **119 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, dan pengaturan email/password sendiri di halaman profil).
+Status terakhir: **157 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, dan pengaturan email/password sendiri di halaman profil).
 
 ## Membuat Akun Admin
 
