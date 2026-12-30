@@ -12,6 +12,7 @@ HEADER = [
     "romaji",
     "meaning_id",
     "part_of_speech",
+    "jenis",
     "jlpt_level",
     "example_jp",
     "example_romaji",

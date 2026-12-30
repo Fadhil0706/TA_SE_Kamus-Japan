@@ -1,5 +1,8 @@
 """Test fitur admin: import CSV, template, dan CRUD kosakata."""
 
+import csv
+import io
+
 from tests.conftest import auth
 
 CSV_HEADER = "kanji,kana,romaji,meaning_id,part_of_speech,jlpt_level,example_jp,example_romaji,example_id\n"
@@ -231,3 +234,133 @@ def test_import_tidak_menimpa_golongan_yang_sudah_ada(client, admin_token, db):
     jenis = {w.kana: w.part_of_speech for w in db.query(Word).all()}
     assert jenis["のむ"] == "Kata Kerja (Gol 1)"
     assert jenis["たべる"] == "Kata Kerja (Gol 2)"
+
+
+# ---------- Kolom `jenis` & jenis bawaan saat impor ----------
+CSV_HEADER_JENIS = (
+    "kanji,kana,romaji,meaning_id,part_of_speech,jenis,jlpt_level,example_jp,example_romaji,example_id\n"
+)
+
+
+def upload_jenis(client, token, content, default_jenis=None):
+    data = {"default_jenis": default_jenis} if default_jenis is not None else {}
+    return client.post(
+        "/api/words/admin/import-csv",
+        headers=auth(token),
+        files={"file": ("data.csv", content.encode("utf-8"), "text/csv")},
+        data=data,
+    )
+
+
+def test_import_kolom_jenis_alias_dikenali(client, admin_token, db):
+    from app.models import Word
+
+    csv_teks = CSV_HEADER_JENIS + (
+        "猫,ねこ,neko,kucing,,noun,N5,,,\n"
+        "赤い,あかい,akai,merah,,Kata Sifat - i,N5,,,\n"
+        "静か,しずか,shizuka,tenang,,na-adj,N5,,,\n"
+        "書く,かく,kaku,menulis,,Gol 1,N5,,,\n"
+        "食べる,たべる,taberu,makan,,Kelompok 2,N5,,,\n"
+        "する,する,suru,melakukan,,irregular,N5,,,\n"
+        "開く,あく,aku,terbuka,,Intransitif,N5,,,\n"
+        "開ける,あける,akeru,membuka,,transitif,N5,,,\n"
+    )
+    response = upload_jenis(client, admin_token, csv_teks)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["processed"] == 8
+    assert body["per_jenis"] == {
+        "benda": 1, "sifat-i": 1, "sifat-na": 1, "kerja-1": 1,
+        "kerja-2": 1, "kerja-3": 1, "jidoshi": 1, "tadoshi": 1, "lainnya": 0,
+    }
+    hasil = {w.kana: w.part_of_speech for w in db.query(Word).all()}
+    assert hasil["ねこ"] == "Kata Benda"
+    assert hasil["あかい"] == "Kata Sifat-i"
+    assert hasil["しずか"] == "Kata Sifat-na"
+    assert hasil["かく"] == "Kata Kerja (Gol 1)"
+    assert hasil["たべる"] == "Kata Kerja (Gol 2)"
+    assert hasil["する"] == "Kata Kerja (Gol 3)"
+    assert hasil["あく"] == "Kata Kerja (Jidoushi)"
+    assert hasil["あける"] == "Kata Kerja (Tadoushi)"
+    # langsung muncul di filter sidebar
+    for pos in ("noun", "adj-i", "adj-na", "verb-1", "verb-2", "verb-3", "jidoshi", "tadoshi"):
+        assert client.get("/api/words/", params={"pos": pos}).json()["total"] == 1, pos
+
+
+def test_import_jenis_bawaan_dipakai_bila_kolom_jenis_kosong(client, admin_token, db):
+    from app.models import Word
+
+    csv_teks = CSV_HEADER_JENIS + (
+        "猫,ねこ,neko,kucing,,,N5,,,\n"                 # jenis kosong, part_of_speech kosong
+        "犬,いぬ,inu,anjing,Kata Sifat-i,,N5,,,\n"     # jenis kosong -> bawaan menang
+    )
+    response = upload_jenis(client, admin_token, csv_teks, default_jenis="benda")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["jenis_default"] == "Kata Benda"
+    assert body["per_jenis"]["benda"] == 2
+    assert body["per_jenis"]["lainnya"] == 0
+    assert body["message"].startswith("Berhasil memproses 2 kosakata.")
+    assert "Kata Benda 2" in body["message"]
+    assert {w.part_of_speech for w in db.query(Word).all()} == {"Kata Benda"}
+
+
+def test_import_jenis_bawaan_tidak_menimpa_kolom_jenis(client, admin_token, db):
+    from app.models import Word
+
+    csv_teks = CSV_HEADER_JENIS + (
+        "赤い,あかい,akai,merah,,sifat-i,N5,,,\n"       # jenis terisi -> menang
+        "猫,ねこ,neko,kucing,,,N5,,,\n"                 # kosong -> bawaan
+    )
+    upload_jenis(client, admin_token, csv_teks, default_jenis="benda")
+
+    hasil = {w.kana: w.part_of_speech for w in db.query(Word).all()}
+    assert hasil["あかい"] == "Kata Sifat-i"
+    assert hasil["ねこ"] == "Kata Benda"
+
+
+def test_import_tanpa_default_jenis_tetap_kompatibel_dengan_csv_lama(client, admin_token):
+    response = upload(client, admin_token, CSV_VALID)          # CSV lama, tanpa kolom jenis
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["processed"] == 2
+    assert body["jenis_default"] is None
+    assert body["per_jenis"]["kerja-1"] == 1
+    assert body["per_jenis"]["kerja-2"] == 1
+    assert body["per_jenis"]["lainnya"] == 0
+
+
+def test_import_jenis_bawaan_tidak_dikenal_ditolak(client, admin_token):
+    response = upload_jenis(client, admin_token, CSV_VALID, default_jenis="ngawur")
+
+    assert response.status_code == 400
+    assert "tidak dikenal" in response.json()["detail"].lower()
+
+
+def test_import_jenis_tak_dikenal_dihitung_lainnya(client, admin_token, db):
+    from app.models import Word
+
+    csv_teks = CSV_HEADER_JENIS + (
+        "猫,ねこ,neko,kucing,,bahasa gaul,N5,,,\n"
+    )
+    response = upload_jenis(client, admin_token, csv_teks)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["per_jenis"]["lainnya"] == 1
+    assert "lainnya 1" in body["message"]
+    assert db.query(Word).first().part_of_speech is None
+
+
+def test_template_csv_memuat_kolom_jenis(client):
+    response = client.get("/api/words/admin/template-csv")
+
+    assert response.status_code == 200
+    header = next(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
+    assert header == [
+        "kanji", "kana", "romaji", "meaning_id", "part_of_speech",
+        "jenis", "jlpt_level", "example_jp", "example_romaji", "example_id",
+    ]

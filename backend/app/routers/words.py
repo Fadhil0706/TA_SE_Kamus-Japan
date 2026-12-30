@@ -3,7 +3,7 @@ import io
 from datetime import datetime
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_
@@ -13,6 +13,7 @@ from ..auth import get_current_admin
 from ..database import get_db
 from ..models import Example, User, Word, WordStroke
 from ..verb_classifier import lengkapi_jenis
+from ..jenis_kata import JENIS, ke_key, ke_label
 
 router = APIRouter()
 
@@ -182,6 +183,7 @@ def download_csv_template():
         "romaji",
         "meaning_id",
         "part_of_speech",
+        "jenis",
         "jlpt_level",
         "example_jp",
         "example_romaji",
@@ -193,6 +195,7 @@ def download_csv_template():
         "taberu",
         "makan",
         "Kata Kerja (Gol 2)",
+        "Kata Kerja Gol. 2",
         "N5",
         "朝ごはんを食べます。",
         "Asagohan o tabemasu.",
@@ -253,6 +256,7 @@ def export_words_csv(
             "romaji",
             "meaning_id",
             "part_of_speech",
+            "jenis",
             "jlpt_level",
             "example_jp",
             "example_romaji",
@@ -272,6 +276,7 @@ def export_words_csv(
                     word.romaji,
                     word.meaning_id,
                     word.part_of_speech or "",
+                    ke_key(word.part_of_speech) or "",
                     word.jlpt_level,
                     "",
                     "",
@@ -291,6 +296,7 @@ def export_words_csv(
                     word.romaji,
                     word.meaning_id,
                     word.part_of_speech or "",
+                    ke_key(word.part_of_speech) or "",
                     word.jlpt_level,
                     example.sentence_jp,
                     example.sentence_romaji or "",
@@ -388,6 +394,9 @@ def get_word_detail(word_id: int, db: Session = Depends(get_db)):
 @router.post("/admin/import-csv")
 async def import_words_csv(
     file: UploadFile = File(...),
+    default_jenis: Optional[str] = Form(
+        None, description="Jenis bawaan bila kolom jenis kosong (benda, sifat-i, ...)"
+    ),
     db: Session = Depends(get_db),
     admin: User = Depends(get_current_admin),
 ):
@@ -414,9 +423,21 @@ async def import_words_csv(
             detail=f"Header CSV wajib memiliki kolom minimal: {', '.join(required_cols)}",
         )
 
+    label_default = None
+    if default_jenis and default_jenis.strip():
+        kunci_default = ke_key(default_jenis)
+        if not kunci_default:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Jenis bawaan tidak dikenal. Pilihan: " + ", ".join(JENIS),
+            )
+        label_default = JENIS[kunci_default]
+
     processed_count = 0
     skipped_rows = []
     auto_golongan = 0
+    per_jenis = {kunci: 0 for kunci in JENIS}
+    per_jenis["lainnya"] = 0
 
     for row_num, row in enumerate(reader, start=2):
         kana = (row.get("kana") or "").strip()
@@ -429,15 +450,29 @@ async def import_words_csv(
 
         # Catatan MySQL UNIQUE KEY: NULL != NULL di MySQL, jadi kosong diisi string ''
         kanji = (row.get("kanji") or "").strip()
+        nilai_jenis = (row.get("jenis") or "").strip() or None
+        label_jenis = ke_label(nilai_jenis)
         pos_awal = (row.get("part_of_speech") or "").strip() or None
-        # "Kata Kerja" tanpa golongan → isi Gol 1/2/3 otomatis dari akhiran kana
-        part_of_speech = lengkapi_jenis(pos_awal, kanji, kana)
-        if part_of_speech != pos_awal and part_of_speech in (
-            "Kata Kerja (Gol 1)",
-            "Kata Kerja (Gol 2)",
-            "Kata Kerja (Gol 3)",
-        ):
-            auto_golongan += 1
+
+        if label_jenis:
+            part_of_speech = label_jenis
+        elif label_default:
+            part_of_speech = label_default
+        else:
+            # perilaku lama: "Kata Kerja" tanpa golongan -> Gol 1/2/3 dari akhiran kana
+            part_of_speech = lengkapi_jenis(pos_awal, kanji, kana)
+            if part_of_speech != pos_awal and part_of_speech in (
+                "Kata Kerja (Gol 1)",
+                "Kata Kerja (Gol 2)",
+                "Kata Kerja (Gol 3)",
+            ):
+                auto_golongan += 1
+
+        kunci_baris = ke_key(part_of_speech)
+        if kunci_baris:
+            per_jenis[kunci_baris] += 1
+        else:
+            per_jenis["lainnya"] += 1
         raw_jlpt = (row.get("jlpt_level") or "Umum").strip().upper()
         jlpt_level = raw_jlpt if raw_jlpt in VALID_JLPT else "Umum"
 
@@ -495,15 +530,25 @@ async def import_words_csv(
 
     db.commit()
 
+    rincian = ", ".join(
+        f"{JENIS[k]} {n}" for k, n in per_jenis.items() if k != "lainnya" and n
+    )
+    if per_jenis["lainnya"]:
+        rincian = (rincian + ", " if rincian else "") + f"lainnya {per_jenis['lainnya']}"
+
     pesan = f"Berhasil memproses {processed_count} kosakata."
     if auto_golongan:
         pesan += f" {auto_golongan} kata kerja diisi golongannya otomatis."
+    if rincian:
+        pesan += f" Rincian jenis: {rincian}."
 
     return {
         "message": pesan,
         "processed": processed_count,
         "skipped_rows": skipped_rows,
         "auto_grouped": auto_golongan,
+        "per_jenis": per_jenis,
+        "jenis_default": label_default,
     }
 
 
