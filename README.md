@@ -296,7 +296,7 @@ Base URL: `http://127.0.0.1:8000/api`
 | --- | --- | --- | --- |
 | GET | `/` | Publik | Pencarian berhalaman (`q`, `jlpt`, `page`, `limit`) |
 | GET | `/{word_id}` | Publik | Detail satu kosakata beserta contoh kalimat |
-| GET | `/kanji-index` | Publik | Indeks seluruh kanji: `kanji`, `count`, `arti` (Indonesia bila ada, fallback Inggris), `onyomi[]`, `kunyomi[]`, `jlpt_level`, `stroke_count` |
+| GET | `/kanji-index` | Publik | Indeks seluruh kanji: `kanji`, `count`, `arti` (Bahasa Indonesia), `onyomi[]`, `kunyomi[]`, `jlpt_level`, `stroke_count` |
 | GET | `/kanji/{karakter}` | Publik | Semua kosakata yang memuat kanji tersebut |
 | GET | `/admin/template-csv` | Publik | Unduh template CSV import (kolom `kanji, kana, romaji, meaning_id, part_of_speech, jenis, jlpt_level, example_jp, example_romaji, example_id`) |
 | GET | `/admin/export-csv` | Admin | Ekspor kamus ke CSV (format identik dengan template import) |
@@ -647,17 +647,23 @@ Kolom pencarian & kartu Daftar Kanji memerlukan arti, Onyomi, Kunyomi, dan level
 Data ini disimpan di tabel `kanji_info` dan diisi skrip `scripts/isi_info_kanji.py`:
 
 - **Bacaan & arti Inggris** dari [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) (diunduh sekali ke `backups/kanjidic2.xml.gz`).
-- **Arti Indonesia** dari kata ber-kanji tunggal di kamus (mis. `一 → satu`); bila tidak ada, dipakai arti Inggris KANJIDIC2.
+- **Arti Indonesia** dari kata ber-kanji tunggal di kamus (mis. `一 → satu`, 359 kanji). Untuk 966 kanji lainnya, arti Inggris KANJIDIC2 **diterjemahkan otomatis ke Bahasa Indonesia** oleh `scripts/terjemahkan_arti_kanji.py` sehingga **semua 1.325 kanji berbahasa Indonesia**.
 - **Level JLPT** = level paling dasar di antara kata kamus yang memuat kanji itu (N5 → N1; sisanya `Umum`).
 - **Goresan** dari `stroke_count` KANJIDIC2.
 
 ```bash
 python3 scripts/isi_info_kanji.py            # simulasi + laporan
 python3 scripts/isi_info_kanji.py --terapkan # tulis/refresh tabel kanji_info
+python3 scripts/terjemahkan_arti_kanji.py --terapkan  # arti kanji tanpa arti Indonesia → diterjemahkan (en→id)
 ```
 
-Hasil pada data saat ini: **1.325 kanji** (N5 143 · N4 373 · N3 805 · Umum 4), 359 punya arti Indonesia,
-sisanya memakai arti Inggris. Jalankan ulang `--terapkan` setelah menambah kosakata baru berkanji.
+`terjemahkan_arti_kanji.py` memakai endpoint terjemahan publik Google (`translate.googleapis.com`,
+fallback MyMemory), melewati kanji yang sudah punya `arti_id`, menyimpan laporan ke
+`backups/arti_kanji_terjemahan.csv`, dan aman dijalankan ulang (melanjutkan yang belum selesai).
+
+Hasil pada data saat ini: **1.325 kanji** (N5 143 · N4 373 · N3 805 · Umum 4), **1.325 punya arti
+Indonesia** (359 dari kosakata, 966 hasil terjemahan otomatis; kolom `arti_en` asli tetap disimpan).
+Jalankan ulang kedua skrip setelah menambah kosakata baru berkanji.
 
 ---
 
