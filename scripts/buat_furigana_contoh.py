@@ -15,8 +15,8 @@ Pakai (dari folder kamus-jepang/, container db hidup):
 
 import argparse
 import csv
+import importlib.util
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -25,7 +25,18 @@ AKAR = Path(__file__).resolve().parent.parent
 DATA_BAWAAN = AKAR / "backend" / "app" / "data" / "furigana_contoh.csv"
 CADANGAN_JSON = AKAR / "backups" / "furigana_contoh.json"
 
-POLA_KANJI = re.compile(r"[\u4e00-\u9fff]")
+
+def _muat_modul_furigana():
+    """Pakai logika yang sama dengan backend/app/furigana.py (tanpa duplikasi)."""
+    berkas = AKAR / "backend" / "app" / "furigana.py"
+    spec = importlib.util.spec_from_file_location("furigana_kamus", berkas)
+    modul = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modul)
+    return modul
+
+
+FURIGANA = _muat_modul_furigana()
+POLA_KANJI = FURIGANA.POLA_KANJI
 
 
 def mysql(sql: str) -> str:
@@ -44,40 +55,6 @@ def mysql(sql: str) -> str:
 
 def esc(teks: str) -> str:
     return (teks or "").replace("\\", "\\\\").replace("'", "\\'")
-
-
-def katakana_ke_hiragana(teks: str) -> str:
-    hasil = []
-    for c in teks:
-        kode = ord(c)
-        if 0x30A1 <= kode <= 0x30F6:      # katakana → hiragana
-            hasil.append(chr(kode - 0x60))
-        else:
-            hasil.append(c)
-    return "".join(hasil)
-
-
-def buat_token(kalimat: str, tagger):
-    """Kalimat → [[permukaan, bacaan], [teks_biasa]]; None bila hasil tak cocok kalimat aslinya."""
-    token = []
-    for kata in tagger(kalimat):
-        permukaan = kata.surface
-        if not permukaan:
-            continue
-        baca = None
-        if POLA_KANJI.search(permukaan):
-            kana = getattr(kata.feature, "kana", None)
-            if kana and kana != "*":
-                baca = katakana_ke_hiragana(kana)
-        if baca and baca != permukaan:
-            token.append([permukaan, baca])
-        elif token and len(token[-1]) == 1:
-            token[-1][0] += permukaan
-        else:
-            token.append([permukaan])
-    if "".join(t[0] for t in token) != kalimat:
-        return None
-    return token
 
 
 def main() -> None:
@@ -102,7 +79,7 @@ def main() -> None:
     hasil = {}
     gagal = []
     for id_contoh, kalimat in berkanji:
-        token = buat_token(kalimat, tagger)
+        token = FURIGANA.buat_token(kalimat, tagger)
         if token is None or len(token) <= 1 and not any(len(t) == 2 for t in token):
             gagal.append(kalimat)
             continue

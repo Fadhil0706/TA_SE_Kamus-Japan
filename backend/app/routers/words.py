@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, joinedload
 from ..auth import get_current_admin
 from ..database import get_db
 from ..models import Example, KanjiInfo, User, Word, WordStroke
+from ..furigana import ruby_otomatis
 from ..verb_classifier import lengkapi_jenis
 from ..jenis_kata import JENIS, ke_key, ke_label
 
@@ -620,8 +621,11 @@ async def import_words_csv(
                         sentence_jp=example_jp,
                         sentence_romaji=example_romaji,
                         sentence_id=example_id,
+                        sentence_ruby=ruby_otomatis(example_jp),
                     )
                 )
+            elif not existing_ex.sentence_ruby:
+                existing_ex.sentence_ruby = ruby_otomatis(example_jp)
 
         processed_count += 1
 
@@ -685,6 +689,7 @@ def create_word(
                 sentence_jp=ex.sentence_jp,
                 sentence_romaji=ex.sentence_romaji,
                 sentence_id=ex.sentence_id,
+                sentence_ruby=ruby_otomatis(ex.sentence_jp),
             )
         )
 
@@ -721,6 +726,7 @@ def update_word(
                     sentence_jp=ex.sentence_jp,
                     sentence_romaji=ex.sentence_romaji,
                     sentence_id=ex.sentence_id,
+                    sentence_ruby=ruby_otomatis(ex.sentence_jp),
                 )
             )
 

@@ -10,12 +10,14 @@ requires-python = ">=3.12"
 dependencies = [
     "email-validator>=2.4.0",
     "fastapi>=0.168.1",
+    "fugashi>=1.5.2",
     "passlib[bcrypt]>=1.9.6",
     "pymysql>=1.2.4",
     "python-dotenv>=1.2.4",
     "python-jose[cryptography]>=3.5.0",
     "python-multipart>=0.0.34",
     "sqlalchemy>=2.1.10",
+    "unidic-lite>=1.0.8",
     "uvicorn>=0.57.0",
 ]
 
