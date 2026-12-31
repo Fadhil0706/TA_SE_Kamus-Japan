@@ -5135,3 +5135,116 @@ img.avatar {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- 38. Progres pengguna di Manajemen Pengguna (panel admin) ---------- */
+.user-strip {
+  margin-bottom: 14px;
+}
+
+.progress-kosong {
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--ink-400);
+}
+
+.progress-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 172px;
+}
+
+.progress-mini__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  overflow: hidden;
+}
+
+.progress-mini__bar > div {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-500), var(--brand-600));
+  transition: width 0.25s ease;
+}
+
+.progress-mini__teks {
+  font-size: 12px;
+  color: var(--ink-700);
+}
+
+.progress-mini__teks b {
+  color: var(--brand-700);
+}
+
+.progress-mini__sub {
+  font-size: 11.5px;
+  color: var(--ink-500);
+}
+
+.user-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.user-progress__judul {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink-900);
+}
+
+.user-progress .stat-grid {
+  margin: 0;
+}
+
+.user-progress .table-wrap {
+  border-radius: var(--r-sm);
+}
+
+.user-salah {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.user-salah__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 12.5px;
+  color: var(--ink-700);
+}
+
+.user-salah__angka {
+  flex: 0 0 auto;
+  font-weight: 700;
+  color: var(--ink-800);
+}
+
+.user-riwayat {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-riwayat__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 12.5px;
+  color: var(--ink-700);
+}
+
+.user-riwayat__row:last-child {
+  border-bottom: 0;
+}

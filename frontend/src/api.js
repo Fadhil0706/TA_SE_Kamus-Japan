@@ -300,10 +300,16 @@ export async function downloadWordsCsv({ q = "", jlpt = "", pos = "", jenis = ""
 }
 
 // ---------- Manajemen pengguna (admin) ----------
-export async function listUsers({ q = "", page = 1, limit = 20 } = {}) {
+export async function listUsers({ q = "", page = 1, limit = 20, status = "", sort = "" } = {}) {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (q) params.append("q", q);
+  if (status) params.append("status", status);
+  if (sort) params.append("sort", sort);
   return authFetch(`/users/admin/users?${params}`);
+}
+
+export async function getUserProgress(userId) {
+  return authFetch(`/users/admin/users/${userId}/progress`);
 }
 
 export async function setUserRole(userId, role) {
