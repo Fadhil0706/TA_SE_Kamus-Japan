@@ -197,3 +197,58 @@ def test_kanji_index_arti_fallback_ke_arti_en(client, db):
 
     item = client.get("/api/words/kanji-index").json()["items"][0]
     assert item["arti"] == "before, ahead"
+
+# ---------- Urutan relevansi pencarian: persis -> awalan -> mengandung ----------
+def test_pencarian_menaruh_kata_persis_dan_awalan_di_atas(client, db):
+    from app.models import Word
+
+    db.add_all([
+        Word(kanji="近く", kana="ちかく", romaji="chikaku", meaning_id="dekat",
+             part_of_speech="Kata Benda", jlpt_level="N5"),
+        Word(kanji="確認", kana="かくにん", romaji="kakunin", meaning_id="konfirmasi",
+             part_of_speech="Kata Benda", jlpt_level="N3"),
+        Word(kanji="書く", kana="かく", romaji="kaku", meaning_id="menulis",
+             part_of_speech="Kata Kerja (Gol 1)", jlpt_level="N5"),
+    ])
+    db.commit()
+
+    data = client.get("/api/words/?q=kaku").json()
+
+    assert [w["romaji"] for w in data["items"]] == ["kaku", "kakunin", "chikaku"]
+
+
+def test_pencarian_awalan_ka_menaruh_awalan_di_atas(client, db):
+    from app.models import Word
+
+    db.add_all([
+        Word(kanji="", kana="ちかく", romaji="chikaku", meaning_id="dekat",
+             part_of_speech="Kata Benda", jlpt_level="N5"),
+        Word(kanji="", kana="かお", romaji="kao", meaning_id="wajah",
+             part_of_speech="Kata Benda", jlpt_level="N5"),
+        Word(kanji="", kana="かく", romaji="kaku", meaning_id="menulis",
+             part_of_speech="Kata Kerja (Gol 1)", jlpt_level="N5"),
+    ])
+    db.commit()
+
+    data = client.get("/api/words/?q=ka").json()
+
+    romaji = [w["romaji"] for w in data["items"]]
+    assert romaji[-1] == "chikaku"
+    assert set(romaji[:2]) == {"kao", "kaku"}
+
+def test_pencarian_awalan_romaji_di_atas_awalan_arti(client, db):
+    from app.models import Word
+
+    db.add_all([
+        Word(kanji="", kana="かいしゃめい", romaji="kaishamei", meaning_id="nama perusahaan",
+             part_of_speech="Kata Benda", jlpt_level="N5"),
+        Word(kanji="", kana="もうしわけ", romaji="moushiwake", meaning_id="kami minta maaf",
+             part_of_speech="Kata Benda", jlpt_level="N5"),
+        Word(kanji="", kana="ちかく", romaji="chikaku", meaning_id="dekat",
+             part_of_speech="Kata Benda", jlpt_level="N5"),
+    ])
+    db.commit()
+
+    data = client.get("/api/words/?q=ka").json()
+
+    assert [w["romaji"] for w in data["items"]] == ["kaishamei", "moushiwake", "chikaku"]

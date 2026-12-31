@@ -62,6 +62,8 @@ class Example(Base):
     sentence_jp = Column(Text, nullable=False)
     sentence_romaji = Column(Text, nullable=True)
     sentence_id = Column(Text, nullable=False)
+    # Furigana: JSON token [["漢字","かんじ"],["kana"]] untuk kalimat berkanji (diisi skrip/auto-seed)
+    sentence_ruby = Column(Text, nullable=True)
 
     word = relationship("Word", back_populates="examples")
 

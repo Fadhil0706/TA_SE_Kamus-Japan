@@ -1,12 +1,13 @@
 import csv
 import io
+import json
 from datetime import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
-from sqlalchemy import func, or_
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_admin
@@ -42,6 +43,18 @@ class ExampleSchema(BaseModel):
     sentence_jp: str
     sentence_romaji: Optional[str] = None
     sentence_id: str
+    sentence_ruby: Optional[List[List[str]]] = None
+
+    @field_validator("sentence_ruby", mode="before")
+    @classmethod
+    def _uraikan_ruby(cls, nilai):
+        if isinstance(nilai, str):
+            try:
+                hasil = json.loads(nilai)
+                return hasil if isinstance(hasil, list) else None
+            except ValueError:
+                return None
+        return nilai
 
     class Config:
         from_attributes = True
@@ -153,8 +166,10 @@ def search_words(
 ):
     query = db.query(Word).options(joinedload(Word.examples))
 
+    urut_relevansi = None
     if q and q.strip():
-        keyword = f"%{q.strip()}%"
+        kata = q.strip()
+        keyword = f"%{kata}%"
         query = query.filter(
             or_(
                 Word.kanji.ilike(keyword),
@@ -162,6 +177,33 @@ def search_words(
                 Word.romaji.ilike(keyword),
                 Word.meaning_id.ilike(keyword),
             )
+        )
+        # Urutan relevansi (paling atas = paling sesuai kata yang dicari):
+        # 0 kata persis · 1 awalan kanji/kana/romaji · 2 arti persis ·
+        # 3 awalan arti · 4 mengandung di tengah kata · 5 mengandung di arti
+        kecil = kata.lower()
+        persis_kata = or_(
+            func.lower(func.coalesce(Word.kanji, "")) == kecil,
+            func.lower(Word.kana) == kecil,
+            func.lower(Word.romaji) == kecil,
+        )
+        awalan_kata = or_(
+            Word.kanji.ilike(f"{kata}%"),
+            Word.kana.ilike(f"{kata}%"),
+            Word.romaji.ilike(f"{kata}%"),
+        )
+        mengandung_kata = or_(
+            Word.kanji.ilike(keyword),
+            Word.kana.ilike(keyword),
+            Word.romaji.ilike(keyword),
+        )
+        urut_relevansi = case(
+            (persis_kata, 0),
+            (awalan_kata, 1),
+            (func.lower(Word.meaning_id) == kecil, 2),
+            (Word.meaning_id.ilike(f"{kata}%"), 3),
+            (mengandung_kata, 4),
+            else_=5,
         )
 
     if jlpt and jlpt in VALID_JLPT:
@@ -191,6 +233,8 @@ def search_words(
         query = query.order_by(Word.jlpt_level.asc(), Word.kana.asc())
     elif sort == "strokes":
         query = query.order_by(func.coalesce(WordStroke.strokes, 999).asc(), Word.romaji.asc())
+    elif urut_relevansi is not None:
+        query = query.order_by(urut_relevansi.asc(), Word.id.desc())
     else:
         query = query.order_by(Word.id.desc())
 

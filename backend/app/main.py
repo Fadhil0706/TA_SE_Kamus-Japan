@@ -13,32 +13,40 @@ DATA_KANJI = Path(__file__).resolve().parent / "data" / "kanji_info.csv"
 
 
 def _tambah_kolom_baru() -> None:
-    """Tambahkan kolom profil pada tabel users bila database lama belum memilikinya.
+    """Tambahkan kolom baru pada tabel lama yang dibuat sebelum kolomnya ada.
 
     create_all() hanya membuat tabel baru, tidak mengubah tabel yang sudah ada —
-    jadi kolom full_name/bio/avatar perlu ditambahkan manual (khusus MySQL).
+    jadi kolom seperti users.full_name/bio/avatar atau examples.sentence_ruby
+    perlu ditambahkan manual lewat ALTER TABLE.
     """
     from sqlalchemy import inspect, text
 
     try:
         inspector = inspect(engine)
-        if "users" not in inspector.get_table_names():
-            return
-        kolom = {c["name"] for c in inspector.get_columns("users")}
+        tabel_ada = set(inspector.get_table_names())
         tambahan = {
-            "full_name": "VARCHAR(100) NULL",
-            "bio": "VARCHAR(255) NULL",
-            "avatar": "TEXT NULL",
+            "users": {
+                "full_name": "VARCHAR(100) NULL",
+                "bio": "VARCHAR(255) NULL",
+                "avatar": "TEXT NULL",
+            },
+            "examples": {
+                "sentence_ruby": "TEXT NULL",
+            },
         }
-        kurang = {nama: tipe for nama, tipe in tambahan.items() if nama not in kolom}
-        if not kurang:
-            return
-        with engine.begin() as koneksi:
-            for nama, tipe in kurang.items():
-                koneksi.execute(text(f"ALTER TABLE users ADD COLUMN {nama} {tipe}"))
-        print("Migrasi: kolom ditambahkan ke tabel users →", ", ".join(kurang))
+        for tabel, kolom_baru in tambahan.items():
+            if tabel not in tabel_ada:
+                continue
+            kolom = {c["name"] for c in inspector.get_columns(tabel)}
+            kurang = {nama: tipe for nama, tipe in kolom_baru.items() if nama not in kolom}
+            if not kurang:
+                continue
+            with engine.begin() as koneksi:
+                for nama, tipe in kurang.items():
+                    koneksi.execute(text(f"ALTER TABLE {tabel} ADD COLUMN {nama} {tipe}"))
+            print(f"Migrasi: kolom ditambahkan ke tabel {tabel} →", ", ".join(kurang))
     except Exception as exc:  # pragma: no cover - hanya untuk database baru/lama
-        print("Peringatan migrasi kolom users:", exc)
+        print("Peringatan migrasi kolom:", exc)
 
 
 def _isi_kanji_info_bawaan() -> None:
@@ -87,12 +95,60 @@ def _isi_kanji_info_bawaan() -> None:
         print("Peringatan mengisi kanji_info:", exc)
 
 
+DATA_FURIGANA = Path(__file__).resolve().parent / "data" / "furigana_contoh.csv"
+
+
+def _isi_furigana_bawaan() -> None:
+    """Isi furigana contoh kalimat berkanji dari berkas data bawaan (bila belum terisi).
+
+    Berkas app/data/furigana_contoh.csv memuat pasangan kalimat Jepang → token furigana
+    (JSON). Contoh yang sentence_ruby-nya masih NULL dicocokkan berdasarkan kalimatnya,
+    sehingga deployment baru / database baru langsung punya furigana tanpa menjalankan
+    skrip fugashi.
+    """
+    from sqlalchemy import inspect
+
+    try:
+        inspector = inspect(engine)
+        if "examples" not in inspector.get_table_names() or not DATA_FURIGANA.exists():
+            return
+
+        from .models import Example
+
+        with SessionLocal() as sesi:
+            kosong = (
+                sesi.query(Example)
+                .filter(Example.sentence_ruby.is_(None))
+                .all()
+            )
+            if not kosong:
+                return
+            peta = {}
+            with DATA_FURIGANA.open(newline="", encoding="utf-8") as f:
+                for baris in csv.DictReader(f):
+                    peta[baris["sentence_jp"]] = baris["ruby"]
+            if not peta:
+                return
+            diisi = 0
+            for contoh in kosong:
+                ruby = peta.get(contoh.sentence_jp)
+                if ruby:
+                    contoh.sentence_ruby = ruby
+                    diisi += 1
+            sesi.commit()
+        if diisi:
+            print(f"Migrasi: furigana contoh kalimat diisi dari data bawaan ({diisi} kalimat)")
+    except Exception as exc:  # pragma: no cover - jangan menggagalkan start aplikasi
+        print("Peringatan mengisi furigana:", exc)
+
+
 def _pastikan_database_terhubung() -> None:
     """Buat tabel, dan beri pesan jelas bila database belum menyala."""
     try:
         Base.metadata.create_all(bind=engine)
         _tambah_kolom_baru()
         _isi_kanji_info_bawaan()
+        _isi_furigana_bawaan()
     except OperationalError as exc:
         alamat = make_url(DATABASE_URL)
         tujuan = f"{alamat.host or '?'}:{alamat.port or '?'}"
