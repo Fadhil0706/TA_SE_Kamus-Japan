@@ -21,8 +21,13 @@ def test_contoh_kalimat_mengirim_sentence_ruby_terurai(client, db):
     ])
     db.commit()
 
+    # daftar kata hanya membawa 1 contoh utama + jumlah_contoh; semua contoh lewat detail
     data = client.get("/api/words/?q=nomu").json()
-    contoh = data["items"][0]["examples"]
+    assert data["items"][0]["jumlah_contoh"] == 2
+    assert len(data["items"][0]["examples"]) == 1
+
+    detail = client.get(f"/api/words/{kata.id}").json()
+    contoh = detail["examples"]
 
     ber_furigana = [c for c in contoh if c["sentence_jp"] == "毎日水を飲みます。"][0]
     assert ber_furigana["sentence_ruby"] == [

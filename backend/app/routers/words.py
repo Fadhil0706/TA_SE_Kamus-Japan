@@ -80,9 +80,19 @@ class WordResponse(BaseModel):
     part_of_speech: Optional[str]
     jlpt_level: str
     examples: List[ExampleSchema] = []
+    jumlah_contoh: int = 0
 
     class Config:
         from_attributes = True
+
+
+class ContohHalamanResponse(BaseModel):
+    word_id: int
+    total: int
+    page: int
+    limit: int
+    total_pages: int
+    items: List[ExampleSchema] = []
 
 
 class PaginatedWordsResponse(BaseModel):
@@ -112,6 +122,67 @@ class KanjiWordsResponse(BaseModel):
     kanji: str
     total: int
     items: List[WordResponse]
+
+
+def _kata_ringkas(db: Session, kata_kata: List[Word]) -> List[dict]:
+    """Serialisasi kata untuk daftar/pencarian: 1 contoh utama + jumlah_contoh total.
+
+    Dengan ~25 contoh per kata, mengirim semua contoh pada daftar 20 kata akan membuat
+    respons sangat besar; contoh lainnya diambil lewat GET /api/words/{id}/examples.
+    """
+    ids = [w.id for w in kata_kata]
+    if not ids:
+        return []
+    jumlah = dict(
+        db.query(Example.word_id, func.count(Example.id))
+        .filter(Example.word_id.in_(ids))
+        .group_by(Example.word_id)
+        .all()
+    )
+    contoh_pertama = dict(
+        db.query(Example.word_id, func.min(Example.id))
+        .filter(Example.word_id.in_(ids))
+        .group_by(Example.word_id)
+        .all()
+    )
+    utama = {}
+    if contoh_pertama:
+        for ex in db.query(Example).filter(Example.id.in_(list(contoh_pertama.values()))).all():
+            utama[ex.id] = ex
+    hasil = []
+    for w in kata_kata:
+        ex_id = contoh_pertama.get(w.id)
+        contoh = utama.get(ex_id) if ex_id else None
+        hasil.append(
+            {
+                "id": w.id,
+                "kanji": w.kanji,
+                "kana": w.kana,
+                "romaji": w.romaji,
+                "meaning_id": w.meaning_id,
+                "part_of_speech": w.part_of_speech,
+                "jlpt_level": w.jlpt_level,
+                "examples": [contoh] if contoh else [],
+                "jumlah_contoh": int(jumlah.get(w.id, 0)),
+            }
+        )
+    return hasil
+
+
+def _kata_lengkap(word: Word) -> dict:
+    """Satu kata dengan SEMUA contoh kalimat (untuk detail / hasil tambah-ubah)."""
+    contoh = sorted(word.examples, key=lambda e: e.id or 0)
+    return {
+        "id": word.id,
+        "kanji": word.kanji,
+        "kana": word.kana,
+        "romaji": word.romaji,
+        "meaning_id": word.meaning_id,
+        "part_of_speech": word.part_of_speech,
+        "jlpt_level": word.jlpt_level,
+        "examples": contoh,
+        "jumlah_contoh": len(contoh),
+    }
 
 
 def is_kanji_char(char: str) -> bool:
@@ -165,7 +236,7 @@ def search_words(
     limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    query = db.query(Word).options(joinedload(Word.examples))
+    query = db.query(Word)
 
     urut_relevansi = None
     if q and q.strip():
@@ -245,7 +316,7 @@ def search_words(
         "total": total,
         "page": page,
         "limit": limit,
-        "items": items,
+        "items": _kata_ringkas(db, items),
     }
 
 
@@ -459,13 +530,12 @@ def words_by_kanji(kanji_char: str, db: Session = Depends(get_db)):
 
     words = (
         db.query(Word)
-        .options(joinedload(Word.examples))
         .filter(Word.kanji.like(f"%{char}%"))
         .order_by(Word.id.desc())
         .all()
     )
 
-    return {"kanji": char, "total": len(words), "items": words}
+    return {"kanji": char, "total": len(words), "items": _kata_ringkas(db, words)}
 
 
 @router.get("/{word_id}", response_model=WordResponse)
@@ -481,7 +551,38 @@ def get_word_detail(word_id: int, db: Session = Depends(get_db)):
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Kosakata tidak ditemukan",
         )
-    return word
+    return _kata_lengkap(word)
+
+
+@router.get("/{word_id}/examples", response_model=ContohHalamanResponse)
+def contoh_kalimat_kata(
+    word_id: int,
+    page: int = Query(1, ge=1),
+    limit: int = Query(10, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    """Contoh kalimat satu kosakata, berpaginasi (dipakai modal 'Lihat N contoh kalimat')."""
+    word = db.query(Word).filter(Word.id == word_id).first()
+    if not word:
+        raise HTTPException(status_code=404, detail="Kosakata tidak ditemukan")
+
+    query = db.query(Example).filter(Example.word_id == word_id)
+    total = query.count()
+    total_pages = max(1, (total + limit - 1) // limit)
+    items = (
+        query.order_by(Example.id.asc())
+        .offset((page - 1) * limit)
+        .limit(limit)
+        .all()
+    )
+    return {
+        "word_id": word_id,
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "total_pages": total_pages,
+        "items": items,
+    }
 
 
 # ==========================================
@@ -695,7 +796,7 @@ def create_word(
 
     db.commit()
     db.refresh(new_word)
-    return new_word
+    return _kata_lengkap(new_word)
 
 
 @router.put("/{word_id}", response_model=WordResponse)
@@ -732,7 +833,7 @@ def update_word(
 
     db.commit()
     db.refresh(word)
-    return word
+    return _kata_lengkap(word)
 
 
 class JenisKataUpdate(BaseModel):
