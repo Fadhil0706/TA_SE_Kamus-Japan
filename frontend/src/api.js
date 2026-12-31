@@ -221,6 +221,13 @@ export async function deleteWord(wordId) {
   });
 }
 
+export async function ubahJenisKata(wordId, jenis) {
+  return authFetch(`/words/${wordId}/jenis`, {
+    method: "PATCH",
+    body: JSON.stringify({ jenis }),
+  });
+}
+
 // ==========================================
 // 3. PENGELOMPOKKAN PER KANJI
 // ==========================================

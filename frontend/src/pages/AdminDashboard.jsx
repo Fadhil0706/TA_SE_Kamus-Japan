@@ -6,8 +6,11 @@ import {
   getSavedUser,
   downloadWordsCsv,
   batchDeleteWords,
+  ubahJenisKata,
 } from "../api";
-import CsvUploader from "../components/CsvUploader";
+import CsvUploader, { JENIS_OPTIONS } from "../components/CsvUploader";
+
+const LABEL_JENIS = JENIS_OPTIONS.map((j) => j.label);
 import UserManager from "../components/UserManager";
 
 export default function AdminDashboard() {
@@ -22,6 +25,7 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState("kamus");
   const [pilihKata, setPilihKata] = useState(new Set());
   const [hapusMassal, setHapusMassal] = useState(false);
+  const [simpanJenis, setSimpanJenis] = useState(null);
 
 
   const limit = 20;
@@ -90,6 +94,28 @@ export default function AdminDashboard() {
       toast.error("Gagal menghapus kosakata", { description: err.message });
     } finally {
       setHapusMassal(false);
+    }
+  };
+
+  const handleUbahJenis = async (word, jenisBaru) => {
+    if (!jenisBaru || jenisBaru === (word.part_of_speech || "")) return;
+    const label = word.kanji ? `${word.kanji} (${word.kana})` : word.kana;
+    setSimpanJenis(word.id);
+    try {
+      const hasil = await ubahJenisKata(word.id, jenisBaru);
+      setWords((prev) =>
+        prev.map((w) =>
+          w.id === word.id ? { ...w, part_of_speech: hasil.part_of_speech } : w
+        )
+      );
+      toast.success("Jenis kosakata diperbarui", {
+        description: `${label} → ${hasil.part_of_speech}`,
+      });
+    } catch (err) {
+      toast.error("Gagal mengubah jenis kosakata", { description: err.message });
+      fetchWordsList();
+    } finally {
+      setSimpanJenis(null);
     }
   };
 
@@ -285,7 +311,26 @@ export default function AdminDashboard() {
                     <td className="jp">{w.kana}</td>
                     <td>{w.romaji}</td>
                     <td>{w.meaning_id}</td>
-                    <td>{w.part_of_speech || "-"}</td>
+                    <td>
+                      <select
+                        className="select select--jenis"
+                        value={w.part_of_speech || ""}
+                        onChange={(event) => handleUbahJenis(w, event.target.value)}
+                        disabled={simpanJenis === w.id}
+                        aria-label={`Jenis kata untuk ${w.kanji || w.kana}`}
+                        title="Pilih jenis kosakata"
+                      >
+                        {!w.part_of_speech && <option value="">— belum diisi —</option>}
+                        {w.part_of_speech && !LABEL_JENIS.includes(w.part_of_speech) && (
+                          <option value={w.part_of_speech}>{w.part_of_speech}</option>
+                        )}
+                        {JENIS_OPTIONS.map((j) => (
+                          <option key={j.value} value={j.label}>
+                            {j.label}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
                     <td>
                       <span className="badge badge--jlpt">{w.jlpt_level}</span>
                     </td>

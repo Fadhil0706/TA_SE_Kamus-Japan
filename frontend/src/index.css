@@ -4844,3 +4844,31 @@ img.avatar {
     font-size: 12px;
   }
 }
+
+/* ---------- 36. Dropdown jenis kosakata per baris di tabel admin ---------- */
+.select--jenis {
+  width: 100%;
+  min-width: 168px;
+  max-width: 200px;
+  padding: 6px 28px 6px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-800);
+  background-color: var(--surface);
+  border-color: var(--line);
+  border-radius: 9px;
+}
+
+.select--jenis:hover:not(:disabled) {
+  border-color: var(--brand-200);
+}
+
+.select--jenis:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 1px;
+}
+
+.select--jenis:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
