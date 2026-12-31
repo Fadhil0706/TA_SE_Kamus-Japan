@@ -159,6 +159,7 @@ export async function searchWords({
   q = "",
   jlpt = "",
   pos = "",
+  jenis = "",
   sort = "newest",
   strokesMin = null,
   strokesMax = null,
@@ -169,6 +170,7 @@ export async function searchWords({
   if (q) params.append("q", q);
   if (jlpt) params.append("jlpt", jlpt);
   if (pos) params.append("pos", pos);
+  if (jenis) params.append("jenis", jenis);
   if (sort) params.append("sort", sort);
   if (strokesMin) params.append("strokes_min", String(strokesMin));
   if (strokesMax) params.append("strokes_max", String(strokesMax));
@@ -263,11 +265,12 @@ export async function resetQuizStats() {
   return authFetch("/quiz/sessions", { method: "DELETE" });
 }
 
-export async function downloadWordsCsv({ q = "", jlpt = "", pos = "" } = {}) {
+export async function downloadWordsCsv({ q = "", jlpt = "", pos = "", jenis = "" } = {}) {
   const params = new URLSearchParams();
   if (q) params.append("q", q);
   if (jlpt) params.append("jlpt", jlpt);
   if (pos) params.append("pos", pos);
+  if (jenis) params.append("jenis", jenis);
 
   const token = getToken();
   const response = await fetch(
@@ -461,4 +464,12 @@ export async function downloadPersonalCsv({ folder_id = null, include_children =
   URL.revokeObjectURL(url);
 
   return { filename: namaBerkas.trim(), size: blob.size };
+}
+
+// ==========================================
+// Kuis pra-login (publik, pengunjung yang belum mendaftar)
+// ==========================================
+
+export async function getPraKuis() {
+  return authFetch("/quiz/pra-login");
 }

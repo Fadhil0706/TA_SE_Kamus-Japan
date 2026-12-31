@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import Modal from "./components/Modal";
 import { getSavedUser, clearAuthSession } from "./api";
 import HomePage from "./pages/HomePage";
+import PraKuis from "./components/PraKuis";
 import LoginPage from "./pages/LoginPage";
 import AdminDashboard from "./pages/AdminDashboard";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
@@ -226,7 +227,7 @@ export default function App() {
 
         <main className="main">
           <Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={user ? <HomePage /> : <PraKuis />} />
             <Route
               path="/login"
               element={<LoginPage onAuthChange={(loggedInUser) => setUser(loggedInUser)} />}

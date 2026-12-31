@@ -19,6 +19,7 @@ export default function AdminDashboard() {
   const [total, setTotal] = useState(0);
   const [query, setQuery] = useState("");
   const [jlptFilter, setJlptFilter] = useState("");
+  const [jenisFilter, setJenisFilter] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -33,7 +34,13 @@ export default function AdminDashboard() {
   const fetchWordsList = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await searchWords({ q: query, jlpt: jlptFilter, page, limit });
+      const data = await searchWords({
+        q: query,
+        jlpt: jlptFilter,
+        jenis: jenisFilter,
+        page,
+        limit,
+      });
       setWords(data.items);
       setTotal(data.total);
       setPilihKata(new Set());
@@ -42,7 +49,7 @@ export default function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [query, jlptFilter, page]);
+  }, [query, jlptFilter, jenisFilter, page]);
 
   useEffect(() => {
     fetchWordsList();
@@ -122,7 +129,7 @@ export default function AdminDashboard() {
   const handleExport = async () => {
     setExporting(true);
     try {
-      const hasil = await downloadWordsCsv({ q: query, jlpt: jlptFilter });
+      const hasil = await downloadWordsCsv({ q: query, jlpt: jlptFilter, jenis: jenisFilter });
       toast.success("Berhasil mengekspor CSV", {
         description: `${hasil.filename} · ${Math.round(hasil.size / 1024)} KB`,
       });
@@ -227,6 +234,24 @@ export default function AdminDashboard() {
               <option value="N2">N2</option>
               <option value="N1">N1</option>
               <option value="Umum">Umum</option>
+            </select>
+
+            <select
+              value={jenisFilter}
+              onChange={(e) => {
+                setJenisFilter(e.target.value);
+                setPage(1);
+              }}
+              className="select"
+              aria-label="Filter jenis kosakata"
+            >
+              <option value="">Semua Jenis Kata</option>
+              {JENIS_OPTIONS.map((j) => (
+                <option key={j.value} value={j.value}>
+                  {j.label}
+                </option>
+              ))}
+              <option value="lainnya">Lainnya (belum bergolongan)</option>
             </select>
           </div>
         </div>
