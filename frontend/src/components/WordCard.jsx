@@ -142,7 +142,20 @@ export default function WordCard({ word, isBookmarked, onToggleBookmark, isLogge
               <div className="example" key={ex.id || idx}>
                 <div className="example__row">
                   <span className="example__num">{idx + 1}</span>
-                  <span className="example__jp">{ex.sentence_jp}</span>
+                  <span className="example__jp">
+                    {Array.isArray(ex.sentence_ruby) && ex.sentence_ruby.length > 0
+                      ? ex.sentence_ruby.map((token, i) =>
+                          Array.isArray(token) && token.length > 1 ? (
+                            <ruby key={i}>
+                              {token[0]}
+                              <rt>{token[1]}</rt>
+                            </ruby>
+                          ) : (
+                            <span key={i}>{token[0]}</span>
+                          )
+                        )
+                      : ex.sentence_jp}
+                  </span>
                   <button
                     type="button"
                     onClick={() => speakJapanese(ex.sentence_jp)}

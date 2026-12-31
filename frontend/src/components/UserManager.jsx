@@ -126,47 +126,47 @@ export default function UserManager() {
           </p>
         </div>
 
-        <div className="toolbar-inline">
-          <input
-            type="text"
-            className="input input--sm"
-            placeholder="Cari username atau email..."
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setPage(1);
-            }}
-            style={{ maxWidth: "220px" }}
-            aria-label="Cari pengguna"
-          />
+      </div>
 
-          <select
-            className="select"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(1);
-            }}
-            aria-label="Filter status pengguna"
-          >
-            <option value="">Semua Pengguna</option>
-            <option value="pernah">Pernah aktif</option>
-            <option value="belum">Belum mulai</option>
-          </select>
+      <div className="user-toolbar">
+        <input
+          type="text"
+          className="input user-toolbar__cari"
+          placeholder="Cari username atau email..."
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
+          aria-label="Cari pengguna"
+        />
 
-          <select
-            className="select"
-            value={sortBy}
-            onChange={(e) => {
-              setSortBy(e.target.value);
-              setPage(1);
-            }}
-            aria-label="Urutkan pengguna"
-          >
-            <option value="">Urut: terdaftar</option>
-            <option value="aktif">Urut: paling aktif</option>
-          </select>
-        </div>
+        <select
+          className="select"
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
+          aria-label="Filter status pengguna"
+        >
+          <option value="">Semua Pengguna</option>
+          <option value="pernah">Pernah aktif</option>
+          <option value="belum">Belum mulai</option>
+        </select>
+
+        <select
+          className="select"
+          value={sortBy}
+          onChange={(e) => {
+            setSortBy(e.target.value);
+            setPage(1);
+          }}
+          aria-label="Urutkan pengguna"
+        >
+          <option value="">Urut: terdaftar</option>
+          <option value="aktif">Urut: paling aktif</option>
+        </select>
       </div>
 
       <div className="stat-grid user-strip">
@@ -193,16 +193,16 @@ export default function UserManager() {
         <p className="hint">Tidak ada pengguna yang cocok.</p>
       ) : (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table table--pengguna">
             <thead>
               <tr>
                 <th>Pengguna</th>
                 <th>Peran</th>
-                <th>Tersimpan</th>
-                <th>Koleksi</th>
-                <th>Kuis</th>
+                <th className="col-angka">Tersimpan</th>
+                <th className="col-angka">Koleksi</th>
+                <th className="col-angka">Kuis</th>
                 <th>Progres</th>
-                <th>Aksi</th>
+                <th className="col-aksi">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -229,10 +229,10 @@ export default function UserManager() {
                         {u.role === "admin" ? "Admin" : "Pengguna"}
                       </span>
                     </td>
-                    <td>{u.bookmarks}</td>
-                    <td>{u.personal_words}</td>
-                    <td>
-                      {u.quiz_sessions} <span className="hint">({u.accuracy}%)</span>
+                    <td className="col-angka">{u.bookmarks}</td>
+                    <td className="col-angka">{u.personal_words}</td>
+                    <td className="col-angka">
+                      {u.quiz_sessions} sesi · {u.accuracy}%
                     </td>
                     <td>
                       {belumMulai ? (
@@ -256,30 +256,39 @@ export default function UserManager() {
                         </div>
                       )}
                     </td>
-                    <td>
-                      <div className="row-actions">
+                    <td className="col-aksi">
+                      <div className="aksi-ikon">
                         <button
                           type="button"
                           className="btn btn--sm btn--soft"
                           onClick={() => bukaProgres(u)}
+                          title={`Lihat progres ${u.username}`}
                         >
                           Lihat progres
                         </button>
                         <button
                           type="button"
-                          className="btn btn--sm"
+                          className="btn-ikon"
                           disabled={sedangProses === u.id || diriSendiri}
                           onClick={() => ubahPeran(u, u.role === "admin" ? "user" : "admin")}
+                          title={u.role === "admin" ? "Jadikan pengguna" : "Jadikan admin"}
+                          aria-label={
+                            u.role === "admin"
+                              ? `Jadikan ${u.username} pengguna`
+                              : `Jadikan ${u.username} admin`
+                          }
                         >
-                          {u.role === "admin" ? "Jadikan pengguna" : "Jadikan admin"}
+                          {u.role === "admin" ? "👤" : "👑"}
                         </button>
                         <button
                           type="button"
-                          className="btn btn--sm btn--danger"
+                          className="btn-ikon btn-ikon--hapus"
                           disabled={sedangProses === u.id || diriSendiri}
                           onClick={() => hapus(u)}
+                          title="Hapus pengguna"
+                          aria-label={`Hapus pengguna ${u.username}`}
                         >
-                          Hapus
+                          🗑
                         </button>
                       </div>
                     </td>

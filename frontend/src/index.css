@@ -5248,3 +5248,116 @@ img.avatar {
 .user-riwayat__row:last-child {
   border-bottom: 0;
 }
+
+/* ---------- 39. Furigana (ruby) pada contoh kalimat ---------- */
+.example__jp {
+  line-height: 2;
+}
+
+.example__jp ruby {
+  ruby-align: center;
+}
+
+.example__jp rt {
+  font-size: 0.55em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--brand-600);
+}
+
+[data-theme="dark"] .example__jp rt,
+:root:not([data-theme="light"]) .example__jp rt {
+  color: var(--brand-500);
+}
+
+/* ---------- 40. Tabel admin rapi: toolbar satu baris & tombol aksi ikon ---------- */
+.user-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.user-toolbar__cari {
+  flex: 1 1 220px;
+  max-width: 300px;
+  height: 40px;
+}
+
+.user-toolbar .select {
+  height: 40px;
+  padding: 0 12px;
+}
+
+.table th.col-angka,
+.table th.col-aksi {
+  text-align: center;
+}
+
+.table td.col-angka {
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.table td.col-aksi {
+  white-space: nowrap;
+  text-align: center;
+}
+
+.aksi-ikon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-ikon {
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.btn-ikon:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--brand-200);
+}
+
+.btn-ikon:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-ikon--hapus {
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.btn-ikon--hapus:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: #fca5a5;
+}
+
+[data-theme="dark"] .btn-ikon--hapus,
+:root:not([data-theme="light"]) .btn-ikon--hapus {
+  color: #fca5a5;
+}
+
+.table--pengguna {
+  min-width: 900px;
+}
+
+.table--pengguna .progress-mini {
+  width: 190px;
+}

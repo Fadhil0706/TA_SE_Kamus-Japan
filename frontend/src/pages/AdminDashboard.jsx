@@ -305,7 +305,7 @@ export default function AdminDashboard() {
                 <th>Jenis Kata</th>
                 <th>JLPT</th>
                 <th>Contoh</th>
-                <th>Aksi</th>
+                <th className="col-aksi">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -360,13 +360,15 @@ export default function AdminDashboard() {
                       <span className="badge badge--jlpt">{w.jlpt_level}</span>
                     </td>
                     <td>{w.examples?.length || 0} kalimat</td>
-                    <td>
+                    <td className="col-aksi">
                       <button
                         type="button"
                         onClick={() => handleDelete(w)}
-                        className="btn btn--sm btn--danger"
+                        className="btn-ikon btn-ikon--hapus"
+                        title="Hapus kosakata"
+                        aria-label={`Hapus kosakata ${w.kanji || w.kana}`}
                       >
-                        Hapus
+                        🗑
                       </button>
                     </td>
                   </tr>
