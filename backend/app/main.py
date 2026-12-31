@@ -1,10 +1,15 @@
+import csv
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError
 
-from .database import Base, DATABASE_URL, engine
+from .database import Base, DATABASE_URL, SessionLocal, engine
 from .routers import folders, quiz, users, words
+
+DATA_KANJI = Path(__file__).resolve().parent / "data" / "kanji_info.csv"
 
 
 def _tambah_kolom_baru() -> None:
@@ -36,11 +41,58 @@ def _tambah_kolom_baru() -> None:
         print("Peringatan migrasi kolom users:", exc)
 
 
+def _isi_kanji_info_bawaan() -> None:
+    """Isi tabel kanji_info dari berkas data bawaan bila tabelnya masih kosong.
+
+    Data arti/bacaan/level kanji ikut repo di app/data/kanji_info.csv sehingga
+    deployment baru atau database baru langsung punya isi halaman Daftar Kanji,
+    tanpa perlu menjalankan skrip KANJIDIC2 atau akses internet.
+    """
+    from sqlalchemy import inspect, text
+
+    try:
+        inspector = inspect(engine)
+        if "kanji_info" not in inspector.get_table_names() or not DATA_KANJI.exists():
+            return
+
+        with engine.connect() as koneksi:
+            jumlah = koneksi.execute(text("SELECT COUNT(*) FROM kanji_info")).scalar() or 0
+        if jumlah > 0:
+            return
+
+        baris = []
+        with DATA_KANJI.open(newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                baris.append(
+                    {
+                        "kanji": r["kanji"],
+                        "arti_id": r["arti_id"] or None,
+                        "arti_en": r["arti_en"] or None,
+                        "onyomi": r["onyomi"] or None,
+                        "kunyomi": r["kunyomi"] or None,
+                        "jlpt_level": r["jlpt_level"] or None,
+                        "stroke_count": int(r["stroke_count"]) if r["stroke_count"] else None,
+                    }
+                )
+        if not baris:
+            return
+
+        from .models import KanjiInfo
+
+        with SessionLocal() as sesi:
+            sesi.bulk_insert_mappings(KanjiInfo, baris)
+            sesi.commit()
+        print(f"Migrasi: kanji_info diisi dari data bawaan ({len(baris)} kanji)")
+    except Exception as exc:  # pragma: no cover - jangan menggagalkan start aplikasi
+        print("Peringatan mengisi kanji_info:", exc)
+
+
 def _pastikan_database_terhubung() -> None:
     """Buat tabel, dan beri pesan jelas bila database belum menyala."""
     try:
         Base.metadata.create_all(bind=engine)
         _tambah_kolom_baru()
+        _isi_kanji_info_bawaan()
     except OperationalError as exc:
         alamat = make_url(DATABASE_URL)
         tujuan = f"{alamat.host or '?'}:{alamat.port or '?'}"

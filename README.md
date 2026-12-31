@@ -516,7 +516,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), kolom `jenis` + alias + `default_jenis` + ringkasan `per_jenis`, template CSV, CRUD kata |
 
-Status terakhir: **159 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, dan info kanji pada indeks kanji).
+Status terakhir: **161 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, info kanji pada indeks kanji, dan pengisian otomatis kanji_info dari data bawaan).
 
 ## Membuat Akun Admin
 
@@ -644,7 +644,11 @@ Hasil pada data saat ini: 431 Gol 1 · 212 Gol 2 · 202 Gol 3 · **378 ditandai 
 ### Info kanji (arti, bacaan, level)
 
 Kolom pencarian & kartu Daftar Kanji memerlukan arti, Onyomi, Kunyomi, dan level per kanji.
-Data ini disimpan di tabel `kanji_info` dan diisi skrip `scripts/isi_info_kanji.py`:
+Data ini disimpan di tabel `kanji_info`. Untuk **deploy baru / database baru**, data bawaan 1.325 kanji
+disimpan di **`backend/app/data/kanji_info.csv`** dan otomatis diisikan backend saat start bila tabel
+`kanji_info` masih kosong (log API: `Migrasi: kanji_info diisi dari data bawaan (1325 kanji)`) — jadi
+deploy tidak perlu menjalankan skrip KANJIDIC2 maupun akses internet. Isi awal itu dibuat oleh skrip
+`scripts/isi_info_kanji.py`:
 
 - **Bacaan & arti Inggris** dari [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) (diunduh sekali ke `backups/kanjidic2.xml.gz`).
 - **Arti Indonesia** dari kata ber-kanji tunggal di kamus (mis. `一 → satu`, 359 kanji). Untuk 966 kanji lainnya, arti Inggris KANJIDIC2 **diterjemahkan otomatis ke Bahasa Indonesia** oleh `scripts/terjemahkan_arti_kanji.py` sehingga **semua 1.325 kanji berbahasa Indonesia**.
@@ -663,7 +667,13 @@ fallback MyMemory), melewati kanji yang sudah punya `arti_id`, menyimpan laporan
 
 Hasil pada data saat ini: **1.325 kanji** (N5 143 · N4 373 · N3 805 · Umum 4), **1.325 punya arti
 Indonesia** (359 dari kosakata, 966 hasil terjemahan otomatis; kolom `arti_en` asli tetap disimpan).
-Jalankan ulang kedua skrip setelah menambah kosakata baru berkanji.
+Jalankan ulang kedua skrip setelah menambah kosakata baru berkanji, lalu perbarui berkas data bawaan:
+
+```bash
+python3 scripts/ekspor_kanji_info.py   # tulis ulang backend/app/data/kanji_info.csv dari database
+```
+
+commit `backend/app/data/kanji_info.csv` agar deploy berikutnya ikut membawa data terbaru.
 
 ---
 
