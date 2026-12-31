@@ -163,7 +163,7 @@ export default function CsvUploader({ onUploadSuccess }) {
             value={jenisDefault}
             onChange={(e) => setJenisDefault(e.target.value)}
           >
-            <option value="">— Utama —</option>
+            <option value=""> Utama </option>
             {JENIS_OPTIONS.map((j) => (
               <option key={j.value} value={j.value}>
                 {j.label}
