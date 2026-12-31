@@ -69,12 +69,12 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Latihan dari pilihan (checkbox) | Centang beberapa folder dan/atau kata → tombol **🎴 Flashcard** / **🎯 Kuis** di bilah aksi memakai gabungan isi folder terpilih (termasuk subfolder) + kata terpilih; label hasil mis. "3 folder" |
 | Pindah kata antar folder | Setiap kata punya pilihan folder di tabel koleksi, jadi bisa dipindah tanpa impor ulang |
 | Pilih banyak item | Centang beberapa folder dan/atau kata sekaligus → **Kelompokkan ke folder…** (folder yang ada atau folder baru) atau **Hapus** semuanya dalam satu klik; ada tombol pilih-semua di tabel |
-| Tampilan responsif | Semua halaman menyesuaikan layar ponsel, tablet, dan desktop: menu berubah jadi hamburger, grid jadi satu kolom, tabel bisa digulir mendatar, tombol folder tetap tampak tanpa hover |
+| Tampilan responsif | Semua halaman menyesuaikan layar ponsel, tablet, dan desktop: di **desktop** menu utama tampil di **atas** (topbar), di **ponsel/tablet (≤900px)** menu memakai tombol ☰ dengan **drawer kanan** (klik latar/Esc menutup); grid jadi satu kolom, tabel bisa digulir mendatar, tombol folder tetap tampak tanpa hover |
 | Kelola folder akar | Tombol aksi (＋ subfolder, ✎ ganti nama, ⇄ pindah, 🗑 hapus) **selalu terlihat** di setiap folder — termasuk folder paling luar — sehingga bisa diubah dari layar sentuh sekalipun |
 | Urutan goresan kanji | Klik kanji mana pun → animasi menulis SVG dari KanjiVG, lengkap dengan jumlah goresan, kecepatan animasi, tampil/sembunyi nomor goresan, serta onyomi & kunyomi dari kanjiapi.dev |
 | Contoh kalimat | Setiap kata punya contoh (Jepang + romaji + terjemahan); bisa dibuka semua sekaligus |
 | Bookmark / Hafalan Saya | Simpan kata ke akun sendiri, lihat daftarnya, dan jumlahnya tampil di sidebar |
-| Kuis hafalan | Kartu dua sisi dengan **animasi flip 3D**, mode **acak**, penilaian sendiri (Benar/Salah), skor langsung, dan ringkasan hasil di akhir sesi |
+| Kuis hafalan | Diawali layar **pengantar (muqaddimah)**: tujuan kuis, info jumlah kartu & level, 4 langkah cara bermain, dan ringkasan pintasan keyboard. Setelah menekan **"Saya paham, mulai kuis →"**: kartu dua sisi dengan **animasi flip 3D**, mode **acak**, penilaian sendiri (Benar/Salah), skor langsung, dan ringkasan hasil di akhir sesi |
 | Statistik hafalan | Halaman statistik: jumlah sesi, total jawaban, akurasi, progres per level JLPT, daftar kata yang sering salah, dan riwayat latihan |
 | Halaman per level JLPT | Klik N5–N1 untuk melihat seluruh kosakata level tersebut dengan pagination sendiri plus progres hafalanmu |
 | Pencarian lanjutan | Urutkan hasil (terbaru / A–Z / level / jumlah goresan) dan saring berdasarkan jumlah goresan kanji — semuanya dijalankan di server |
@@ -89,7 +89,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Fitur | Keterangan |
 | --- | --- |
 | Dashboard admin | Statistik total kosakata, pencarian, dan filter level JLPT |
-| Import massal CSV | Unggah sekali untuk ribuan baris; ada **pratinjau** sebelum disimpan, baris tidak lengkap ditandai. Kolom `part_of_speech` = `Kata Kerja` (tanpa golongan) otomatis diisi **Gol 1/2/3** dari akhiran kana. Kolom opsional **`jenis`** menerima kunci/alias (`benda`/`noun`/`meishi`, `Gol 1`/`godan`/`Kelompok 1`, `Jidoushi`/`Intransitif`, …), dan form impor punya pilihan **“Jika kolom `jenis` kosong, anggap: ___”** (mis. Kata Benda untuk file kosakata benda). Ringkasan impor menyebut rincian per jenis + `lainnya` |
+| Import massal CSV | Unggah sekali untuk ribuan baris; ada **pratinjau** sebelum disimpan, baris tidak lengkap ditandai. Kolom `part_of_speech` = `Kata Kerja` (tanpa golongan) otomatis diisi **Gol 1/2/3** dari akhiran kana. Kolom opsional **`jenis`** menerima kunci/alias (`benda`/`noun`/`meishi`, `Gol 1`/`godan`/`Kelompok 1`, `Jidoushi`/`Intransitif`, …), dan form impor punya pilihan **“Jika kolom `jenis` kosong, anggap: ___”** (mis. Kata Benda untuk file kosakata benda). Ringkasan impor menyebut rincian per jenis + `lainnya`. Pilihan jenis bawaan tampil **berdampingan** dengan area unggah berkas agar rapi (di layar ≤760px bertumpuk) |
 | Unduh template CSV | Endpoint menyediakan template kolom yang siap diisi |
 | Export CSV | Mengunduh seluruh kamus (atau hasil filter) dalam format yang **sama persis** dengan template import, jadi bisa langsung diunggah kembali |
 | Anti-duplikat | Kombinasi `kanji` + `kana` yang sama akan **diperbarui**, bukan digandakan |
@@ -585,8 +585,8 @@ FRONTEND_URL=http://localhost:8080
   docker compose logs api | grep "LUPA PASSWORD"
   ```
 
-**Memeriksa pengaturan email.** Di panel admin ada panel **Email (Lupa Password)** dengan tombol
-"Kirim email uji", atau langsung lewat API (khusus admin):
+**Memeriksa pengaturan email.** Panel uji email di dashboard admin sudah dihapus — alur lupa password
+ada di halaman login. Untuk memeriksa konfigurasi SMTP, pakai endpoint API (khusus admin):
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/users/admin/test-email \
