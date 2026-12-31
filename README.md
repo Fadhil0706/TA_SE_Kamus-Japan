@@ -523,7 +523,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), kolom `jenis` + alias + `default_jenis` + ringkasan `per_jenis`, template CSV, CRUD kata |
 
-Status terakhir: **181 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, info kanji pada indeks kanji, pengisian otomatis kanji_info dari data bawaan, ubah jenis kata per baris + filter jenis kosakata di panel admin, kuis pra-login untuk pengunjung, progres belajar pengguna di manajemen pengguna admin, furigana contoh kalimat, serta urutan relevansi pencarian).
+Status terakhir: **184 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, info kanji pada indeks kanji, pengisian otomatis kanji_info dari data bawaan, ubah jenis kata per baris + filter jenis kosakata di panel admin, kuis pra-login untuk pengunjung, progres belajar pengguna di manajemen pengguna admin, furigana contoh kalimat, urutan relevansi pencarian, serta furigana otomatis saat impor/tambah/ubah kata).
 
 ## Membuat Akun Admin
 
@@ -685,9 +685,16 @@ commit `backend/app/data/kanji_info.csv` agar deploy berikutnya ikut membawa dat
 ### Furigana contoh kalimat
 
 Contoh kalimat berkanji diberi **furigana** (token ruby `[["漢字","かんじ"], ...]`) di kolom
-`examples.sentence_ruby` (kolom ditambahkan otomatis oleh migrasi di `main.py`). Data dibuat
-skrip `scripts/buat_furigana_contoh.py` memakai **fugashi + unidic-lite** (analisis morfologi
-Jepang) — kalimat murni hiragana tidak dikonversi (menghindari salah kanji):
+`examples.sentence_ruby` (kolom ditambahkan otomatis oleh migrasi di `main.py`).
+
+**Otomatis untuk data baru:** `fugashi` + `unidic-lite` (analisis morfologi Jepang) adalah
+dependensi backend (`pyproject.toml`/`uv.lock`, ikut terpasang di image Docker saat deploy).
+Modul `backend/app/furigana.py` (`ruby_otomatis()`) dipanggil setiap kali contoh kalimat masuk
+lewat **Import CSV admin**, **tambah kata**, atau **ubah kata** — contoh berkanji langsung
+mendapat `sentence_ruby`; kalimat murni hiragana/katakana tidak dikonversi (menghindari salah
+kanji). Bila paket tidak tersedia, fungsi mengembalikan `None` dan aplikasi tetap jalan.
+Skrip `scripts/buat_furigana_contoh.py` tetap dipakai untuk **backfill** contoh lama &
+memperbarui data bawaan (memakai logika modul yang sama):
 
 ```bash
 # persiapan sekali (di luar dependensi backend)
