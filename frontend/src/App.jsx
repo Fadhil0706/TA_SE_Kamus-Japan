@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, Link, NavLink, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
 import { Toaster } from "sonner";
 import Modal from "./components/Modal";
 import { getSavedUser, clearAuthSession } from "./api";
@@ -9,17 +9,8 @@ import AdminDashboard from "./pages/AdminDashboard";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ProfilePage from "./pages/ProfilePage";
 import CollectionPage from "./pages/CollectionPage";
-import {
-  IkonDasbor,
-  IkonFolder,
-  IkonProfil,
-  IkonAdmin,
-  IkonMatahari,
-  IkonBulan,
-  IkonKeluar,
-  IkonMenu,
-  IkonTutup,
-} from "./components/Icons";
+import { IkonMenu, IkonTutup } from "./components/Icons";
+import MenuNavigasi from "./components/MenuNavigasi";
 
 function UserRoute({ user, children }) {
   if (!user) {
@@ -50,6 +41,17 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  // Drawer kanan hanya untuk ponsel: kalau layar melebar ke desktop, tutup menunya.
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 901px)");
+    const tangani = (event) => {
+      if (event.matches) setMenuTerbuka(false);
+    };
+    if (media.matches) setMenuTerbuka(false);
+    media.addEventListener("change", tangani);
+    return () => media.removeEventListener("change", tangani);
+  }, []);
 
   // Avatar / nama di navbar ikut berubah begitu profil disimpan
   useEffect(() => {
@@ -159,82 +161,12 @@ export default function App() {
               </>
             )}
 
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
-            >
-              <IkonDasbor />
-              <span>Dashboard Belajar</span>
-            </NavLink>
-
-            {user && (
-              <>
-                <NavLink
-                  to="/koleksi"
-                  className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
-                >
-                  <IkonFolder />
-                  <span>Koleksi Pribadi</span>
-                </NavLink>
-                <NavLink
-                  to="/profil"
-                  className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
-                >
-                  <IkonProfil />
-                  <span>Profil</span>
-                </NavLink>
-              </>
-            )}
-
-            {user?.role === "admin" && (
-              <NavLink
-                to="/admin"
-                className={({ isActive }) =>
-                  `nav__link nav__link--admin${isActive ? " is-active" : ""}`
-                }
-              >
-                <IkonAdmin />
-                <span>Panel Admin</span>
-              </NavLink>
-            )}
-
-            <div className="nav__sep" />
-
-            <button
-              type="button"
-              className="nav__theme"
-              onClick={(event) => {
-                event.stopPropagation();
-                toggleTheme();
-              }}
-              aria-pressed={theme === "dark"}
-              title={theme === "dark" ? "Ganti ke mode terang" : "Ganti ke mode gelap"}
-            >
-              {theme === "dark" ? <IkonMatahari /> : <IkonBulan />}
-              <span>Mode gelap</span>
-              <span className={`switch${theme === "dark" ? " is-on" : ""}`} aria-hidden="true">
-                <i />
-              </span>
-            </button>
-
-            {!user && (
-              <Link to="/login" className="btn btn--primary btn--sm">
-                Masuk / Daftar
-              </Link>
-            )}
-
-            {user && (
-              <button
-                type="button"
-                onClick={mintaKonfirmasiKeluar}
-                className="nav__logout nav__logout--lebar"
-                title="Keluar dari akun"
-              >
-                <IkonKeluar />
-                <span>Keluar</span>
-              </button>
-            )}
+            <MenuNavigasi
+              user={user}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onMintaKeluar={mintaKonfirmasiKeluar}
+            />
           </div>
         </aside>
 
@@ -252,6 +184,15 @@ export default function App() {
                 Nihonggo<em>Hub</em>
               </span>
             </Link>
+
+            <nav className="menu-atas" aria-label="Navigasi utama">
+              <MenuNavigasi
+                user={user}
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onMintaKeluar={mintaKonfirmasiKeluar}
+              />
+            </nav>
 
             <nav className="nav">
               {user && (

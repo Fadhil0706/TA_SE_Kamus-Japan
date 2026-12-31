@@ -27,6 +27,7 @@ export default function QuizModal({ words, jlptLevel = null, onClose, onSubmitSe
   const [finished, setFinished] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [mulai, setMulai] = useState(false);
 
   const current = total ? deck[order[position]] ?? deck[0] : null;
   const correctCount = answers.filter((a) => a.is_correct).length;
@@ -89,6 +90,11 @@ export default function QuizModal({ words, jlptLevel = null, onClose, onSubmitSe
     const onKeyDown = (event) => {
       if (event.key === "Escape") {
         onClose();
+      } else if (!mulai) {
+        if (event.key === " " || event.key === "Enter") {
+          event.preventDefault();
+          setMulai(true);
+        }
       } else if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
         toggleFlip();
@@ -102,7 +108,7 @@ export default function QuizModal({ words, jlptLevel = null, onClose, onSubmitSe
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [answer, onClose, toggleFlip]);
+  }, [answer, onClose, toggleFlip, mulai]);
 
   if (!total || !current) return null;
 
@@ -165,6 +171,54 @@ export default function QuizModal({ words, jlptLevel = null, onClose, onSubmitSe
               </button>
             </div>
           </>
+        ) : !mulai ? (
+          <div className="quiz-intro">
+            <p className="quiz-intro__lead">
+              <b>Muqaddimah — pengantar kuis.</b> Kuis ini melatih kamu mengingat arti kosakata dengan
+              kartu dua sisi, memakai kata-kata yang sudah kamu simpan (☆ Simpan Kata). Tidak ada nilai
+              yang menghukum: setiap kartu yang kamu tandai <b>Salah</b> akan masuk daftar{" "}
+              <i>Perlu diulang</i> di akhir sesi, dan hasil akhirnya tersimpan ke halaman Statistik.
+            </p>
+
+            <div className="quiz-intro__info">
+              <span className="chip">{total} kartu</span>
+              <span className="chip">Level: {jlptLevel || "Semua level"}</span>
+            </div>
+
+            <h3 className="quiz-intro__title">Cara bermain</h3>
+            <ol className="quiz-intro__steps">
+              <li>
+                Kartu depan menampilkan <b>kanji/kana</b> kata beserta level JLPT-nya. Tekan{" "}
+                <b>🔊 Dengar Pelafalan</b> bila ingin mendengar bunyinya.
+              </li>
+              <li>
+                Klik kartu (atau tekan <kbd>Spasi</kbd> / <kbd>Enter</kbd>) untuk <b>membalik kartu</b>:
+                tampil kana, romaji, dan arti Indonesianya.
+              </li>
+              <li>
+                Nilai dirimu dengan jujur: tekan <b>Benar →</b> kalau kamu ingat, atau <b>← Salah</b>{" "}
+                kalau belum. Kedua tombol baru aktif setelah kartu dibalik.
+              </li>
+              <li>
+                Lanjut sampai semua {total} kartu habis. Di akhir tampil skor, akurasi, dan daftar kata
+                yang <i>Perlu diulang</i>; pilih <b>↺ Ulangi</b> atau <b>Selesai</b>.
+              </li>
+            </ol>
+
+            <p className="quiz-intro__keys">
+              Pintasan papan tombol: <kbd>Spasi</kbd> balik kartu · <kbd>←</kbd> salah · <kbd>→</kbd>{" "}
+              benar · <kbd>Esc</kbd> tutup. Tombol <b>🔀 Acak</b> mengacak urutan kartu.
+            </p>
+
+            <div className="modal__controls">
+              <button type="button" className="btn btn--primary" onClick={() => setMulai(true)}>
+                Saya paham, mulai kuis →
+              </button>
+              <button type="button" className="btn" onClick={onClose}>
+                Nanti saja
+              </button>
+            </div>
+          </div>
         ) : (
           <>
             <div className="fc-toolbar">
