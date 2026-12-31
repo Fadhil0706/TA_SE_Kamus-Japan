@@ -289,13 +289,6 @@ export async function downloadWordsCsv({ q = "", jlpt = "", pos = "" } = {}) {
   return { filename: namaBerkas.trim(), size: blob.size };
 }
 
-export async function sendTestEmail(email) {
-  return authFetch("/users/admin/test-email", {
-    method: "POST",
-    body: JSON.stringify({ email }),
-  });
-}
-
 // ---------- Manajemen pengguna (admin) ----------
 export async function listUsers({ q = "", page = 1, limit = 20 } = {}) {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });

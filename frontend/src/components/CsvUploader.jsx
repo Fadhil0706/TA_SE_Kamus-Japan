@@ -134,46 +134,47 @@ export default function CsvUploader({ onUploadSuccess }) {
         </a>
       </div>
 
-      <div className="field" style={{ marginBottom: "12px", maxWidth: "420px" }}>
-        <label className="field__label" htmlFor="csv-jenis-default">
-          Jika kolom <code>jenis</code> kosong, anggap:
-        </label>
-        <select
-          id="csv-jenis-default"
-          className="input"
-          value={jenisDefault}
-          onChange={(e) => setJenisDefault(e.target.value)}
-        >
-          <option value="">— ikuti kolom part_of_speech di file (perilaku lama) —</option>
-          {JENIS_OPTIONS.map((j) => (
-            <option key={j.value} value={j.value}>
-              {j.label}
-            </option>
-          ))}
-        </select>
-        <p className="hint" style={{ margin: "6px 0 0" }}>
-          Contoh: file daftar kosakata benda yang tidak punya kolom jenis → pilih “Kata Benda”,
-          semua barisnya masuk ke jenis itu. Kolom <code>jenis</code> di CSV (bila terisi) tetap
-          yang dipakai.
-        </p>
-      </div>
+      <div className="csv-import-row">
+        <div className="dropzone">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv"
+            onChange={handleFileChange}
+            className="file-input"
+            aria-label="Pilih berkas CSV untuk diimpor"
+          />
+          {selectedFile && (
+            <button type="button" onClick={handleUpload} disabled={loading} className="btn btn--primary">
+              {loading
+                ? "Mengimpor ke Database..."
+                : `Simpan ${previewData.totalRows} Kosakata ke Database`}
+            </button>
+          )}
+        </div>
 
-      <div className="dropzone">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".csv"
-          onChange={handleFileChange}
-          className="file-input"
-          aria-label="Pilih berkas CSV untuk diimpor"
-        />
-        {selectedFile && (
-          <button type="button" onClick={handleUpload} disabled={loading} className="btn btn--primary">
-            {loading
-              ? "Mengimpor ke Database..."
-              : `Simpan ${previewData.totalRows} Kosakata ke Database`}
-          </button>
-        )}
+        <div className="field csv-import-jenis">
+          <label className="field__label" htmlFor="csv-jenis-default">
+            Jika kolom <code>jenis</code> kosong, anggap:
+          </label>
+          <select
+            id="csv-jenis-default"
+            className="input"
+            value={jenisDefault}
+            onChange={(e) => setJenisDefault(e.target.value)}
+          >
+            <option value="">— ikuti kolom part_of_speech di file (perilaku lama) —</option>
+            {JENIS_OPTIONS.map((j) => (
+              <option key={j.value} value={j.value}>
+                {j.label}
+              </option>
+            ))}
+          </select>
+          <p className="hint" style={{ margin: "6px 0 0" }}>
+            File tanpa kolom jenis → semua baris masuk jenis ini. Kolom <code>jenis</code> di CSV
+            tetap dipakai bila terisi.
+          </p>
+        </div>
       </div>
 
       {statusMsg && <div className="notice notice--ok">{statusMsg}</div>}

@@ -5,7 +5,6 @@ import {
   deleteWord,
   getSavedUser,
   downloadWordsCsv,
-  sendTestEmail,
   batchDeleteWords,
 } from "../api";
 import CsvUploader from "../components/CsvUploader";
@@ -20,23 +19,10 @@ export default function AdminDashboard() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [emailTes, setEmailTes] = useState("");
-  const [mengirimEmail, setMengirimEmail] = useState(false);
   const [tab, setTab] = useState("kamus");
   const [pilihKata, setPilihKata] = useState(new Set());
   const [hapusMassal, setHapusMassal] = useState(false);
 
-  const handleKirimEmailUji = async () => {
-    setMengirimEmail(true);
-    try {
-      const hasil = await sendTestEmail(emailTes);
-      toast.success("Email uji terkirim", { description: hasil.message });
-    } catch (err) {
-      toast.error("Email uji gagal", { description: err.message });
-    } finally {
-      setMengirimEmail(false);
-    }
-  };
 
   const limit = 20;
 
@@ -167,39 +153,6 @@ export default function AdminDashboard() {
           fetchWordsList();
         }}
       />
-
-      {/* Uji pengiriman email (fitur lupa password) */}
-      <div className="panel">
-        <div className="panel__head">
-          <div>
-            <h2 className="panel__title">Email (Lupa Password)</h2>
-            <p className="panel__desc">
-              Kirim email percobaan untuk memastikan konfigurasi SMTP di <code>.env</code> sudah benar.
-              Pengguna yang lupa password akan menerima tautan lewat alamat email yang sama.
-            </p>
-          </div>
-        </div>
-
-        <div className="toolbar-inline" style={{ marginTop: "12px" }}>
-          <input
-            type="email"
-            placeholder="contoh: emailkamu@gmail.com"
-            value={emailTes}
-            onChange={(event) => setEmailTes(event.target.value)}
-            className="input"
-            style={{ maxWidth: "320px" }}
-          />
-          <button
-            type="button"
-            className="btn btn--sm btn--primary"
-            disabled={mengirimEmail || !emailTes}
-            onClick={handleKirimEmailUji}
-          >
-            {mengirimEmail ? "Mengirim..." : "Kirim email uji"}
-          </button>
-        </div>
-
-      </div>
 
       {/* Daftar Kelola Kosakata */}
       <div className="panel">
