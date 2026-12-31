@@ -1,6 +1,8 @@
 import { toast } from "sonner";
 import { useState } from "react";
 import KanjiStrokeModal from "./KanjiStrokeModal";
+import ContohKalimatModal from "./ContohKalimatModal";
+import Furigana from "./Furigana";
 
 const JLPT_COLORS = {
   N5: { bg: "#ecfdf5", text: "#059669", border: "#a7f3d0" },
@@ -19,7 +21,7 @@ export default function WordCard({ word, isBookmarked, onToggleBookmark, isLogge
   onLihatKelompok,
 }) {
   const [selectedKanji, setSelectedKanji] = useState(null);
-  const [showAllExamples, setShowAllExamples] = useState(false);
+  const [showContohModal, setShowContohModal] = useState(false);
   const [hoveredKanjiIdx, setHoveredKanjiIdx] = useState(null);
 
   const speakJapanese = (text) => {
@@ -41,10 +43,8 @@ export default function WordCard({ word, isBookmarked, onToggleBookmark, isLogge
   const hasAnyKanji = Array.from(displayWord).some(isKanjiChar);
 
   const allExamples = word.examples || [];
-  const hasMoreExamples = allExamples.length > 1;
-  const remainingCount = allExamples.length - 1;
-  // Jika showAllExamples false, tampilkan 1 saja. Jika true, tampilkan semua.
-  const visibleExamples = showAllExamples ? allExamples : allExamples.slice(0, 1);
+  const jumlahContoh = word.jumlah_contoh ?? allExamples.length;
+  const contohUtama = allExamples[0] || null;
 
   return (
     <>
@@ -120,72 +120,50 @@ export default function WordCard({ word, isBookmarked, onToggleBookmark, isLogge
         <div className="meaning">
           <div className="meaning__head">
             <span className="meaning__label">Arti Bahasa Indonesia</span>
-
-            {hasMoreExamples && (
-              <button
-                type="button"
-                onClick={() => setShowAllExamples(!showAllExamples)}
-                className="link-btn"
-              >
-                {showAllExamples
-                  ? "▲ Sembunyikan contoh lain"
-                  : `▼ Lihat ${remainingCount} contoh lain (total ${allExamples.length})`}
-              </button>
-            )}
           </div>
           <div className="meaning__text">{word.meaning_id}</div>
         </div>
 
-        {visibleExamples.length > 0 && (
+        {contohUtama && (
           <div className="examples">
-            {visibleExamples.map((ex, idx) => (
-              <div className="example" key={ex.id || idx}>
-                <div className="example__row">
-                  <span className="example__num">{idx + 1}</span>
-                  <span className="example__jp">
-                    {Array.isArray(ex.sentence_ruby) && ex.sentence_ruby.length > 0
-                      ? ex.sentence_ruby.map((token, i) =>
-                          Array.isArray(token) && token.length > 1 ? (
-                            <ruby key={i}>
-                              {token[0]}
-                              <rt>{token[1]}</rt>
-                            </ruby>
-                          ) : (
-                            <span key={i}>{token[0]}</span>
-                          )
-                        )
-                      : ex.sentence_jp}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => speakJapanese(ex.sentence_jp)}
-                    className="example__audio"
-                    title="Putar contoh kalimat"
-                  >
-                    🔊
-                  </button>
-                </div>
-                {ex.sentence_romaji && <div className="example__romaji">{ex.sentence_romaji}</div>}
-                <div className="example__id">{ex.sentence_id}</div>
+            <div className="example">
+              <div className="example__row">
+                <span className="example__num">1</span>
+                <Furigana contoh={contohUtama} className="example__jp" />
+                <button
+                  type="button"
+                  onClick={() => speakJapanese(contohUtama.sentence_jp)}
+                  className="example__audio"
+                  title="Putar contoh kalimat"
+                  aria-label="Putar contoh kalimat"
+                >
+                  🔊
+                </button>
               </div>
-            ))}
+              {contohUtama.sentence_romaji && (
+                <div className="example__romaji">{contohUtama.sentence_romaji}</div>
+              )}
+              <div className="example__id">{contohUtama.sentence_id}</div>
+            </div>
 
-            {hasMoreExamples && (
+            {jumlahContoh > 1 && (
               <div className="examples__footer">
                 <button
                   type="button"
-                  onClick={() => setShowAllExamples(!showAllExamples)}
                   className="link-btn"
+                  onClick={() => setShowContohModal(true)}
                 >
-                  {showAllExamples
-                    ? "▲ Tutup & tampilkan 1 contoh saja"
-                    : `▼ Tampilkan semua ${allExamples.length} contoh kalimat`}
+                  📖 Lihat {jumlahContoh} contoh kalimat →
                 </button>
               </div>
             )}
           </div>
         )}
       </article>
+
+      {showContohModal && (
+        <ContohKalimatModal word={word} onClose={() => setShowContohModal(false)} />
+      )}
 
       {selectedKanji && (
         <KanjiStrokeModal

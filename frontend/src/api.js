@@ -184,6 +184,10 @@ export async function getWordDetail(wordId) {
   return authFetch(`/words/${wordId}`);
 }
 
+export async function getWordExamples(wordId, page = 1, limit = 10) {
+  return authFetch(`/words/${wordId}/examples?page=${page}&limit=${limit}`);
+}
+
 // ==========================================
 // 3. ENDPOINT KHUSUS ADMIN (BULK IMPORT & CRUD)
 // ==========================================

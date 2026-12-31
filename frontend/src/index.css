@@ -5361,3 +5361,82 @@ img.avatar {
 .table--pengguna .progress-mini {
   width: 190px;
 }
+
+/* ---------- 41. Modal semua contoh kalimat (berpaginasi) ---------- */
+.contoh-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.contoh-daftar {
+  margin: 0;
+  padding-left: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.contoh-item {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.contoh-item::marker {
+  color: var(--brand-600);
+  font-weight: 700;
+  font-size: 12.5px;
+}
+
+.contoh-item__atas {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.contoh-item__jp {
+  font-size: 15px;
+  line-height: 2;
+  color: var(--ink-900);
+}
+
+.contoh-item__jp rt {
+  font-size: 0.55em;
+  font-weight: 600;
+  color: var(--brand-600);
+}
+
+[data-theme="dark"] .contoh-item__jp rt,
+:root:not([data-theme="light"]) .contoh-item__jp rt {
+  color: var(--brand-500);
+}
+
+.contoh-item__romaji {
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--ink-500);
+}
+
+.contoh-item__id {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ink-700);
+}
+
+.contoh-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12.5px;
+}
+
+.contoh-pager .hint {
+  margin: 0;
+}

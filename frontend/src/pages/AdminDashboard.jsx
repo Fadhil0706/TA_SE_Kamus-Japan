@@ -359,7 +359,7 @@ export default function AdminDashboard() {
                     <td>
                       <span className="badge badge--jlpt">{w.jlpt_level}</span>
                     </td>
-                    <td>{w.examples?.length || 0} kalimat</td>
+                    <td>{w.jumlah_contoh ?? w.examples?.length ?? 0} kalimat</td>
                     <td className="col-aksi">
                       <button
                         type="button"
