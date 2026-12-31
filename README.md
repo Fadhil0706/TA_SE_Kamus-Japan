@@ -72,7 +72,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Tampilan responsif | Semua halaman menyesuaikan layar ponsel, tablet, dan desktop: di **desktop** menu utama tampil di **atas** (topbar), di **ponsel/tablet (≤900px)** menu memakai tombol ☰ dengan **drawer kanan** (klik latar/Esc menutup); grid jadi satu kolom, tabel bisa digulir mendatar, tombol folder tetap tampak tanpa hover |
 | Kelola folder akar | Tombol aksi (＋ subfolder, ✎ ganti nama, ⇄ pindah, 🗑 hapus) **selalu terlihat** di setiap folder — termasuk folder paling luar — sehingga bisa diubah dari layar sentuh sekalipun |
 | Urutan goresan kanji | Klik kanji mana pun → animasi menulis SVG dari KanjiVG, lengkap dengan jumlah goresan, kecepatan animasi, tampil/sembunyi nomor goresan, serta onyomi & kunyomi dari kanjiapi.dev |
-| Contoh kalimat + furigana | Setiap kata punya contoh (Jepang + romaji + terjemahan); bisa dibuka semua sekaligus. Contoh yang berkanji ditampilkan dengan **furigana (ruby)** di atas kanji — mis. 水(みず)を飲み(のみ)ます。 (4.462 contoh berkanji; kalimat murni kana tetap apa adanya) |
+| Contoh kalimat + furigana | Kartu kata menampilkan **1 contoh utama** (Jepang + furigana + romaji + terjemahan + 🔊) dan tombol **"📖 Lihat N contoh kalimat →"** yang membuka **modal berpaginasi** (10 contoh per halaman, ← Sebelumnya / Berikutnya, Esc tutup) — siap untuk ±25 contoh per kata tanpa membuat halaman berat. Contoh berkanji otomatis ber-furigana (ruby); kalimat murni kana tetap apa adanya |
 | Bookmark / Hafalan Saya | Simpan kata ke akun sendiri, lihat daftarnya, dan jumlahnya tampil di sidebar |
 | Kuis hafalan | Diawali layar **pengantar (muqaddimah)**: tujuan kuis, info jumlah kartu & level, 4 langkah cara bermain, dan ringkasan pintasan keyboard. Setelah menekan **"Saya paham, mulai kuis →"**: kartu dua sisi dengan **animasi flip 3D**, mode **acak**, penilaian sendiri (Benar/Salah), skor langsung, dan ringkasan hasil di akhir sesi |
 | Statistik hafalan | Halaman statistik: jumlah sesi, total jawaban, akurasi, progres per level JLPT, daftar kata yang sering salah, dan riwayat latihan |
@@ -298,8 +298,9 @@ Base URL: `http://127.0.0.1:8000/api`
 
 | Method | Endpoint | Akses | Keterangan |
 | --- | --- | --- | --- |
-| GET | `/` | Publik | Pencarian berhalaman (`q`, `jlpt`, `pos`, `jenis`, `sort`, `strokes_min`/`strokes_max`, `page`, `limit`). `jenis` menerima kunci kanonik (`benda`, `sifat-i`, `sifat-na`, `kerja-1/2/3`, `jidoshi`, `tadoshi`), alias (`godan`), label, atau `lainnya` (di luar 8 jenis) |
-| GET | `/{word_id}` | Publik | Detail satu kosakata beserta contoh kalimat |
+| GET | `/` | Publik | Pencarian berhalaman (`q`, `jlpt`, `pos`, `jenis`, `sort`, `strokes_min`/`strokes_max`, `page`, `limit`). `jenis` menerima kunci kanonik (`benda`, `sifat-i`, `sifat-na`, `kerja-1/2/3`, `jidoshi`, `tadoshi`), alias (`godan`), label, atau `lainnya` (di luar 8 jenis). Tiap item membawa `examples` **1 contoh utama** + `jumlah_contoh` (total) agar respons tetap ringan |
+| GET | `/{word_id}` | Publik | Detail satu kosakata beserta **semua** contoh kalimat + `jumlah_contoh` |
+| GET | `/{word_id}/examples` | Publik | Contoh kalimat berpaginasi (`page`, `limit` maks 50; default 10): `total`, `total_pages`, `items` (dengan `sentence_ruby`) — dipakai modal "Lihat N contoh kalimat" |
 | GET | `/kanji-index` | Publik | Indeks seluruh kanji: `kanji`, `count`, `arti` (Bahasa Indonesia), `onyomi[]`, `kunyomi[]`, `jlpt_level`, `stroke_count` |
 | GET | `/kanji/{karakter}` | Publik | Semua kosakata yang memuat kanji tersebut |
 | GET | `/admin/template-csv` | Publik | Unduh template CSV import (kolom `kanji, kana, romaji, meaning_id, part_of_speech, jenis, jlpt_level, example_jp, example_romaji, example_id`) |
@@ -523,7 +524,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), kolom `jenis` + alias + `default_jenis` + ringkasan `per_jenis`, template CSV, CRUD kata |
 
-Status terakhir: **184 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, info kanji pada indeks kanji, pengisian otomatis kanji_info dari data bawaan, ubah jenis kata per baris + filter jenis kosakata di panel admin, kuis pra-login untuk pengunjung, progres belajar pengguna di manajemen pengguna admin, furigana contoh kalimat, urutan relevansi pencarian, serta furigana otomatis saat impor/tambah/ubah kata).
+Status terakhir: **187 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, info kanji pada indeks kanji, pengisian otomatis kanji_info dari data bawaan, ubah jenis kata per baris + filter jenis kosakata di panel admin, kuis pra-login untuk pengunjung, progres belajar pengguna di manajemen pengguna admin, furigana contoh kalimat, urutan relevansi pencarian, furigana otomatis saat impor/tambah/ubah kata, serta contoh kalimat berpaginasi + impor contoh massal).
 
 ## Membuat Akun Admin
 
@@ -707,6 +708,22 @@ uv venv /tmp/furi-env && uv pip install --python /tmp/furi-env/bin/python fugash
 yang otomatis mengisi `sentence_ruby` yang masih kosong saat backend start di database baru
 (log: `Migrasi: furigana contoh kalimat diisi dari data bawaan (N kalimat)`). Hasil saat ini:
 **4.462 dari 4.470** contoh berkanji mendapat furigana (8 kalimat bervariasi garis miring dilewati).
+
+### Impor contoh kalimat massal (format berulang)
+
+Untuk menambah banyak contoh kalimat per kata dari CSV berulang (satu baris = satu contoh,
+kata diulang tiap baris — format sama dengan `Kotoba/kotoba-*.csv`), gunakan skrip:
+
+```bash
+cd backend
+uv run python ../scripts/impor_contoh_kalimat.py                                   # simulasi
+uv run python ../scripts/impor_contoh_kalimat.py --terapkan                        # tulis ke DB
+uv run python ../scripts/impor_contoh_kalimat.py --pola "../Kotoba/kotoba-1.csv" --terapkan
+```
+
+Skrip mencocokkan kata lewat (`kanji`, `kana`), membuang duplikat kalimat per kata, mengisi
+furigana otomatis untuk kalimat berkanji, tidak mengubah data kata, dan melaporkan jumlah
+contoh baru. Disarankan `bash scripts/backup.sh` dulu sebelum `--terapkan`.
 
 ---
 
