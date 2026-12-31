@@ -655,6 +655,39 @@ def update_word(
     return word
 
 
+class JenisKataUpdate(BaseModel):
+    jenis: str
+
+
+@router.patch("/{word_id}/jenis", response_model=WordResponse)
+def ubah_jenis_kata(
+    word_id: int,
+    payload: JenisKataUpdate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    """Ubah jenis kata (part_of_speech) satu kosakata dari panel admin.
+
+    Menerima kunci kanonik (mis. 'kerja-1'), alias (mis. 'godan'), atau label
+    kanonik (mis. 'Kata Kerja (Gol 1)') — semuanya dipetakan lewat jenis_kata.ke_label.
+    """
+    label = ke_label(payload.jenis)
+    if not label:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Jenis kosakata '{payload.jenis}' tidak dikenal.",
+        )
+
+    word = db.query(Word).filter(Word.id == word_id).first()
+    if not word:
+        raise HTTPException(status_code=404, detail="Kosakata tidak ditemukan")
+
+    word.part_of_speech = label
+    db.commit()
+    db.refresh(word)
+    return word
+
+
 class HapusMassalRequest(BaseModel):
     word_ids: List[int] = Field(min_length=1, max_length=1000)
 
