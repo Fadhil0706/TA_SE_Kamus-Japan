@@ -52,7 +52,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 
 | Fitur | Keterangan |
 | --- | --- |
-| Pencarian multi-mode | Satu kolom pencarian untuk kanji, hiragana/katakana, romaji, maupun arti Indonesia (pencarian parsial) |
+| Pencarian multi-mode | Satu kolom pencarian untuk kanji, hiragana/katakana, romaji, maupun arti Indonesia. Hasil diurutkan relevansi: **kata persis** paling atas → **berawalan** kata dicari → mengandung di tengah kata → arti (mis. cari `kaku` → `書く (kaku)` dulu, `確認 (kakunin)` berikutnya, `近く (chikaku)` paling bawah) |
 | Input hiragana langsung | Mode ketik "Hiragana" mengubah `taberu` → `たべる` saat mengetik, memakai `wanakana` |
 | Filter JLPT | N5, N4, N3, N2, N1 dengan jumlah kata per level |
 | Filter jenis kata | Kata benda, kata sifat -i/-na, kata kerja golongan 1–3, *jidoshi*, *tadoshi* — diproses di server sehingga jumlah dan pagination selalu akurat |
@@ -72,7 +72,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Tampilan responsif | Semua halaman menyesuaikan layar ponsel, tablet, dan desktop: di **desktop** menu utama tampil di **atas** (topbar), di **ponsel/tablet (≤900px)** menu memakai tombol ☰ dengan **drawer kanan** (klik latar/Esc menutup); grid jadi satu kolom, tabel bisa digulir mendatar, tombol folder tetap tampak tanpa hover |
 | Kelola folder akar | Tombol aksi (＋ subfolder, ✎ ganti nama, ⇄ pindah, 🗑 hapus) **selalu terlihat** di setiap folder — termasuk folder paling luar — sehingga bisa diubah dari layar sentuh sekalipun |
 | Urutan goresan kanji | Klik kanji mana pun → animasi menulis SVG dari KanjiVG, lengkap dengan jumlah goresan, kecepatan animasi, tampil/sembunyi nomor goresan, serta onyomi & kunyomi dari kanjiapi.dev |
-| Contoh kalimat | Setiap kata punya contoh (Jepang + romaji + terjemahan); bisa dibuka semua sekaligus |
+| Contoh kalimat + furigana | Setiap kata punya contoh (Jepang + romaji + terjemahan); bisa dibuka semua sekaligus. Contoh yang berkanji ditampilkan dengan **furigana (ruby)** di atas kanji — mis. 水(みず)を飲み(のみ)ます。 (4.462 contoh berkanji; kalimat murni kana tetap apa adanya) |
 | Bookmark / Hafalan Saya | Simpan kata ke akun sendiri, lihat daftarnya, dan jumlahnya tampil di sidebar |
 | Kuis hafalan | Diawali layar **pengantar (muqaddimah)**: tujuan kuis, info jumlah kartu & level, 4 langkah cara bermain, dan ringkasan pintasan keyboard. Setelah menekan **"Saya paham, mulai kuis →"**: kartu dua sisi dengan **animasi flip 3D**, mode **acak**, penilaian sendiri (Benar/Salah), skor langsung, dan ringkasan hasil di akhir sesi |
 | Statistik hafalan | Halaman statistik: jumlah sesi, total jawaban, akurasi, progres per level JLPT, daftar kata yang sering salah, dan riwayat latihan |
@@ -96,7 +96,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Anti-duplikat | Kombinasi `kanji` + `kana` yang sama akan **diperbarui**, bukan digandakan |
 | Filter jenis kosakata | Dropdown **Semua Jenis Kata** di toolbar tabel kamus (sebelah filter level JLPT): 8 jenis kanonik + **Lainnya (belum bergolongan)**; difilter di server (`?jenis=`) sehingga jumlah & pagination akurat, ikut dipakai Export CSV |
 | Ubah jenis kata per baris | Kolom **Jenis Kata** di tabel kamus berupa **dropdown** — pilih jenis baru (8 jenis kanonik) dan perubahan langsung tersimpan (`PATCH /api/words/{id}/jenis`, menerima kunci/alias/label) dengan notifikasi; nilai lama yang tidak kanonik (mis. `Kata Bilangan`) tetap ditampilkan sampai diubah |
-| Hapus entri | Menghapus kosakata (beserta contoh kalimat dan bookmark terkait via `ON DELETE CASCADE`) |
+| Hapus entri | Tombol ikon 🗑 per baris (dengan tooltip & konfirmasi) — menghapus kosakata beserta contoh kalimat dan bookmark terkait via `ON DELETE CASCADE` |
 | Pilih banyak & hapus massal | Kotak centang di tabel kamus (plus pilih-semua per halaman) → bilah **"N kosakata dipilih"** dengan tombol **🗑 Hapus terpilih**; contoh kalimat & bookmark ikut terhapus |
 | Manajemen pengguna | Tab **Pengguna** di dashboard admin: daftar akun + jumlah kata tersimpan, koleksi pribadi, sesi kuis, akurasi; tombol jadikan admin/pengguna dan hapus akun |
 | Progres belajar pengguna | Kartu ringkas (total pengguna · aktif 7 hari terakhir · rata-rata akurasi), kolom **Progres** berisi bar "kata dikuasai / kata disimpan" (dikuasai = pernah dijawab benar di kuis) + akurasi + terakhir aktif, filter status (Semua / Pernah aktif / Belum mulai) dan urut "paling aktif"; tombol **Lihat progres** membuka modal rinci: ringkasan, progres per level JLPT, 5 kata paling sering salah, dan 5 sesi terakhir (kuis kamus & latihan koleksi) |
@@ -523,7 +523,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), kolom `jenis` + alias + `default_jenis` + ringkasan `per_jenis`, template CSV, CRUD kata |
 
-Status terakhir: **176 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, info kanji pada indeks kanji, pengisian otomatis kanji_info dari data bawaan, ubah jenis kata per baris + filter jenis kosakata di panel admin, kuis pra-login untuk pengunjung, serta progres belajar pengguna di manajemen pengguna admin).
+Status terakhir: **181 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, info kanji pada indeks kanji, pengisian otomatis kanji_info dari data bawaan, ubah jenis kata per baris + filter jenis kosakata di panel admin, kuis pra-login untuk pengunjung, progres belajar pengguna di manajemen pengguna admin, furigana contoh kalimat, serta urutan relevansi pencarian).
 
 ## Membuat Akun Admin
 
@@ -681,6 +681,25 @@ python3 scripts/ekspor_kanji_info.py   # tulis ulang backend/app/data/kanji_info
 ```
 
 commit `backend/app/data/kanji_info.csv` agar deploy berikutnya ikut membawa data terbaru.
+
+### Furigana contoh kalimat
+
+Contoh kalimat berkanji diberi **furigana** (token ruby `[["漢字","かんじ"], ...]`) di kolom
+`examples.sentence_ruby` (kolom ditambahkan otomatis oleh migrasi di `main.py`). Data dibuat
+skrip `scripts/buat_furigana_contoh.py` memakai **fugashi + unidic-lite** (analisis morfologi
+Jepang) — kalimat murni hiragana tidak dikonversi (menghindari salah kanji):
+
+```bash
+# persiapan sekali (di luar dependensi backend)
+uv venv /tmp/furi-env && uv pip install --python /tmp/furi-env/bin/python fugashi unidic-lite
+/tmp/furi-env/bin/python scripts/buat_furigana_contoh.py            # simulasi
+/tmp/furi-env/bin/python scripts/buat_furigana_contoh.py --terapkan # tulis DB + data bawaan
+```
+
+`--terapkan` juga menulis `backend/app/data/furigana_contoh.csv` (4.354 kalimat unik, ±585 KB)
+yang otomatis mengisi `sentence_ruby` yang masih kosong saat backend start di database baru
+(log: `Migrasi: furigana contoh kalimat diisi dari data bawaan (N kalimat)`). Hasil saat ini:
+**4.462 dari 4.470** contoh berkanji mendapat furigana (8 kalimat bervariasi garis miring dilewati).
 
 ---
 
