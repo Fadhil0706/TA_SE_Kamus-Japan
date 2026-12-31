@@ -111,6 +111,27 @@ def is_kanji_char(char: str) -> bool:
 # ==========================================
 
 
+def _filter_jenis(query, jenis: Optional[str]):
+    """Filter kolom part_of_speech untuk filter jenis kosakata di panel admin.
+
+    jenis bisa berupa kunci kanonik ('benda', 'kerja-1'), alias ('godan'), label
+    ('Kata Kerja (Gol 1)'), atau 'lainnya' (semua di luar 8 jenis kanonik).
+    """
+    if not jenis or not jenis.strip():
+        return query
+    if jenis.strip().lower() == "lainnya":
+        return query.filter(
+            or_(
+                Word.part_of_speech.is_(None),
+                Word.part_of_speech == "",
+                ~Word.part_of_speech.in_(list(JENIS.values())),
+            )
+        )
+    kunci = ke_key(jenis)
+    label = JENIS[kunci] if kunci else jenis.strip()
+    return query.filter(Word.part_of_speech == label)
+
+
 @router.get("/", response_model=PaginatedWordsResponse)
 def search_words(
     q: Optional[str] = Query(None, description="Cari Kanji, Kana, Romaji, atau Arti"),
@@ -118,6 +139,10 @@ def search_words(
     pos: Optional[str] = Query(
         None,
         description="Filter jenis kata: noun, adj-i, adj-na, verb-1, verb-2, verb-3, jidoshi, tadoshi",
+    ),
+    jenis: Optional[str] = Query(
+        None,
+        description="Filter jenis kosakata kanonik (benda, sifat-i, sifat-na, kerja-1, kerja-2, kerja-3, jidoshi, tadoshi) atau 'lainnya'",
     ),
     sort: str = Query("newest", description="Urutan: newest, az, level, strokes"),
     strokes_min: Optional[int] = Query(None, ge=1, le=40, description="Goresan minimal"),
@@ -146,6 +171,8 @@ def search_words(
         query = query.filter(
             or_(*[Word.part_of_speech.ilike(f"%{kw}%") for kw in POS_KEYWORDS[pos]])
         )
+
+    query = _filter_jenis(query, jenis)
 
     needs_strokes = bool(strokes_min or strokes_max) or sort == "strokes"
     if needs_strokes:
@@ -221,6 +248,7 @@ def export_words_csv(
     q: Optional[str] = Query(None, description="Filter pencarian (opsional)"),
     jlpt: Optional[str] = Query(None, description="Filter level JLPT (opsional)"),
     pos: Optional[str] = Query(None, description="Filter jenis kata (opsional)"),
+    jenis: Optional[str] = Query(None, description="Filter jenis kosakata kanonik / 'lainnya' (opsional)"),
     db: Session = Depends(get_db),
     admin: User = Depends(get_current_admin),
 ):
@@ -249,6 +277,8 @@ def export_words_csv(
         query = query.filter(
             or_(*[Word.part_of_speech.ilike(f"%{kw}%") for kw in POS_KEYWORDS[pos]])
         )
+
+    query = _filter_jenis(query, jenis)
 
     words = query.order_by(Word.id.asc()).all()
 

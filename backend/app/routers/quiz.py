@@ -1,5 +1,6 @@
 """Endpoint kuis: menyimpan hasil latihan dan menghitung statistik hafalan."""
 
+import random
 from datetime import datetime
 from typing import List, Optional
 
@@ -18,6 +19,21 @@ VALID_JLPT = {"N5", "N4", "N3", "N2", "N1", "Umum"}
 
 
 # --- Schemas ---
+class PraKuisSoal(BaseModel):
+    id: int
+    kanji: Optional[str] = None
+    kana: str
+    romaji: str
+    jlpt_level: str
+    pilihan: List[str]
+    jawaban: int
+
+
+class PraKuisResponse(BaseModel):
+    total: int
+    items: List[PraKuisSoal]
+
+
 class QuizAnswerIn(BaseModel):
     word_id: int
     is_correct: bool
@@ -84,6 +100,46 @@ def _summary(session: QuizSession) -> dict:
 
 
 # --- Endpoints ---
+@router.get("/pra-login", response_model=PraKuisResponse)
+def pra_kuis(db: Session = Depends(get_db)):
+    """Kuis pra-login: 5 soal pilihan ganda ringan untuk pengunjung yang belum mendaftar.
+
+    Publik (tanpa token), tidak menyimpan sesi/skor. Soal diambil acak dari kosakata
+    level N5 (fallback semua level bila kurang), tiap soal 4 opsi arti Indonesia.
+    """
+    kandidat = (
+        db.query(Word)
+        .filter(Word.meaning_id.isnot(None), Word.meaning_id != "")
+        .all()
+    )
+    if not kandidat:
+        return {"total": 0, "items": []}
+
+    pilihan_kata = [w for w in kandidat if w.jlpt_level == "N5"]
+    if len(pilihan_kata) < 5:
+        pilihan_kata = kandidat
+
+    makna_unik = list({w.meaning_id for w in kandidat})
+    items = []
+    for kata in random.sample(pilihan_kata, k=min(5, len(pilihan_kata))):
+        pengecoh = [m for m in makna_unik if m != kata.meaning_id]
+        random.shuffle(pengecoh)
+        opsi = [kata.meaning_id] + pengecoh[:3]
+        random.shuffle(opsi)
+        items.append(
+            {
+                "id": kata.id,
+                "kanji": kata.kanji,
+                "kana": kata.kana,
+                "romaji": kata.romaji,
+                "jlpt_level": kata.jlpt_level,
+                "pilihan": opsi,
+                "jawaban": opsi.index(kata.meaning_id),
+            }
+        )
+    return {"total": len(items), "items": items}
+
+
 @router.post(
     "/sessions", response_model=QuizSessionSummary, status_code=status.HTTP_201_CREATED
 )
