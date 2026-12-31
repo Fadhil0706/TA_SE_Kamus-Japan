@@ -163,7 +163,7 @@ export default function CsvUploader({ onUploadSuccess }) {
             value={jenisDefault}
             onChange={(e) => setJenisDefault(e.target.value)}
           >
-            <option value="">— ikuti kolom part_of_speech di file (perilaku lama) —</option>
+            <option value="">— ikuti part_of_speech di file —</option>
             {JENIS_OPTIONS.map((j) => (
               <option key={j.value} value={j.value}>
                 {j.label}
