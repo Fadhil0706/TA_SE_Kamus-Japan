@@ -81,6 +81,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Mode gelap | Tema gelap mengikuti pengaturan sistem, bisa diganti manual lewat tombol di navbar |
 | PWA | Bisa dipasang seperti aplikasi (manifest + service worker); halaman tetap terbuka saat offline, data API selalu diambil segar |
 | Daftar Kanji (漢字一覧) | Halaman daftar kanji bergaya kartu: **pencarian** (kanji / onyomi & kunyomi kana / romaji / arti), **chip filter level** Semua–N5–N1, penghitung "N Kanji ditemukan", tiap kartu menampilkan kanji besar, arti utama, Onyomi, Kunyomi, dan badge level. Klik kartu → semua kosakata yang memuat kanji itu (lalu klik kanji pada kartu kata untuk animasi goresan) |
+| Kuis pra-login (layar tamu) | Pengunjung yang belum login tidak langsung melihat kamus: beranda menampilkan sambutan + **5 soal pilihan ganda** (kanji/kana → arti, level N5) dengan umpan balik instan per soal, skor akhir, tombol **↺ Coba kuisnya lagi**, lalu ajakan **Daftar Gratis / Masuk**; kuis diingat per browser (`localStorage`) sehingga kunjungan berikutnya langsung ke layar ajakan; setelah login kamus penuh terbuka |
 | Pencarian tahan sesi | Token JWT disimpan di browser; bila kedaluwarsa, aplikasi memberi tahu dan mengarahkan ke halaman login |
 | Responsif | Tata letak menyesuaikan desktop, tablet, dan ponsel |
 
@@ -93,6 +94,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Unduh template CSV | Endpoint menyediakan template kolom yang siap diisi |
 | Export CSV | Mengunduh seluruh kamus (atau hasil filter) dalam format yang **sama persis** dengan template import, jadi bisa langsung diunggah kembali |
 | Anti-duplikat | Kombinasi `kanji` + `kana` yang sama akan **diperbarui**, bukan digandakan |
+| Filter jenis kosakata | Dropdown **Semua Jenis Kata** di toolbar tabel kamus (sebelah filter level JLPT): 8 jenis kanonik + **Lainnya (belum bergolongan)**; difilter di server (`?jenis=`) sehingga jumlah & pagination akurat, ikut dipakai Export CSV |
 | Ubah jenis kata per baris | Kolom **Jenis Kata** di tabel kamus berupa **dropdown** — pilih jenis baru (8 jenis kanonik) dan perubahan langsung tersimpan (`PATCH /api/words/{id}/jenis`, menerima kunci/alias/label) dengan notifikasi; nilai lama yang tidak kanonik (mis. `Kata Bilangan`) tetap ditampilkan sampai diubah |
 | Hapus entri | Menghapus kosakata (beserta contoh kalimat dan bookmark terkait via `ON DELETE CASCADE`) |
 | Pilih banyak & hapus massal | Kotak centang di tabel kamus (plus pilih-semua per halaman) → bilah **"N kosakata dipilih"** dengan tombol **🗑 Hapus terpilih**; contoh kalimat & bookmark ikut terhapus |
@@ -295,12 +297,12 @@ Base URL: `http://127.0.0.1:8000/api`
 
 | Method | Endpoint | Akses | Keterangan |
 | --- | --- | --- | --- |
-| GET | `/` | Publik | Pencarian berhalaman (`q`, `jlpt`, `page`, `limit`) |
+| GET | `/` | Publik | Pencarian berhalaman (`q`, `jlpt`, `pos`, `jenis`, `sort`, `strokes_min`/`strokes_max`, `page`, `limit`). `jenis` menerima kunci kanonik (`benda`, `sifat-i`, `sifat-na`, `kerja-1/2/3`, `jidoshi`, `tadoshi`), alias (`godan`), label, atau `lainnya` (di luar 8 jenis) |
 | GET | `/{word_id}` | Publik | Detail satu kosakata beserta contoh kalimat |
 | GET | `/kanji-index` | Publik | Indeks seluruh kanji: `kanji`, `count`, `arti` (Bahasa Indonesia), `onyomi[]`, `kunyomi[]`, `jlpt_level`, `stroke_count` |
 | GET | `/kanji/{karakter}` | Publik | Semua kosakata yang memuat kanji tersebut |
 | GET | `/admin/template-csv` | Publik | Unduh template CSV import (kolom `kanji, kana, romaji, meaning_id, part_of_speech, jenis, jlpt_level, example_jp, example_romaji, example_id`) |
-| GET | `/admin/export-csv` | Admin | Ekspor kamus ke CSV (format identik dengan template import) |
+| GET | `/admin/export-csv` | Admin | Ekspor kamus ke CSV (format identik dengan template import); mendukung filter `q`, `jlpt`, `pos`, `jenis` |
 | POST | `/admin/import-csv` | Admin | Import massal dari file CSV; field multipart opsional `default_jenis` (kunci kanonik `benda`, `sifat-i`, `sifat-na`, `kerja-1`, `kerja-2`, `kerja-3`, `jidoshi`, `tadoshi`) untuk baris yang kolom `jenis`-nya kosong. Respons memuat `per_jenis` (8 jenis + `lainnya`) dan `jenis_default` |
 | POST | `/` | Admin | Tambah satu kosakata |
 | PUT | `/{word_id}` | Admin | Perbarui kosakata |
@@ -342,6 +344,7 @@ Base URL: `http://127.0.0.1:8000/api`
 
 | Method | Endpoint | Akses | Keterangan |
 | --- | --- | --- | --- |
+| GET | `/pra-login` | Publik | Kuis pra-login: 5 soal pilihan ganda acak (`id`, `kanji`, `kana`, `romaji`, `jlpt_level`, `pilihan[4]`, `jawaban` = indeks benar) dari kosakata N5; tidak menyimpan sesi/skor |
 | POST | `/sessions` | Login | Menyimpan satu sesi latihan (`answers: [{word_id, is_correct}]`) |
 | GET | `/sessions` | Login | Riwayat sesi latihan (terbaru dulu) |
 | GET | `/stats` | Login | Total, akurasi, progres per JLPT, kata tersulit, sesi terakhir |
@@ -518,7 +521,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), kolom `jenis` + alias + `default_jenis` + ringkasan `per_jenis`, template CSV, CRUD kata |
 
-Status terakhir: **165 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, info kanji pada indeks kanji, pengisian otomatis kanji_info dari data bawaan, dan ubah jenis kata per baris di panel admin).
+Status terakhir: **172 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, info kanji pada indeks kanji, pengisian otomatis kanji_info dari data bawaan, ubah jenis kata per baris + filter jenis kosakata di panel admin, serta kuis pra-login untuk pengunjung).
 
 ## Membuat Akun Admin
 
