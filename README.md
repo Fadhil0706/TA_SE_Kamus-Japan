@@ -99,6 +99,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Hapus entri | Menghapus kosakata (beserta contoh kalimat dan bookmark terkait via `ON DELETE CASCADE`) |
 | Pilih banyak & hapus massal | Kotak centang di tabel kamus (plus pilih-semua per halaman) → bilah **"N kosakata dipilih"** dengan tombol **🗑 Hapus terpilih**; contoh kalimat & bookmark ikut terhapus |
 | Manajemen pengguna | Tab **Pengguna** di dashboard admin: daftar akun + jumlah kata tersimpan, koleksi pribadi, sesi kuis, akurasi; tombol jadikan admin/pengguna dan hapus akun |
+| Progres belajar pengguna | Kartu ringkas (total pengguna · aktif 7 hari terakhir · rata-rata akurasi), kolom **Progres** berisi bar "kata dikuasai / kata disimpan" (dikuasai = pernah dijawab benar di kuis) + akurasi + terakhir aktif, filter status (Semua / Pernah aktif / Belum mulai) dan urut "paling aktif"; tombol **Lihat progres** membuka modal rinci: ringkasan, progres per level JLPT, 5 kata paling sering salah, dan 5 sesi terakhir (kuis kamus & latihan koleksi) |
 | Pengaman peran | Admin tidak bisa menurunkan atau menghapus akunnya sendiri, dan sistem menolak bila admin terakhir akan hilang |
 
 ### Keamanan Akun
@@ -316,7 +317,8 @@ Base URL: `http://127.0.0.1:8000/api`
 | --- | --- | --- | --- |
 | GET | `/me/profile` | Login | Profil + statistik (bookmark, koleksi, sesi kuis, akurasi) |
 | PUT | `/me/profile` | Login | Ubah nama lengkap, bio, foto profil (data URL) |
-| GET | `/admin/users` | Admin | Daftar pengguna + jumlah aktivitasnya |
+| GET | `/admin/users` | Admin | Daftar pengguna + progres: `bookmarks`, `mastered` (kata pernah benar), `progress` (%), `folders`, `personal_words`, `quiz_sessions`, `personal_sessions`, `accuracy`, `personal_accuracy`, `last_active`; parameter `q`, `status` (`pernah`/`belum` aktif), `sort` (`aktif` = aktivitas terbaru), `page`, `limit`; respons menyertakan `ringkasan` (`total_users`, `aktif_7_hari`, `rata_akurasi`) |
+| GET | `/admin/users/{id}/progress` | Admin | Rincian progres satu pengguna: `ringkasan`, `per_level` (disimpan/dikuasai/dijawab/akurasi per JLPT), `sering_salah` (5 kata), `riwayat` (5 sesi terakhir kuis kamus + latihan koleksi) |
 | PATCH | `/admin/users/{id}` | Admin | Ubah peran (`admin`/`user`) |
 | PATCH | `/me/credentials` | Login | Pengguna/admin mengganti email & password sendiri (wajib `current_password`) |
 | DELETE | `/admin/users/{id}` | Admin | Hapus pengguna beserta seluruh datanya |
@@ -521,7 +523,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), kolom `jenis` + alias + `default_jenis` + ringkasan `per_jenis`, template CSV, CRUD kata |
 
-Status terakhir: **172 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, info kanji pada indeks kanji, pengisian otomatis kanji_info dari data bawaan, ubah jenis kata per baris + filter jenis kosakata di panel admin, serta kuis pra-login untuk pengunjung).
+Status terakhir: **176 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, info kanji pada indeks kanji, pengisian otomatis kanji_info dari data bawaan, ubah jenis kata per baris + filter jenis kosakata di panel admin, kuis pra-login untuk pengunjung, serta progres belajar pengguna di manajemen pengguna admin).
 
 ## Membuat Akun Admin
 
