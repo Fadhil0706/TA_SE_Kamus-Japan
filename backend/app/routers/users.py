@@ -19,6 +19,7 @@ from ..models import (
     Folder,
     PasswordReset,
     PersonalQuizSession,
+    QuizAnswer,
     QuizSession,
     User,
     UserWord,
@@ -516,9 +517,157 @@ class RoleUpdateRequest(BaseModel):
     role: str
 
 
+URUTAN_LEVEL = ["N5", "N4", "N3", "N2", "N1", "Umum"]
+
+
+def _persen(benar: int, total: int) -> float:
+    return round(benar / total * 100, 1) if total else 0.0
+
+
+def _ke_waktu(nilai):
+    if nilai is None or isinstance(nilai, datetime):
+        return nilai
+    try:
+        return datetime.fromisoformat(str(nilai))
+    except ValueError:
+        return None
+
+
+def _iso(nilai) -> Optional[str]:
+    if nilai is None:
+        return None
+    if isinstance(nilai, str):
+        return nilai.replace(" ", "T")
+    return nilai.isoformat()
+
+
+def _hitung_progres(db: Session, ids: List[int]) -> dict:
+    """Hitung agregat progres belajar beberapa pengguna sekaligus (tanpa query per pengguna)."""
+    hasil = {
+        i: {
+            "bookmarks": 0,
+            "folders": 0,
+            "personal_words": 0,
+            "quiz_sessions": 0,
+            "personal_sessions": 0,
+            "total_questions": 0,
+            "correct_answers": 0,
+            "personal_total": 0,
+            "personal_correct": 0,
+            "mastered": 0,
+            "last_active": None,
+        }
+        for i in ids
+    }
+    if not ids:
+        return hasil
+
+    for i, n in (
+        db.query(Bookmark.user_id, func.count(Bookmark.id))
+        .filter(Bookmark.user_id.in_(ids))
+        .group_by(Bookmark.user_id)
+    ):
+        hasil[i]["bookmarks"] = int(n)
+    for i, n in (
+        db.query(Folder.user_id, func.count(Folder.id))
+        .filter(Folder.user_id.in_(ids))
+        .group_by(Folder.user_id)
+    ):
+        hasil[i]["folders"] = int(n)
+    for i, n in (
+        db.query(UserWord.user_id, func.count(UserWord.id))
+        .filter(UserWord.user_id.in_(ids))
+        .group_by(UserWord.user_id)
+    ):
+        hasil[i]["personal_words"] = int(n)
+
+    for i, n, tq, cq in (
+        db.query(
+            QuizSession.user_id,
+            func.count(QuizSession.id),
+            func.coalesce(func.sum(QuizSession.total_questions), 0),
+            func.coalesce(func.sum(QuizSession.correct_answers), 0),
+        )
+        .filter(QuizSession.user_id.in_(ids))
+        .group_by(QuizSession.user_id)
+    ):
+        hasil[i]["quiz_sessions"] = int(n)
+        hasil[i]["total_questions"] = int(tq or 0)
+        hasil[i]["correct_answers"] = int(cq or 0)
+
+    for i, n, tq, cq in (
+        db.query(
+            PersonalQuizSession.user_id,
+            func.count(PersonalQuizSession.id),
+            func.coalesce(func.sum(PersonalQuizSession.total_questions), 0),
+            func.coalesce(func.sum(PersonalQuizSession.correct_answers), 0),
+        )
+        .filter(PersonalQuizSession.user_id.in_(ids))
+        .group_by(PersonalQuizSession.user_id)
+    ):
+        hasil[i]["personal_sessions"] = int(n)
+        hasil[i]["personal_total"] = int(tq or 0)
+        hasil[i]["personal_correct"] = int(cq or 0)
+
+    # "dikuasai" = kata yang pernah dijawab BENAR minimal sekali di kuis kamus
+    for i, n in (
+        db.query(QuizSession.user_id, func.count(func.distinct(QuizAnswer.word_id)))
+        .join(QuizAnswer, QuizAnswer.session_id == QuizSession.id)
+        .filter(QuizSession.user_id.in_(ids), QuizAnswer.is_correct.is_(True))
+        .group_by(QuizSession.user_id)
+    ):
+        hasil[i]["mastered"] = int(n)
+
+    # aktivitas terakhir = waktu paling baru dari sesi kuis kamus / latihan koleksi / simpan bookmark
+    kegiatan = (
+        db.query(
+            QuizSession.user_id.label("uid"), QuizSession.created_at.label("t")
+        )
+        .filter(QuizSession.user_id.in_(ids))
+        .union_all(
+            db.query(PersonalQuizSession.user_id, PersonalQuizSession.created_at).filter(
+                PersonalQuizSession.user_id.in_(ids)
+            ),
+            db.query(Bookmark.user_id, Bookmark.created_at).filter(
+                Bookmark.user_id.in_(ids)
+            ),
+        )
+        .subquery()
+    )
+    for i, t in db.query(kegiatan.c.uid, func.max(kegiatan.c.t)).group_by(kegiatan.c.uid):
+        hasil[i]["last_active"] = t
+
+    return hasil
+
+
+def _baris_pengguna(u: User, p: dict) -> dict:
+    return {
+        "id": u.id,
+        "username": u.username,
+        "email": u.email,
+        "role": u.role,
+        "full_name": u.full_name,
+        "created_at": u.created_at.isoformat() if u.created_at else None,
+        "bookmarks": p["bookmarks"],
+        "personal_words": p["personal_words"],
+        "folders": p["folders"],
+        "quiz_sessions": p["quiz_sessions"],
+        "personal_sessions": p["personal_sessions"],
+        "accuracy": _persen(p["correct_answers"], p["total_questions"]),
+        "personal_accuracy": _persen(p["personal_correct"], p["personal_total"]),
+        "mastered": p["mastered"],
+        "progress": _persen(p["mastered"], p["bookmarks"]),
+        "last_active": _iso(p["last_active"]),
+    }
+
+
 @router.get("/admin/users")
 def daftar_pengguna(
     q: Optional[str] = Query(None, description="Cari username atau email"),
+    status: Optional[str] = Query(
+        None, description="Filter: 'pernah' (pernah latihan) atau 'belum' (belum pernah)"
+    ),
+    sort: str = Query("default", description="Urutan: default (id) atau aktif (aktivitas terbaru)"),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
@@ -529,32 +678,231 @@ def daftar_pengguna(
         kata = f"%{q.strip()}%"
         query = query.filter((User.username.ilike(kata)) | (User.email.ilike(kata)))
 
-    total = query.count()
-    pengguna = (
-        query.order_by(User.id.asc()).offset((page - 1) * limit).limit(limit).all()
-    )
+    if status in {"pernah", "belum"}:
+        # "pernah aktif" = punya minimal satu dari: sesi kuis kamus, latihan koleksi, atau bookmark
+        aktif = (
+            db.query(QuizSession.user_id)
+            .union(
+                db.query(PersonalQuizSession.user_id),
+                db.query(Bookmark.user_id),
+            )
+        )
+        query = query.filter(User.id.in_(aktif) if status == "pernah" else ~User.id.in_(aktif))
 
-    items = []
-    for u in pengguna:
-        sesi = db.query(QuizSession).filter(QuizSession.user_id == u.id).all()
-        total_jawaban = sum(s.total_questions for s in sesi)
-        benar = sum(s.correct_answers for s in sesi)
-        items.append(
-            {
-                "id": u.id,
-                "username": u.username,
-                "email": u.email,
-                "role": u.role,
-                "full_name": u.full_name,
-                "created_at": u.created_at.isoformat() if u.created_at else None,
-                "bookmarks": db.query(Bookmark).filter(Bookmark.user_id == u.id).count(),
-                "personal_words": db.query(UserWord).filter(UserWord.user_id == u.id).count(),
-                "quiz_sessions": len(sesi),
-                "accuracy": round(benar / total_jawaban * 100, 1) if total_jawaban else 0.0,
-            }
+    total = query.count()
+
+    if sort == "aktif":
+        semua = query.order_by(User.id.asc()).all()
+        progres_semua = _hitung_progres(db, [u.id for u in semua])
+        semua.sort(
+            key=lambda u: (_iso(progres_semua[u.id]["last_active"]) or "", -u.id),
+            reverse=True,
+        )
+        halaman = semua[(page - 1) * limit : (page - 1) * limit + limit]
+    else:
+        halaman = (
+            query.order_by(User.id.asc()).offset((page - 1) * limit).limit(limit).all()
         )
 
-    return {"total": total, "page": page, "limit": limit, "items": items}
+    progres = _hitung_progres(db, [u.id for u in halaman])
+    items = [_baris_pengguna(u, progres[u.id]) for u in halaman]
+
+    # ringkasan global (tidak terpengaruh filter/pencarian)
+    semua_user = db.query(User).all()
+    semua_progres = _hitung_progres(db, [u.id for u in semua_user])
+    batas = datetime.now() - timedelta(days=7)
+    aktif_7_hari = 0
+    for p in semua_progres.values():
+        waktu = _ke_waktu(p["last_active"])
+        if waktu and waktu >= batas:
+            aktif_7_hari += 1
+    total_jawaban = sum(p["total_questions"] for p in semua_progres.values())
+    total_benar = sum(p["correct_answers"] for p in semua_progres.values())
+
+    return {
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "items": items,
+        "ringkasan": {
+            "total_users": len(semua_user),
+            "aktif_7_hari": aktif_7_hari,
+            "rata_akurasi": _persen(total_benar, total_jawaban),
+        },
+    }
+
+
+@router.get("/admin/users/{user_id}/progress")
+def progres_pengguna(
+    user_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_current_admin),
+):
+    """Rincian progres belajar satu pengguna untuk modal 'Lihat progres' di panel admin."""
+    target = db.query(User).filter(User.id == user_id).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Pengguna tidak ditemukan")
+
+    p = _hitung_progres(db, [target.id])[target.id]
+
+    # disimpan (bookmark) per level JLPT
+    disimpan = {
+        (lvl or "Umum"): int(n)
+        for lvl, n in db.query(Word.jlpt_level, func.count(Word.id))
+        .join(Bookmark, Bookmark.word_id == Word.id)
+        .filter(Bookmark.user_id == target.id)
+        .group_by(Word.jlpt_level)
+        .all()
+    }
+    # dikuasai (pernah benar) per level JLPT
+    dikuasai = {
+        (lvl or "Umum"): int(n)
+        for lvl, n in db.query(
+            Word.jlpt_level, func.count(func.distinct(QuizAnswer.word_id))
+        )
+        .join(QuizAnswer, QuizAnswer.word_id == Word.id)
+        .join(QuizSession, QuizSession.id == QuizAnswer.session_id)
+        .filter(QuizSession.user_id == target.id, QuizAnswer.is_correct.is_(True))
+        .group_by(Word.jlpt_level)
+        .all()
+    }
+    # dijawab & benar per level JLPT (dari riwayat jawaban kuis)
+    dijawab = {
+        (lvl or "Umum"): int(n)
+        for lvl, n in db.query(Word.jlpt_level, func.count(QuizAnswer.id))
+        .join(QuizAnswer, QuizAnswer.word_id == Word.id)
+        .join(QuizSession, QuizSession.id == QuizAnswer.session_id)
+        .filter(QuizSession.user_id == target.id)
+        .group_by(Word.jlpt_level)
+        .all()
+    }
+    benar_level = {
+        (lvl or "Umum"): int(n)
+        for lvl, n in db.query(Word.jlpt_level, func.count(QuizAnswer.id))
+        .join(QuizAnswer, QuizAnswer.word_id == Word.id)
+        .join(QuizSession, QuizSession.id == QuizAnswer.session_id)
+        .filter(QuizSession.user_id == target.id, QuizAnswer.is_correct.is_(True))
+        .group_by(Word.jlpt_level)
+        .all()
+    }
+    level_ada = [
+        lvl
+        for lvl in URUTAN_LEVEL
+        if disimpan.get(lvl) or dikuasai.get(lvl) or dijawab.get(lvl)
+    ]
+    per_level = [
+        {
+            "level": lvl,
+            "disimpan": disimpan.get(lvl, 0),
+            "dikuasai": dikuasai.get(lvl, 0),
+            "dijawab": dijawab.get(lvl, 0),
+            "akurasi": _persen(benar_level.get(lvl, 0), dijawab.get(lvl, 0)),
+        }
+        for lvl in level_ada
+    ]
+
+    # 5 kata paling sering salah
+    benar_per_kata = dict(
+        db.query(QuizAnswer.word_id, func.count(QuizAnswer.id))
+        .join(QuizSession, QuizSession.id == QuizAnswer.session_id)
+        .filter(QuizSession.user_id == target.id, QuizAnswer.is_correct.is_(True))
+        .group_by(QuizAnswer.word_id)
+        .all()
+    )
+    salah_q = (
+        db.query(
+            Word.id,
+            Word.kanji,
+            Word.kana,
+            Word.meaning_id,
+            func.count(QuizAnswer.id).label("salah"),
+        )
+        .join(QuizAnswer, QuizAnswer.word_id == Word.id)
+        .join(QuizSession, QuizSession.id == QuizAnswer.session_id)
+        .filter(QuizSession.user_id == target.id, QuizAnswer.is_correct.is_(False))
+        .group_by(Word.id, Word.kanji, Word.kana, Word.meaning_id)
+        .order_by(func.count(QuizAnswer.id).desc(), Word.id.asc())
+        .limit(5)
+        .all()
+    )
+    sering_salah = [
+        {
+            "word_id": wid,
+            "kanji": kanji,
+            "kana": kana,
+            "meaning_id": arti,
+            "salah": int(salah),
+            "benar": int(benar_per_kata.get(wid, 0)),
+        }
+        for wid, kanji, kana, arti, salah in salah_q
+    ]
+
+    # riwayat 5 sesi terakhir (kuis kamus + latihan koleksi pribadi)
+    riwayat = []
+    for sesi in (
+        db.query(QuizSession)
+        .filter(QuizSession.user_id == target.id)
+        .order_by(QuizSession.created_at.desc(), QuizSession.id.desc())
+        .limit(5)
+        .all()
+    ):
+        riwayat.append(
+            {
+                "jenis": "kamus",
+                "label": f"Kuis kamus {sesi.jlpt_level}"
+                if sesi.jlpt_level
+                else "Kuis kamus (semua level)",
+                "total": sesi.total_questions,
+                "benar": sesi.correct_answers,
+                "akurasi": _persen(sesi.correct_answers, sesi.total_questions),
+                "created_at": _iso(sesi.created_at),
+            }
+        )
+    for sesi in (
+        db.query(PersonalQuizSession)
+        .filter(PersonalQuizSession.user_id == target.id)
+        .order_by(PersonalQuizSession.created_at.desc(), PersonalQuizSession.id.desc())
+        .limit(5)
+        .all()
+    ):
+        riwayat.append(
+            {
+                "jenis": "koleksi",
+                "label": sesi.folder_name or "Latihan koleksi pribadi",
+                "total": sesi.total_questions,
+                "benar": sesi.correct_answers,
+                "akurasi": _persen(sesi.correct_answers, sesi.total_questions),
+                "created_at": _iso(sesi.created_at),
+            }
+        )
+    riwayat.sort(key=lambda r: r["created_at"] or "", reverse=True)
+    riwayat = riwayat[:5]
+
+    return {
+        "user": {
+            "id": target.id,
+            "username": target.username,
+            "email": target.email,
+            "role": target.role,
+            "full_name": target.full_name,
+            "created_at": _iso(target.created_at),
+        },
+        "ringkasan": {
+            "bookmarks": p["bookmarks"],
+            "mastered": p["mastered"],
+            "progress": _persen(p["mastered"], p["bookmarks"]),
+            "folders": p["folders"],
+            "personal_words": p["personal_words"],
+            "quiz_sessions": p["quiz_sessions"],
+            "personal_sessions": p["personal_sessions"],
+            "accuracy": _persen(p["correct_answers"], p["total_questions"]),
+            "personal_accuracy": _persen(p["personal_correct"], p["personal_total"]),
+            "last_active": _iso(p["last_active"]),
+        },
+        "per_level": per_level,
+        "sering_salah": sering_salah,
+        "riwayat": riwayat,
+    }
 
 
 @router.patch("/admin/users/{user_id}")
