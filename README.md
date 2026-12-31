@@ -93,6 +93,7 @@ NihonggoHub menggabungkan semua itu dalam satu aplikasi:
 | Unduh template CSV | Endpoint menyediakan template kolom yang siap diisi |
 | Export CSV | Mengunduh seluruh kamus (atau hasil filter) dalam format yang **sama persis** dengan template import, jadi bisa langsung diunggah kembali |
 | Anti-duplikat | Kombinasi `kanji` + `kana` yang sama akan **diperbarui**, bukan digandakan |
+| Ubah jenis kata per baris | Kolom **Jenis Kata** di tabel kamus berupa **dropdown** — pilih jenis baru (8 jenis kanonik) dan perubahan langsung tersimpan (`PATCH /api/words/{id}/jenis`, menerima kunci/alias/label) dengan notifikasi; nilai lama yang tidak kanonik (mis. `Kata Bilangan`) tetap ditampilkan sampai diubah |
 | Hapus entri | Menghapus kosakata (beserta contoh kalimat dan bookmark terkait via `ON DELETE CASCADE`) |
 | Pilih banyak & hapus massal | Kotak centang di tabel kamus (plus pilih-semua per halaman) → bilah **"N kosakata dipilih"** dengan tombol **🗑 Hapus terpilih**; contoh kalimat & bookmark ikut terhapus |
 | Manajemen pengguna | Tab **Pengguna** di dashboard admin: daftar akun + jumlah kata tersimpan, koleksi pribadi, sesi kuis, akurasi; tombol jadikan admin/pengguna dan hapus akun |
@@ -303,6 +304,7 @@ Base URL: `http://127.0.0.1:8000/api`
 | POST | `/admin/import-csv` | Admin | Import massal dari file CSV; field multipart opsional `default_jenis` (kunci kanonik `benda`, `sifat-i`, `sifat-na`, `kerja-1`, `kerja-2`, `kerja-3`, `jidoshi`, `tadoshi`) untuk baris yang kolom `jenis`-nya kosong. Respons memuat `per_jenis` (8 jenis + `lainnya`) dan `jenis_default` |
 | POST | `/` | Admin | Tambah satu kosakata |
 | PUT | `/{word_id}` | Admin | Perbarui kosakata |
+| PATCH | `/{word_id}/jenis` | Admin | Ubah jenis kata (`part_of_speech`) satu kosakata; body `{"jenis": "kerja-1"}` (kunci/alias/label) → 400 bila jenis tidak dikenal, 404 bila kata tidak ada |
 | DELETE | `/{word_id}` | Admin | Hapus kosakata |
 | POST | `/admin/batch-delete` | Admin | Hapus banyak kosakata sekaligus (body `{word_ids: [...]}`) |
 
@@ -516,7 +518,7 @@ uv run pytest      # menjalankan seluruh test
 | `tests/test_bookmarks.py` | Toggle bookmark, daftar hafalan, isolasi data antar user, cascade saat kata dihapus admin |
 | `tests/test_admin.py` | Hak akses admin, import CSV (valid, upsert tanpa duplikat, baris tidak lengkap, header salah), kolom `jenis` + alias + `default_jenis` + ringkasan `per_jenis`, template CSV, CRUD kata |
 
-Status terakhir: **161 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, info kanji pada indeks kanji, dan pengisian otomatis kanji_info dari data bawaan).
+Status terakhir: **165 passed** (termasuk kuis/statistik, filter lanjutan, lupa password + SMTP, ekspor CSV, koleksi pribadi + folder bersarang, aksi massal, profil + avatar, manajemen pengguna, pembatas percobaan login, ekspor koleksi pribadi, klasifikasi golongan kata kerja otomatis saat impor, kolom `jenis` + jenis bawaan saat impor, pemetaan alias jenis kata, pengaturan email/password sendiri di halaman profil, info kanji pada indeks kanji, pengisian otomatis kanji_info dari data bawaan, dan ubah jenis kata per baris di panel admin).
 
 ## Membuat Akun Admin
 
