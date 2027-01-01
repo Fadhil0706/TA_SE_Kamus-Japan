@@ -1,13 +1,14 @@
 import csv
 import io
 import json
+import time
 from datetime import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import case, func, or_
+from sqlalchemy import case, func, or_, text
 from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_admin
@@ -21,8 +22,6 @@ router = APIRouter()
 
 VALID_JLPT = {"N5", "N4", "N3", "N2", "N1", "Umum"}
 
-# Pemetaan jenis kata -> kata kunci pada kolom part_of_speech.
-# Dipakai agar filter berjalan di server (akurat untuk semua halaman, bukan hanya yang tampil).
 POS_KEYWORDS = {
     "noun": ["benda", "noun", "meishi"],
     "adj-i": ["sifat-i", "sifat - i", "i-adj", "keiyoushi"],
@@ -30,12 +29,41 @@ POS_KEYWORDS = {
     "verb-1": ["gol 1", "gol. 1", "golongan 1", "kel 1", "kelompok 1", "godan", "grup 1"],
     "verb-2": ["gol 2", "gol. 2", "golongan 2", "kel 2", "kelompok 2", "ichidan", "grup 2"],
     "verb-3": ["gol 3", "gol. 3", "golongan 3", "kel 3", "kelompok 3", "irregular", "grup 3"],
-    # Ejaan data bisa "Jidoushi"/"Tadoushi" (pakai u) — sertakan kedua bentuk
     "jidoshi": ["jidoshi", "jidoushi", "intransitif", "intransitive", "自動詞"],
     "tadoshi": ["tadoshi", "tadoushi", "transitif", "transitive", "他動詞"],
 }
 
 SORT_OPTIONS = {"newest", "az", "level", "strokes"}
+
+# --- Cache TTL ringan di memori proses (cocok untuk single-worker Uvicorn) ---
+_TOTAL_CACHE: dict[tuple, tuple[float, int]] = {}
+_KANJI_INDEX_CACHE: tuple[float, dict] | None = None
+_TOTAL_TTL_SEC = 60.0
+_KANJI_TTL_SEC = 600.0
+
+
+def _get_cached_total(key: tuple) -> Optional[int]:
+    entry = _TOTAL_CACHE.get(key)
+    if not entry:
+        return None
+    expires_at, value = entry
+    if time.monotonic() > expires_at:
+        _TOTAL_CACHE.pop(key, None)
+        return None
+    return value
+
+
+def _set_cached_total(key: tuple, value: int) -> None:
+    if len(_TOTAL_CACHE) > 2000:
+        _TOTAL_CACHE.clear()
+    _TOTAL_CACHE[key] = (time.monotonic() + _TOTAL_TTL_SEC, value)
+
+
+def invalidate_words_cache() -> None:
+    """Dipanggil saat admin menambah/mengubah/menghapus/mengimpor kosakata."""
+    global _KANJI_INDEX_CACHE
+    _TOTAL_CACHE.clear()
+    _KANJI_INDEX_CACHE = None
 
 
 # --- Pydantic Schemas ---
@@ -125,11 +153,6 @@ class KanjiWordsResponse(BaseModel):
 
 
 def _kata_ringkas(db: Session, kata_kata: List[Word]) -> List[dict]:
-    """Serialisasi kata untuk daftar/pencarian: 1 contoh utama + jumlah_contoh total.
-
-    Dengan ~25 contoh per kata, mengirim semua contoh pada daftar 20 kata akan membuat
-    respons sangat besar; contoh lainnya diambil lewat GET /api/words/{id}/examples.
-    """
     ids = [w.id for w in kata_kata]
     if not ids:
         return []
@@ -170,7 +193,6 @@ def _kata_ringkas(db: Session, kata_kata: List[Word]) -> List[dict]:
 
 
 def _kata_lengkap(word: Word) -> dict:
-    """Satu kata dengan SEMUA contoh kalimat (untuk detail / hasil tambah-ubah)."""
     contoh = sorted(word.examples, key=lambda e: e.id or 0)
     return {
         "id": word.id,
@@ -186,22 +208,11 @@ def _kata_lengkap(word: Word) -> dict:
 
 
 def is_kanji_char(char: str) -> bool:
-    """True bila karakter berada di blok Kanji (CJK Unified Ideographs)."""
     code = ord(char)
     return 0x4E00 <= code <= 0x9FFF or 0x3400 <= code <= 0x4DBF
 
 
-# ==========================================
-# ENDPOINT PUBLIK / USER (PENCARIAN & DETAIL)
-# ==========================================
-
-
 def _filter_jenis(query, jenis: Optional[str]):
-    """Filter kolom part_of_speech untuk filter jenis kosakata di panel admin.
-
-    jenis bisa berupa kunci kanonik ('benda', 'kerja-1'), alias ('godan'), label
-    ('Kata Kerja (Gol 1)'), atau 'lainnya' (semua di luar 8 jenis kanonik).
-    """
     if not jenis or not jenis.strip():
         return query
     if jenis.strip().lower() == "lainnya":
@@ -239,43 +250,50 @@ def search_words(
     query = db.query(Word)
 
     urut_relevansi = None
+    use_fulltext = False
+    ft_query = ""
     if q and q.strip():
         kata = q.strip()
+        prefix = f"{kata}%"
         keyword = f"%{kata}%"
+        kecil = kata.lower()
+
+        tokens = [t for t in kata.split() if t]
+        can_ft = len(kata) >= 3 and all(t.isascii() and t.isalnum() for t in tokens)
+        if can_ft:
+            use_fulltext = True
+            ft_query = " ".join(f"+{t}*" for t in tokens)
+            meaning_filter = text("MATCH(meaning_id) AGAINST (:ft_q IN BOOLEAN MODE)")
+        else:
+            meaning_filter = Word.meaning_id.ilike(keyword)
+
         query = query.filter(
             or_(
-                Word.kanji.ilike(keyword),
-                Word.kana.ilike(keyword),
-                Word.romaji.ilike(keyword),
-                Word.meaning_id.ilike(keyword),
+                Word.kanji.like(prefix),
+                Word.kana.like(prefix),
+                Word.romaji.like(prefix),
+                meaning_filter,
             )
         )
-        # Urutan relevansi (paling atas = paling sesuai kata yang dicari):
-        # 0 kata persis · 1 awalan kanji/kana/romaji · 2 arti persis ·
-        # 3 awalan arti · 4 mengandung di tengah kata · 5 mengandung di arti
-        kecil = kata.lower()
+        if use_fulltext:
+            query = query.params(ft_q=ft_query)
+
         persis_kata = or_(
             func.lower(func.coalesce(Word.kanji, "")) == kecil,
             func.lower(Word.kana) == kecil,
             func.lower(Word.romaji) == kecil,
         )
         awalan_kata = or_(
-            Word.kanji.ilike(f"{kata}%"),
-            Word.kana.ilike(f"{kata}%"),
-            Word.romaji.ilike(f"{kata}%"),
-        )
-        mengandung_kata = or_(
-            Word.kanji.ilike(keyword),
-            Word.kana.ilike(keyword),
-            Word.romaji.ilike(keyword),
+            Word.kanji.like(prefix),
+            Word.kana.like(prefix),
+            Word.romaji.like(prefix),
         )
         urut_relevansi = case(
             (persis_kata, 0),
             (awalan_kata, 1),
             (func.lower(Word.meaning_id) == kecil, 2),
-            (Word.meaning_id.ilike(f"{kata}%"), 3),
-            (mengandung_kata, 4),
-            else_=5,
+            (Word.meaning_id.like(prefix), 3),
+            else_=4,
         )
 
     if jlpt and jlpt in VALID_JLPT:
@@ -296,7 +314,21 @@ def search_words(
         if strokes_max:
             query = query.filter(WordStroke.strokes <= strokes_max)
 
-    total = query.count()
+    cache_key = (
+        (q or "").strip().lower(),
+        jlpt if jlpt in VALID_JLPT else "",
+        pos if pos in POS_KEYWORDS else "",
+        (jenis or "").strip().lower(),
+        strokes_min,
+        strokes_max,
+    )
+    cached_total = _get_cached_total(cache_key)
+    if cached_total is not None:
+        total = cached_total
+    else:
+        total = query.count()
+        _set_cached_total(cache_key, total)
+
     offset = (page - 1) * limit
 
     if sort == "az":
@@ -322,7 +354,6 @@ def search_words(
 
 @router.get("/admin/template-csv")
 def download_csv_template():
-    """Mengunduh file template CSV siap pakai untuk Admin."""
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow([
@@ -350,7 +381,6 @@ def download_csv_template():
         "Saya makan sarapan.",
     ])
 
-    # Tambahkan BOM UTF-8 agar tidak berantakan jika dibuka langsung di Microsoft Excel
     csv_bytes = ("\ufeff" + output.getvalue()).encode("utf-8")
     return StreamingResponse(
         io.BytesIO(csv_bytes),
@@ -361,18 +391,13 @@ def download_csv_template():
 
 @router.get("/admin/export-csv")
 def export_words_csv(
-    q: Optional[str] = Query(None, description="Filter pencarian (opsional)"),
-    jlpt: Optional[str] = Query(None, description="Filter level JLPT (opsional)"),
-    pos: Optional[str] = Query(None, description="Filter jenis kata (opsional)"),
-    jenis: Optional[str] = Query(None, description="Filter jenis kosakata kanonik / 'lainnya' (opsional)"),
+    q: Optional[str] = Query(None),
+    jlpt: Optional[str] = Query(None),
+    pos: Optional[str] = Query(None),
+    jenis: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     admin: User = Depends(get_current_admin),
 ):
-    """Ekspor kamus ke CSV dengan format yang sama seperti template import.
-
-    Hasilnya bisa langsung diunggah kembali lewat Import CSV — kata yang sudah ada
-    akan diperbarui, contoh kalimat tidak terduplikasi.
-    """
     query = db.query(Word).options(joinedload(Word.examples))
 
     if q and q.strip():
@@ -395,67 +420,56 @@ def export_words_csv(
         )
 
     query = _filter_jenis(query, jenis)
-
     words = query.order_by(Word.id.asc()).all()
 
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(
-        [
-            "kanji",
-            "kana",
-            "romaji",
-            "meaning_id",
-            "part_of_speech",
-            "jenis",
-            "jlpt_level",
-            "example_jp",
-            "example_romaji",
-            "example_id",
-        ]
-    )
+    writer.writerow([
+        "kanji",
+        "kana",
+        "romaji",
+        "meaning_id",
+        "part_of_speech",
+        "jenis",
+        "jlpt_level",
+        "example_jp",
+        "example_romaji",
+        "example_id",
+    ])
 
     contoh_total = 0
     for word in words:
         contoh = word.examples or []
         if not contoh:
-            # Kata tanpa contoh tetap diekspor (kolom contoh dikosongkan)
-            writer.writerow(
-                [
-                    word.kanji or "",
-                    word.kana,
-                    word.romaji,
-                    word.meaning_id,
-                    word.part_of_speech or "",
-                    ke_key(word.part_of_speech) or "",
-                    word.jlpt_level,
-                    "",
-                    "",
-                    "",
-                ]
-            )
+            writer.writerow([
+                word.kanji or "",
+                word.kana,
+                word.romaji,
+                word.meaning_id,
+                word.part_of_speech or "",
+                ke_key(word.part_of_speech) or "",
+                word.jlpt_level,
+                "",
+                "",
+                "",
+            ])
             continue
 
-        # Satu baris per contoh kalimat: importer akan upsert kata yang sama
-        # dan menambahkan contohnya, jadi seluruh contoh ikut tersimpan.
         for example in contoh:
             contoh_total += 1
-            writer.writerow(
-                [
-                    word.kanji or "",
-                    word.kana,
-                    word.romaji,
-                    word.meaning_id,
-                    word.part_of_speech or "",
-                    ke_key(word.part_of_speech) or "",
-                    word.jlpt_level,
-                    example.sentence_jp,
-                    example.sentence_romaji or "",
-                    example.sentence_id,
-                ]
-            )
+            writer.writerow([
+                word.kanji or "",
+                word.kana,
+                word.romaji,
+                word.meaning_id,
+                word.part_of_speech or "",
+                ke_key(word.part_of_speech) or "",
+                word.jlpt_level,
+                example.sentence_jp,
+                example.sentence_romaji or "",
+                example.sentence_id,
+            ])
 
-    # BOM UTF-8 supaya rapi saat dibuka langsung di Excel (importer sudah menanganinya)
     csv_bytes = ("\ufeff" + output.getvalue()).encode("utf-8")
     nama_berkas = f"kamus-jepang-{datetime.now().strftime('%Y%m%d-%H%M')}.csv"
 
@@ -472,7 +486,11 @@ def export_words_csv(
 
 @router.get("/kanji-index", response_model=KanjiIndexResponse)
 def kanji_index(db: Session = Depends(get_db)):
-    """Daftar seluruh kanji yang muncul di kamus beserta jumlah kosakatanya."""
+    global _KANJI_INDEX_CACHE
+    now = time.monotonic()
+    if _KANJI_INDEX_CACHE and now <= _KANJI_INDEX_CACHE[0]:
+        return _KANJI_INDEX_CACHE[1]
+
     rows = (
         db.query(Word.kanji)
         .filter(Word.kanji.isnot(None), Word.kanji != "")
@@ -510,18 +528,18 @@ def kanji_index(db: Session = Depends(get_db)):
             }
         )
 
-    return {
+    result = {
         "total_kanji": len(items),
         "total_words_with_kanji": words_with_kanji,
         "items": items,
     }
+    _KANJI_INDEX_CACHE = (now + _KANJI_TTL_SEC, result)
+    return result
 
 
 @router.get("/kanji/{kanji_char}", response_model=KanjiWordsResponse)
 def words_by_kanji(kanji_char: str, db: Session = Depends(get_db)):
-    """Semua kosakata yang memuat karakter kanji tertentu."""
     char = (kanji_char or "").strip()
-
     if len(char) != 1 or not is_kanji_char(char):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -534,7 +552,6 @@ def words_by_kanji(kanji_char: str, db: Session = Depends(get_db)):
         .order_by(Word.id.desc())
         .all()
     )
-
     return {"kanji": char, "total": len(words), "items": _kata_ringkas(db, words)}
 
 
@@ -547,10 +564,7 @@ def get_word_detail(word_id: int, db: Session = Depends(get_db)):
         .first()
     )
     if not word:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Kosakata tidak ditemukan",
-        )
+        raise HTTPException(status_code=404, detail="Kosakata tidak ditemukan")
     return _kata_lengkap(word)
 
 
@@ -561,7 +575,6 @@ def contoh_kalimat_kata(
     limit: int = Query(10, ge=1, le=50),
     db: Session = Depends(get_db),
 ):
-    """Contoh kalimat satu kosakata, berpaginasi (dipakai modal 'Lihat N contoh kalimat')."""
     word = db.query(Word).filter(Word.id == word_id).first()
     if not word:
         raise HTTPException(status_code=404, detail="Kosakata tidak ditemukan")
@@ -585,40 +598,27 @@ def contoh_kalimat_kata(
     }
 
 
-# ==========================================
-# ENDPOINT KHUSUS ADMIN (BULK IMPORT & CRUD)
-# ==========================================
-
-
 @router.post("/admin/import-csv")
 async def import_words_csv(
     file: UploadFile = File(...),
-    default_jenis: Optional[str] = Form(
-        None, description="Jenis bawaan bila kolom jenis kosong (benda, sifat-i, ...)"
-    ),
+    default_jenis: Optional[str] = Form(None),
     db: Session = Depends(get_db),
     admin: User = Depends(get_current_admin),
 ):
     if not file.filename.lower().endswith(".csv"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Format file wajib .csv (UTF-8)",
-        )
+        raise HTTPException(status_code=400, detail="Format file wajib .csv (UTF-8)")
 
     raw_bytes = await file.read()
     try:
         decoded_text = raw_bytes.decode("utf-8-sig")
     except UnicodeDecodeError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Encoding file tidak valid. Simpan CSV dengan format UTF-8.",
-        )
+        raise HTTPException(status_code=400, detail="Encoding file tidak valid. Simpan CSV UTF-8.")
 
     reader = csv.DictReader(io.StringIO(decoded_text))
     required_cols = {"kana", "romaji", "meaning_id"}
     if not reader.fieldnames or not required_cols.issubset(set(reader.fieldnames)):
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=400,
             detail=f"Header CSV wajib memiliki kolom minimal: {', '.join(required_cols)}",
         )
 
@@ -626,10 +626,7 @@ async def import_words_csv(
     if default_jenis and default_jenis.strip():
         kunci_default = ke_key(default_jenis)
         if not kunci_default:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Jenis bawaan tidak dikenal. Pilihan: " + ", ".join(JENIS),
-            )
+            raise HTTPException(status_code=400, detail="Jenis bawaan tidak dikenal.")
         label_default = JENIS[kunci_default]
 
     processed_count = 0
@@ -642,12 +639,10 @@ async def import_words_csv(
         kana = (row.get("kana") or "").strip()
         romaji = (row.get("romaji") or "").strip()
         meaning_id = (row.get("meaning_id") or "").strip()
-
         if not kana or not romaji or not meaning_id:
             skipped_rows.append(row_num)
             continue
 
-        # Catatan MySQL UNIQUE KEY: NULL != NULL di MySQL, jadi kosong diisi string ''
         kanji = (row.get("kanji") or "").strip()
         nilai_jenis = (row.get("jenis") or "").strip() or None
         label_jenis = ke_label(nilai_jenis)
@@ -658,7 +653,6 @@ async def import_words_csv(
         elif label_default:
             part_of_speech = label_default
         else:
-            # perilaku lama: "Kata Kerja" tanpa golongan -> Gol 1/2/3 dari akhiran kana
             part_of_speech = lengkapi_jenis(pos_awal, kanji, kana)
             if part_of_speech != pos_awal and part_of_speech in (
                 "Kata Kerja (Gol 1)",
@@ -668,21 +662,12 @@ async def import_words_csv(
                 auto_golongan += 1
 
         kunci_baris = ke_key(part_of_speech)
-        if kunci_baris:
-            per_jenis[kunci_baris] += 1
-        else:
-            per_jenis["lainnya"] += 1
+        per_jenis[kunci_baris if kunci_baris else "lainnya"] += 1
+
         raw_jlpt = (row.get("jlpt_level") or "Umum").strip().upper()
         jlpt_level = raw_jlpt if raw_jlpt in VALID_JLPT else "Umum"
 
-        # 1. UPSERT ke tabel words (anti-duplikat berdasarkan kombinasi kanji + kana).
-        #    Ditulis portabel (bukan ON DUPLICATE KEY MySQL) agar mudah diuji di SQLite.
-        word_obj = (
-            db.query(Word)
-            .filter(Word.kanji == kanji, Word.kana == kana)
-            .first()
-        )
-
+        word_obj = db.query(Word).filter(Word.kanji == kanji, Word.kana == kana).first()
         if word_obj:
             word_obj.romaji = romaji
             word_obj.meaning_id = meaning_id
@@ -699,7 +684,6 @@ async def import_words_csv(
             )
             db.add(word_obj)
 
-        # 2. flush agar ID kata tersedia untuk menyisipkan contoh kalimat
         db.flush()
 
         example_jp = (row.get("example_jp") or "").strip()
@@ -709,10 +693,7 @@ async def import_words_csv(
         if word_obj and example_jp and example_id:
             existing_ex = (
                 db.query(Example)
-                .filter(
-                    Example.word_id == word_obj.id,
-                    Example.sentence_jp == example_jp,
-                )
+                .filter(Example.word_id == word_obj.id, Example.sentence_jp == example_jp)
                 .first()
             )
             if not existing_ex:
@@ -731,21 +712,10 @@ async def import_words_csv(
         processed_count += 1
 
     db.commit()
-
-    rincian = ", ".join(
-        f"{JENIS[k]} {n}" for k, n in per_jenis.items() if k != "lainnya" and n
-    )
-    if per_jenis["lainnya"]:
-        rincian = (rincian + ", " if rincian else "") + f"lainnya {per_jenis['lainnya']}"
-
-    pesan = f"Berhasil memproses {processed_count} kosakata."
-    if auto_golongan:
-        pesan += f" {auto_golongan} kata kerja diisi golongannya otomatis."
-    if rincian:
-        pesan += f" Rincian jenis: {rincian}."
+    invalidate_words_cache()
 
     return {
-        "message": pesan,
+        "message": f"Berhasil memproses {processed_count} kosakata.",
         "processed": processed_count,
         "skipped_rows": skipped_rows,
         "auto_grouped": auto_golongan,
@@ -767,10 +737,7 @@ def create_word(
         .first()
     )
     if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Kosakata dengan Kanji dan Kana tersebut sudah ada.",
-        )
+        raise HTTPException(status_code=400, detail="Kosakata dengan Kanji dan Kana tersebut sudah ada.")
 
     new_word = Word(
         kanji=kanji_val,
@@ -796,6 +763,7 @@ def create_word(
 
     db.commit()
     db.refresh(new_word)
+    invalidate_words_cache()
     return _kata_lengkap(new_word)
 
 
@@ -817,7 +785,6 @@ def update_word(
     word.part_of_speech = payload.part_of_speech
     word.jlpt_level = payload.jlpt_level if payload.jlpt_level in VALID_JLPT else "Umum"
 
-    # Perbarui contoh kalimat jika dikirimkan
     if payload.examples is not None:
         db.query(Example).filter(Example.word_id == word.id).delete()
         for ex in payload.examples:
@@ -833,6 +800,7 @@ def update_word(
 
     db.commit()
     db.refresh(word)
+    invalidate_words_cache()
     return _kata_lengkap(word)
 
 
@@ -847,17 +815,9 @@ def ubah_jenis_kata(
     db: Session = Depends(get_db),
     admin: User = Depends(get_current_admin),
 ):
-    """Ubah jenis kata (part_of_speech) satu kosakata dari panel admin.
-
-    Menerima kunci kanonik (mis. 'kerja-1'), alias (mis. 'godan'), atau label
-    kanonik (mis. 'Kata Kerja (Gol 1)') — semuanya dipetakan lewat jenis_kata.ke_label.
-    """
     label = ke_label(payload.jenis)
     if not label:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Jenis kosakata '{payload.jenis}' tidak dikenal.",
-        )
+        raise HTTPException(status_code=400, detail=f"Jenis kosakata '{payload.jenis}' tidak dikenal.")
 
     word = db.query(Word).filter(Word.id == word_id).first()
     if not word:
@@ -866,6 +826,7 @@ def ubah_jenis_kata(
     word.part_of_speech = label
     db.commit()
     db.refresh(word)
+    invalidate_words_cache()
     return word
 
 
@@ -879,15 +840,15 @@ def hapus_kosakata_massal(
     db: Session = Depends(get_db),
     admin: User = Depends(get_current_admin),
 ):
-    """Hapus banyak kosakata sekaligus (khusus admin). Contoh & bookmark ikut terhapus."""
     kata = db.query(Word).filter(Word.id.in_(payload.word_ids)).all()
     if not kata:
         raise HTTPException(status_code=404, detail="Kosakata tidak ditemukan")
 
     jumlah = len(kata)
     for w in kata:
-        db.delete(w)  # cascade ORM menghapus examples & bookmarks
+        db.delete(w)
     db.commit()
+    invalidate_words_cache()
 
     return {
         "message": f"{jumlah} kosakata berhasil dihapus",
@@ -908,4 +869,5 @@ def delete_word(
 
     db.delete(word)
     db.commit()
+    invalidate_words_cache()
     return {"message": f"Kosakata '{word.kana}' berhasil dihapus"}

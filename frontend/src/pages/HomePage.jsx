@@ -61,6 +61,7 @@ export default function HomePage() {
   const user = getSavedUser();
 
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [autoKana, setAutoKana] = useState(false);
   const [jlpt, setJlpt] = useState("");
   const [posFilter, setPosFilter] = useState("");
@@ -80,7 +81,7 @@ export default function HomePage() {
   const [kanjiIndex, setKanjiIndex] = useState([]);
   const [kanjiLoading, setKanjiLoading] = useState(false);
   const [kanjiQuery, setKanjiQuery] = useState("");
-  const [kanjiLevel, setKanjiLevel] = useState("");        // "" = semua level
+  const [kanjiLevel, setKanjiLevel] = useState("");
   const [selectedKanji, setSelectedKanji] = useState(null);
   const [kanjiWords, setKanjiWords] = useState([]);
   const [kanjiWordsLoading, setKanjiWordsLoading] = useState(false);
@@ -91,6 +92,13 @@ export default function HomePage() {
   );
 
   const limit = 15;
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(query);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [query]);
 
   const loadBookmarks = useCallback(async () => {
     if (!user) {
@@ -122,7 +130,7 @@ export default function HomePage() {
     setLoading(true);
     try {
       const data = await searchWords({
-        q: query,
+        q: debouncedQuery,
         jlpt,
         pos: posFilter,
         sort: sortBy,
@@ -138,7 +146,7 @@ export default function HomePage() {
     } finally {
       setLoading(false);
     }
-  }, [query, jlpt, posFilter, sortBy, strokesMin, strokesMax, page]);
+  }, [debouncedQuery, jlpt, posFilter, sortBy, strokesMin, strokesMax, page]);
 
   useEffect(() => {
     if (activeTab === "all" || activeTab === "jlpt") {
@@ -150,7 +158,6 @@ export default function HomePage() {
     loadBookmarks();
   }, [loadBookmarks]);
 
-  // --- Navigasi antar tab ---
   const openAll = () => {
     setActiveTab("all");
     setJlpt("");
