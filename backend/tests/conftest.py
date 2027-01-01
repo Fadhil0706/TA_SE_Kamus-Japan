@@ -32,8 +32,10 @@ def reset_database():
     """Setiap test mulai dari database kosong & hitungan percobaan login direset."""
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    from app.routers.words import invalidate_words_cache
     from app.routers.users import reset_login_limiter
 
+    invalidate_words_cache()
     reset_login_limiter()
     yield
 

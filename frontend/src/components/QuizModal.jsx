@@ -174,7 +174,7 @@ export default function QuizModal({ words, jlptLevel = null, onClose, onSubmitSe
         ) : !mulai ? (
           <div className="quiz-intro">
             <p className="quiz-intro__lead">
-              <b>Muqaddimah — pengantar kuis.</b> Kuis ini melatih kamu mengingat arti kosakata dengan
+              <b>Pengantar Kuis.</b> Kuis ini melatih kamu mengingat arti kosakata dengan
               kartu dua sisi, memakai kata-kata yang sudah kamu simpan (☆ Simpan Kata). Tidak ada nilai
               yang menghukum: setiap kartu yang kamu tandai <b>Salah</b> akan masuk daftar{" "}
               <i>Perlu diulang</i> di akhir sesi, dan hasil akhirnya tersimpan ke halaman Statistik.

@@ -34,10 +34,47 @@ def test_pencarian_berdasarkan_romaji(client, sample_word):
     assert response.json()["total"] == 1
 
 
+def test_pencarian_cocokkan_substring_romaji_dan_arti(client, db):
+    from app.models import Word
+
+    db.add(Word(
+        kanji="近く", kana="ちかく", romaji="chikaku", meaning_id="dekat",
+        part_of_speech="Kata Benda", jlpt_level="N5",
+    ))
+    db.commit()
+
+    romaji = client.get("/api/words/", params={"q": "kaku"}).json()
+    arti = client.get("/api/words/", params={"q": "EKA"}).json()
+
+    assert romaji["total"] == 1
+    assert romaji["items"][0]["romaji"] == "chikaku"
+    assert arti["total"] == 1
+    assert arti["items"][0]["meaning_id"] == "dekat"
+
+
+def test_pencarian_kana_menerima_katakana(client, sample_word):
+    response = client.get("/api/words/", params={"q": "カイワ"})
+
+    assert response.json()["total"] == 1
+    assert response.json()["items"][0]["kanji"] == "会話"
+
+
 def test_pencarian_tidak_ketemu(client, sample_word):
     response = client.get("/api/words/", params={"q": "zzz-tidak-ada"})
+    wildcard = client.get("/api/words/", params={"q": "%"})
 
     assert response.json()["total"] == 0
+    assert wildcard.json()["total"] == 0
+
+
+def test_pencarian_arti_menerima_kata_pendek_di_tengah(client, many_words):
+    response = client.get("/api/words/", params={"q": "reta"})
+    beberapa_kata = client.get("/api/words/", params={"q": "listrik kereta"})
+
+    assert response.json()["total"] == 1
+    assert response.json()["items"][0]["kanji"] == "電車"
+    assert beberapa_kata.json()["total"] == 1
+    assert beberapa_kata.json()["items"][0]["kanji"] == "電車"
 
 
 def test_filter_level_jlpt(client, many_words):
@@ -179,12 +216,32 @@ def test_kanji_index_memuat_arti_bacaan_dan_level(client, db):
     assert info["jlpt_level"] == "N5"
     assert info["stroke_count"] == 6
 
-    # kanji tanpa baris kanji_info -> field kosong & level "Umum"
+    # Level kanji diperkirakan dari level kosakata termudah yang memuatnya.
     assert peta["先"]["arti"] is None
     assert peta["先"]["onyomi"] == []
     assert peta["先"]["kunyomi"] == []
-    assert peta["先"]["jlpt_level"] == "Umum"
+    assert peta["先"]["jlpt_level"] == "N4"
     assert peta["先"]["stroke_count"] is None
+
+
+def test_kanji_index_menghitung_level_n2_n1_dari_kosakata(client, db):
+    from app.models import KanjiInfo, Word
+    from app.routers.words import invalidate_words_cache
+
+    db.add_all([
+        Word(kanji="酸素", kana="さんそ", romaji="sanso", meaning_id="oksigen", jlpt_level="N2"),
+        Word(kanji="酸性", kana="さんせい", romaji="sansei", meaning_id="keasaman", jlpt_level="N1"),
+        Word(kanji="鬱病", kana="うつびょう", romaji="utsubyou", meaning_id="depresi", jlpt_level="N1"),
+    ])
+    db.add(KanjiInfo(kanji="鬱", jlpt_level="N3"))
+    db.commit()
+    invalidate_words_cache()
+
+    items = client.get("/api/words/kanji-index").json()["items"]
+    peta = {item["kanji"]: item for item in items}
+
+    assert peta["酸"]["jlpt_level"] == "N2"
+    assert peta["鬱"]["jlpt_level"] == "N1"
 
 
 def test_kanji_index_arti_fallback_ke_arti_en(client, db):

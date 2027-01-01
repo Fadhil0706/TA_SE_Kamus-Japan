@@ -1,17 +1,21 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
 import { Toaster } from "sonner";
 import Modal from "./components/Modal";
 import { getSavedUser, clearAuthSession } from "./api";
-import HomePage from "./pages/HomePage";
 import PraKuis from "./components/PraKuis";
 import LoginPage from "./pages/LoginPage";
 import AdminDashboard from "./pages/AdminDashboard";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ProfilePage from "./pages/ProfilePage";
 import CollectionPage from "./pages/CollectionPage";
+import KanaPage from "./pages/KanaPage";
 import { IkonMenu, IkonTutup } from "./components/Icons";
 import MenuNavigasi from "./components/MenuNavigasi";
+
+const HomePage = lazy(() => import("./pages/HomePage"));
+const FrasaPage = lazy(() => import("./pages/FrasaPage"));
+const HafalanPage = lazy(() => import("./pages/HafalanPage"));
 
 function UserRoute({ user, children }) {
   if (!user) {
@@ -227,7 +231,27 @@ export default function App() {
 
         <main className="main">
           <Routes>
-            <Route path="/" element={user ? <HomePage /> : <PraKuis />} />
+            <Route
+              path="/"
+              element={
+                user ? (
+                  <Suspense fallback={<div className="empty">Memuat kamus...</div>}>
+                    <HomePage />
+                  </Suspense>
+                ) : (
+                  <PraKuis />
+                )
+              }
+            />
+            <Route path="/kana" element={<KanaPage />} />
+            <Route
+              path="/frasa"
+              element={
+                <Suspense fallback={<div className="empty">Memuat frasa...</div>}>
+                  <FrasaPage />
+                </Suspense>
+              }
+            />
             <Route
               path="/login"
               element={<LoginPage onAuthChange={(loggedInUser) => setUser(loggedInUser)} />}
@@ -238,6 +262,16 @@ export default function App() {
               element={
                 <UserRoute user={user}>
                   <CollectionPage />
+                </UserRoute>
+              }
+            />
+            <Route
+              path="/hafalan"
+              element={
+                <UserRoute user={user}>
+                  <Suspense fallback={<div className="empty">Memuat hafalan...</div>}>
+                    <HafalanPage />
+                  </Suspense>
                 </UserRoute>
               }
             />

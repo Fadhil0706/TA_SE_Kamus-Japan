@@ -52,7 +52,7 @@ def _tambah_kolom_baru() -> None:
 def _isi_kanji_info_bawaan() -> None:
     """Isi tabel kanji_info dari berkas data bawaan bila tabelnya masih kosong.
 
-    Data arti/bacaan/level kanji ikut repo di app/data/kanji_info.csv sehingga
+    Data arti/bacaan/goresan kanji ikut repo di app/data/kanji_info.csv sehingga
     deployment baru atau database baru langsung punya isi halaman Daftar Kanji,
     tanpa perlu menjalankan skrip KANJIDIC2 atau akses internet.
     """

@@ -1,7 +1,6 @@
 import { Link, NavLink } from "react-router-dom";
 import {
   IkonDasbor,
-  IkonFolder,
   IkonProfil,
   IkonAdmin,
   IkonMatahari,
@@ -24,17 +23,33 @@ export default function MenuNavigasi({ user, theme, onToggleTheme, onMintaKeluar
         className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
       >
         <IkonDasbor />
-        <span>Dashboard Belajar</span>
+        <span> Kamus</span>
+      </NavLink>
+
+      <NavLink
+        to="/kana"
+        className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
+      >
+        <span className="nav__kana-icon" aria-hidden="true">あ</span>
+        <span>Tabel Kana &amp; Kanji</span>
+      </NavLink>
+
+      <NavLink
+        to="/frasa"
+        className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
+      >
+        <span aria-hidden="true">💬</span>
+        <span>Frasa Pemula</span>
       </NavLink>
 
       {user && (
         <>
           <NavLink
-            to="/koleksi"
+            to="/hafalan"
             className={({ isActive }) => `nav__link${isActive ? " is-active" : ""}`}
           >
-            <IkonFolder />
-            <span>Koleksi Pribadi</span>
+            <span aria-hidden="true">★</span>
+            <span>Hafalan Saya</span>
           </NavLink>
           <NavLink
             to="/profil"
@@ -68,6 +83,7 @@ export default function MenuNavigasi({ user, theme, onToggleTheme, onMintaKeluar
           onToggleTheme();
         }}
         aria-pressed={theme === "dark"}
+        aria-label={theme === "dark" ? "Ganti ke mode terang" : "Ganti ke mode gelap"}
         title={theme === "dark" ? "Ganti ke mode terang" : "Ganti ke mode gelap"}
       >
         {theme === "dark" ? <IkonMatahari /> : <IkonBulan />}
@@ -88,6 +104,7 @@ export default function MenuNavigasi({ user, theme, onToggleTheme, onMintaKeluar
           type="button"
           onClick={onMintaKeluar}
           className="nav__logout nav__logout--lebar"
+          aria-label="Keluar dari akun"
           title="Keluar dari akun"
         >
           <IkonKeluar />

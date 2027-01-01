@@ -8,7 +8,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import case, func, or_, text
+from sqlalchemy import and_, case, func, or_
 from sqlalchemy.orm import Session, joinedload
 
 from ..auth import get_current_admin
@@ -21,6 +21,7 @@ from ..jenis_kata import JENIS, ke_key, ke_label
 router = APIRouter()
 
 VALID_JLPT = {"N5", "N4", "N3", "N2", "N1", "Umum"}
+JLPT_EASINESS = {"N5": 5, "N4": 4, "N3": 3, "N2": 2, "N1": 1, "Umum": 0}
 
 POS_KEYWORDS = {
     "noun": ["benda", "noun", "meishi"],
@@ -228,6 +229,10 @@ def _filter_jenis(query, jenis: Optional[str]):
     return query.filter(Word.part_of_speech == label)
 
 
+def _escape_like(value: str) -> str:
+    return value.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+
+
 @router.get("/", response_model=PaginatedWordsResponse)
 def search_words(
     q: Optional[str] = Query(None, description="Cari Kanji, Kana, Romaji, atau Arti"),
@@ -250,49 +255,56 @@ def search_words(
     query = db.query(Word)
 
     urut_relevansi = None
-    use_fulltext = False
-    ft_query = ""
     if q and q.strip():
         kata = q.strip()
-        prefix = f"{kata}%"
-        keyword = f"%{kata}%"
+        pola_literal = _escape_like(kata)
+        prefix = f"{pola_literal}%"
+        keyword = f"%{pola_literal}%"
         kecil = kata.lower()
-
-        tokens = [t for t in kata.split() if t]
-        can_ft = len(kata) >= 3 and all(t.isascii() and t.isalnum() for t in tokens)
-        if can_ft:
-            use_fulltext = True
-            ft_query = " ".join(f"+{t}*" for t in tokens)
-            meaning_filter = text("MATCH(meaning_id) AGAINST (:ft_q IN BOOLEAN MODE)")
-        else:
-            meaning_filter = Word.meaning_id.ilike(keyword)
+        hiragana = "".join(
+            chr(ord(char) - 0x60) if "\u30a1" <= char <= "\u30f6" else char
+            for char in kata
+        )
+        kana_terms = {kata, hiragana}
+        katakana = "".join(
+            chr(ord(char) + 0x60) if "\u3041" <= char <= "\u3096" else char
+            for char in kata
+        )
+        kana_terms.add(katakana)
+        kana_filters = [
+            Word.kana.ilike(f"%{_escape_like(term)}%", escape="!")
+            for term in kana_terms
+        ]
+        fields = (Word.kanji, Word.romaji, Word.meaning_id)
+        exact_fields = (Word.kanji, Word.kana, Word.romaji)
+        prefix_fields = (Word.kanji, Word.kana, Word.romaji)
 
         query = query.filter(
             or_(
-                Word.kanji.like(prefix),
-                Word.kana.like(prefix),
-                Word.romaji.like(prefix),
-                meaning_filter,
+                *[
+                    field.ilike(keyword, escape="!")
+                    for field in fields
+                ],
+                *kana_filters,
+                and_(*[
+                    Word.meaning_id.ilike(
+                        f"%{_escape_like(token)}%",
+                        escape="!",
+                    )
+                    for token in kata.split()
+                ]),
             )
         )
-        if use_fulltext:
-            query = query.params(ft_q=ft_query)
-
-        persis_kata = or_(
-            func.lower(func.coalesce(Word.kanji, "")) == kecil,
-            func.lower(Word.kana) == kecil,
-            func.lower(Word.romaji) == kecil,
-        )
+        persis_kata = or_(*[field.ilike(kecil, escape="!") for field in exact_fields])
         awalan_kata = or_(
-            Word.kanji.like(prefix),
-            Word.kana.like(prefix),
-            Word.romaji.like(prefix),
+            *[field.ilike(prefix, escape="!") for field in prefix_fields],
+            *[Word.kana.ilike(f"{_escape_like(term)}%", escape="!") for term in kana_terms],
         )
         urut_relevansi = case(
             (persis_kata, 0),
             (awalan_kata, 1),
-            (func.lower(Word.meaning_id) == kecil, 2),
-            (Word.meaning_id.like(prefix), 3),
+            (Word.meaning_id.ilike(kecil, escape="!"), 2),
+            (Word.meaning_id.ilike(prefix, escape="!"), 3),
             else_=4,
         )
 
@@ -492,21 +504,27 @@ def kanji_index(db: Session = Depends(get_db)):
         return _KANJI_INDEX_CACHE[1]
 
     rows = (
-        db.query(Word.kanji)
+        db.query(Word.kanji, Word.jlpt_level)
         .filter(Word.kanji.isnot(None), Word.kanji != "")
         .all()
     )
 
     counter: dict[str, int] = {}
+    levels: dict[str, str] = {}
     words_with_kanji = 0
 
-    for (kanji_value,) in rows:
+    for kanji_value, word_level in rows:
         chars = {c for c in (kanji_value or "") if is_kanji_char(c)}
         if not chars:
             continue
         words_with_kanji += 1
+        normalized_level = (word_level or "Umum").strip().upper()
+        level = normalized_level if normalized_level in VALID_JLPT else "Umum"
         for char in chars:
             counter[char] = counter.get(char, 0) + 1
+            current_level = levels.get(char, "Umum")
+            if JLPT_EASINESS[level] > JLPT_EASINESS[current_level]:
+                levels[char] = level
 
     info_kanji = {info.kanji: info for info in db.query(KanjiInfo).all()}
 
@@ -523,7 +541,7 @@ def kanji_index(db: Session = Depends(get_db)):
                 "arti": (info.arti_id or info.arti_en) if info else None,
                 "onyomi": _bacaan(info.onyomi) if info else [],
                 "kunyomi": _bacaan(info.kunyomi) if info else [],
-                "jlpt_level": (info.jlpt_level or "Umum") if info else "Umum",
+                "jlpt_level": levels.get(k, "Umum"),
                 "stroke_count": info.stroke_count if info else None,
             }
         )

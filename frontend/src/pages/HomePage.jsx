@@ -7,13 +7,8 @@ import {
   getUserBookmarks,
   toggleBookmark,
   getSavedUser,
-  getKanjiIndex,
-  getWordsByKanji,
-  submitQuizSession,
 } from "../api";
 import WordCard from "../components/WordCard";
-import QuizModal from "../components/QuizModal";
-import StatsPanel from "./StatsPanel";
 
 const JLPT_LEVELS = [
   { code: "", label: "Semua Level", desc: "Seluruh kamus" },
@@ -34,13 +29,6 @@ const POS_CATEGORIES = [
   { id: "verb-3", label: "Kata Kerja Gol. 3", icon: "3️⃣" },
   { id: "jidoshi", label: "Jidoshi (Intransitif)", icon: "🔄" },
   { id: "tadoshi", label: "Tadoshi (Transitif)", icon: "🎯" },
-];
-
-const SORT_OPTIONS = [
-  { id: "newest", label: "Terbaru" },
-  { id: "az", label: "A–Z (romaji)" },
-  { id: "level", label: "Level JLPT" },
-  { id: "strokes", label: "Jumlah goresan" },
 ];
 
 function getPageNumbers(current, total) {
@@ -65,9 +53,6 @@ export default function HomePage() {
   const [autoKana, setAutoKana] = useState(false);
   const [jlpt, setJlpt] = useState("");
   const [posFilter, setPosFilter] = useState("");
-  const [sortBy, setSortBy] = useState("newest");
-  const [strokesMin, setStrokesMin] = useState("");
-  const [strokesMax, setStrokesMax] = useState("");
   const [activeTab, setActiveTab] = useState("all");
 
   const [words, setWords] = useState([]);
@@ -78,25 +63,12 @@ export default function HomePage() {
   const [bookmarkedIds, setBookmarkedIds] = useState(new Set());
   const [bookmarkedWords, setBookmarkedWords] = useState([]);
 
-  const [kanjiIndex, setKanjiIndex] = useState([]);
-  const [kanjiLoading, setKanjiLoading] = useState(false);
-  const [kanjiQuery, setKanjiQuery] = useState("");
-  const [kanjiLevel, setKanjiLevel] = useState("");
-  const [selectedKanji, setSelectedKanji] = useState(null);
-  const [kanjiWords, setKanjiWords] = useState([]);
-  const [kanjiWordsLoading, setKanjiWordsLoading] = useState(false);
-
-  const [showQuiz, setShowQuiz] = useState(false);
-  const [showSidebar, setShowSidebar] = useState(
-    () => typeof window !== "undefined" && window.innerWidth >= 1024
-  );
-
   const limit = 15;
 
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedQuery(query);
-    }, 350);
+    }, 150);
     return () => clearTimeout(timer);
   }, [query]);
 
@@ -126,32 +98,41 @@ export default function HomePage() {
     }
   }, [user]);
 
-  const loadWords = useCallback(async () => {
+  const loadWords = useCallback(async (signal) => {
     setLoading(true);
     try {
       const data = await searchWords({
         q: debouncedQuery,
         jlpt,
         pos: posFilter,
-        sort: sortBy,
-        strokesMin: strokesMin ? Number(strokesMin) : null,
-        strokesMax: strokesMax ? Number(strokesMax) : null,
         page,
         limit,
+        signal,
       });
-      setWords(data.items);
-      setTotal(data.total);
+      if (!signal.aborted) {
+        setWords(data.items);
+        setTotal(data.total);
+      }
     } catch (err) {
-      console.error(err);
+      if (err.name !== "AbortError") {
+        console.error(err);
+        setWords([]);
+        setTotal(0);
+        toast.error("Pencarian gagal dimuat", { description: err.message });
+      }
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [debouncedQuery, jlpt, posFilter, sortBy, strokesMin, strokesMax, page]);
+  }, [debouncedQuery, jlpt, posFilter, page]);
 
   useEffect(() => {
-    if (activeTab === "all" || activeTab === "jlpt") {
-      loadWords();
-    }
+    if (activeTab !== "all" && activeTab !== "jlpt") return undefined;
+
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) loadWords(controller.signal);
+    });
+    return () => controller.abort();
   }, [loadWords, activeTab]);
 
   useEffect(() => {
@@ -174,80 +155,8 @@ export default function HomePage() {
     setPage(1);
   };
 
-  const openBookmarks = () => {
-    setActiveTab("bookmarks");
-    setPage(1);
-  };
-
-  const openStats = () => setActiveTab("stats");
-
-  const kanjiTersaring = useMemo(() => {
-    const q = kanjiQuery.trim().toLowerCase();
-    const urutanLevel = { N5: 0, N4: 1, N3: 2, N2: 3, N1: 4, Umum: 5 };
-
-    return kanjiIndex
-      .filter((item) => {
-        const levelItem = item.jlpt_level || "Umum";
-        if (kanjiLevel && levelItem !== kanjiLevel) return false;
-        if (!q) return true;
-
-        const bacaan = [...(item.onyomi || []), ...(item.kunyomi || [])];
-        const romaji = bacaan.map((b) => wanakana.toRomaji(String(b).replace(/-/g, "")));
-        const kolom = [item.kanji, item.arti || "", ...bacaan, ...romaji];
-        return kolom.some((teks) => String(teks).toLowerCase().includes(q));
-      })
-      .sort(
-        (a, b) =>
-          (urutanLevel[a.jlpt_level || "Umum"] ?? 5) - (urutanLevel[b.jlpt_level || "Umum"] ?? 5) ||
-          (a.stroke_count ?? 99) - (b.stroke_count ?? 99) ||
-          (b.count ?? 0) - (a.count ?? 0) ||
-          a.kanji.codePointAt(0) - b.kanji.codePointAt(0)
-      );
-  }, [kanjiIndex, kanjiQuery, kanjiLevel]);
-
-  const openKanjiIndex = async () => {
-    setActiveTab("kanji");
-    setSelectedKanji(null);
-    if (kanjiIndex.length > 0 || kanjiLoading) return;
-
-    setKanjiLoading(true);
-    try {
-      const data = await getKanjiIndex();
-      setKanjiIndex(data.items || []);
-    } catch (err) {
-      toast.error("Gagal memuat daftar kanji", { description: err.message });
-    } finally {
-      setKanjiLoading(false);
-    }
-  };
-
-  const openKanjiDetail = async (kanjiChar) => {
-    setActiveTab("kanji-detail");
-    setSelectedKanji(kanjiChar);
-    setKanjiWordsLoading(true);
-    setKanjiWords([]);
-    try {
-      const data = await getWordsByKanji(kanjiChar);
-      setKanjiWords(data.items || []);
-    } catch (err) {
-      toast.error("Gagal memuat kosakata kanji", { description: err.message });
-    } finally {
-      setKanjiWordsLoading(false);
-    }
-  };
-
-  const openQuiz = () => {
-    if (!user) {
-      navigate("/login");
-      return;
-    }
-    if (bookmarkedWords.length === 0) {
-      toast.info("Belum ada kata tersimpan", {
-        description: "Simpan dulu beberapa kata dengan tombol ☆ Simpan Kata, lalu kuis bisa dimulai.",
-      });
-      return;
-    }
-    setShowQuiz(true);
+  const openKanjiTable = (kanjiChar) => {
+    navigate("/kana", { state: kanjiChar ? { kanjiChar } : null });
   };
 
   const handleToggleBookmark = async (wordId) => {
@@ -275,15 +184,11 @@ export default function HomePage() {
 
   const resetFilters = () => {
     setPosFilter("");
-    setSortBy("newest");
-    setStrokesMin("");
-    setStrokesMax("");
     if (activeTab === "jlpt") setActiveTab("all");
     setJlpt("");
     setPage(1);
   };
 
-  const displayedList = activeTab === "bookmarks" ? bookmarkedWords : words;
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const pageNumbers = getPageNumbers(page, totalPages);
   const wordOfTheDay = words.length > 0 ? words[0] : null;
@@ -292,11 +197,11 @@ export default function HomePage() {
     [jlpt]
   );
   const bookmarkedForLevel = bookmarkedWords.filter((word) => word.jlpt_level === jlpt).length;
-  const hasActiveFilter = Boolean(posFilter || sortBy !== "newest" || strokesMin || strokesMax);
+  const hasActiveFilter = Boolean((activeTab === "jlpt" && jlpt) || posFilter);
 
   const renderPager = () =>
     total > limit &&
-    displayedList.length > 0 && (
+    words.length > 0 && (
       <div className="pager">
         <div className="pager__info">
           Halaman <strong>{page}</strong> dari <strong>{totalPages}</strong> · {total} kata
@@ -349,76 +254,29 @@ export default function HomePage() {
       ));
     }
 
-    if (displayedList.length === 0) {
+    if (words.length === 0) {
       return (
         <div className="empty">
           <div className="empty__icon">🔎</div>
-          {activeTab === "bookmarks"
-            ? "Belum ada kosakata di daftar hafalan."
-            : "Tidak ada kosakata yang cocok dengan filter ini. Coba longgarkan filter."}
+          Tidak ada kosakata yang cocok dengan filter ini. Coba kata kunci atau filter lain.
         </div>
       );
     }
 
-    return displayedList.map((word) => (
+    return words.map((word) => (
       <WordCard
         key={word.id}
         word={word}
         isBookmarked={bookmarkedIds.has(word.id)}
         onToggleBookmark={handleToggleBookmark}
         isLoggedIn={Boolean(user)}
-        onLihatKelompok={openKanjiDetail}
+        onLihatKelompok={openKanjiTable}
       />
     ));
   };
 
   return (
     <div className="page">
-      <div className="toolbar">
-        <button
-          type="button"
-          onClick={() => setShowSidebar((prev) => !prev)}
-          className={`btn btn--sm ${showSidebar ? "btn--secondary" : "btn--primary"}`}
-        >
-          {showSidebar ? "◀ Sembunyikan Filter" : "☰ Menu Filter"}
-        </button>
-
-        <div className="chip-row">
-          {jlpt && (
-            <span className="chip">
-              JLPT {jlpt}
-              <button type="button" onClick={openAll} title="Hapus filter level">
-                ✕
-              </button>
-            </span>
-          )}
-          {posFilter && (
-            <span className="chip">
-              {POS_CATEGORIES.find((c) => c.id === posFilter)?.label}
-              <button type="button" onClick={() => setPosFilter("")} title="Hapus filter jenis">
-                ✕
-              </button>
-            </span>
-          )}
-          {strokesMin && (
-            <span className="chip">
-              ≥ {strokesMin} goresan
-              <button type="button" onClick={() => setStrokesMin("")}>
-                ✕
-              </button>
-            </span>
-          )}
-          {strokesMax && (
-            <span className="chip">
-              ≤ {strokesMax} goresan
-              <button type="button" onClick={() => setStrokesMax("")}>
-                ✕
-              </button>
-            </span>
-          )}
-        </div>
-      </div>
-
       <section className="hero animate-rise">
         <span className="hero__eyebrow">🇯🇵 Platform Kamus Bahasa Jepang</span>
         <h1 className="hero__title">
@@ -442,7 +300,6 @@ export default function HomePage() {
             onChange={(event) => {
               const rawValue = event.target.value;
               const value = autoKana ? wanakana.toHiragana(rawValue, { IMEMode: true }) : rawValue;
-              setActiveTab("all");
               setQuery(value);
               setPage(1);
             }}
@@ -488,394 +345,109 @@ export default function HomePage() {
             </button>
           </div>
         </div>
+
+        <section className="search-filters" aria-label="Filter pencarian">
+          <div className="search-filter">
+            <label className="search-filter__label" htmlFor="filter-word-type">
+              Jenis Kosakata
+            </label>
+            <select
+              id="filter-word-type"
+              value={posFilter}
+              onChange={(event) => {
+                setPosFilter(event.target.value);
+                setPage(1);
+              }}
+              className="select search-filter__select"
+              aria-label="Filter jenis kosakata"
+            >
+              {POS_CATEGORIES.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.icon} {category.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="search-filter">
+            <label className="search-filter__label" htmlFor="filter-jlpt-level">
+              Level JLPT
+            </label>
+            <select
+              id="filter-jlpt-level"
+              value={activeTab === "jlpt" ? jlpt : ""}
+              onChange={(event) => openJlpt(event.target.value)}
+              className="select search-filter__select"
+              aria-label="Filter level JLPT"
+            >
+              {JLPT_LEVELS.map((level) => (
+                <option key={level.code} value={level.code}>
+                  {level.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {hasActiveFilter && (
+            <button type="button" onClick={resetFilters} className="filter-reset">
+              Reset filter
+            </button>
+          )}
+        </section>
       </section>
 
       <div className="shell">
-        {showSidebar && (
-          <aside className="sidebar">
-            <div className="sidebar__card">
-              <div className="sidebar__top">
-                <span className="sidebar__top-title">☰ Panel Filter</span>
-                <button
-                  type="button"
-                  onClick={() => setShowSidebar(false)}
-                  className="icon-btn"
-                  title="Sembunyikan menu"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="side-block">
-                <div className="side-label">Menu Kamus</div>
-                <button
-                  type="button"
-                  onClick={openAll}
-                  className={`side-item${activeTab === "all" ? " is-active" : ""}`}
-                >
-                  <span>📚 Semua Kosakata</span>
-                  <span className="side-count">{total}</span>
-                </button>
-
-                {user && (
-                  <button
-                    type="button"
-                    onClick={openBookmarks}
-                    className={`side-item${activeTab === "bookmarks" ? " is-star" : ""}`}
-                  >
-                    <span>★ Hafalan Saya</span>
-                    <span className="side-count">{bookmarkedIds.size}</span>
-                  </button>
-                )}
-
-                <button type="button" onClick={openQuiz} className="side-item">
-                  <span>🎯 Mulai Kuis</span>
-                  <span className="side-count">{bookmarkedWords.length}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={openStats}
-                  className={`side-item${activeTab === "stats" ? " is-active" : ""}`}
-                >
-                  <span>📊 Statistik Hafalan</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={openKanjiIndex}
-                  className={`side-item${
-                    activeTab === "kanji" || activeTab === "kanji-detail" ? " is-active" : ""
-                  }`}
-                >
-                  <span>漢 Kelompok Kanji</span>
-                  <span className="side-count">{kanjiIndex.length || "—"}</span>
-                </button>
-              </div>
-
-              <div className="side-divider" />
-
-              <div className="side-block">
-                <div className="side-label">
-                  <span>Jenis Kosakata</span>
-                  {posFilter && (
-                    <button type="button" onClick={() => setPosFilter("")} className="side-reset">
-                      Reset
-                    </button>
-                  )}
-                </div>
-                {POS_CATEGORIES.map((category) => (
-                  <button
-                    key={category.id}
-                    type="button"
-                    onClick={() => {
-                      setPosFilter(category.id);
-                      setActiveTab((prev) => (prev === "stats" ? "all" : prev));
-                      setPage(1);
-                    }}
-                    className={`side-item${posFilter === category.id ? " is-active" : ""}`}
-                  >
-                    <span>
-                      <span aria-hidden="true">{category.icon}</span>
-                      {category.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="side-divider" />
-
-              <div className="side-block">
-                <div className="side-label">Level JLPT</div>
-                <div className="jlpt-grid">
-                  {JLPT_LEVELS.map((level) => {
-                    const active =
-                      (level.code === "" && activeTab === "all") ||
-                      (level.code !== "" && activeTab === "jlpt" && jlpt === level.code);
-                    return (
-                      <button
-                        key={level.code}
-                        type="button"
-                        onClick={() => openJlpt(level.code)}
-                        className={`jlpt-btn${active ? " is-active" : ""}`}
-                        title={level.desc}
-                      >
-                        {level.code === "" ? "Semua" : level.code}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="side-divider" />
-
-              <div className="side-block">
-                <div className="side-label">
-                  <span>Pencarian Lanjutan</span>
-                  {hasActiveFilter && (
-                    <button type="button" onClick={resetFilters} className="side-reset">
-                      Reset
-                    </button>
-                  )}
-                </div>
-
-                <select
-                  value={sortBy}
-                  onChange={(event) => {
-                    setSortBy(event.target.value);
-                    setPage(1);
-                  }}
-                  className="select side-select"
-                  aria-label="Urutan hasil"
-                >
-                  {SORT_OPTIONS.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      Urut: {option.label}
-                    </option>
-                  ))}
-                </select>
-
-                <div className="range-row">
-                  <select
-                    value={strokesMin}
-                    onChange={(event) => {
-                      setStrokesMin(event.target.value);
-                      setPage(1);
-                    }}
-                    className="select side-select"
-                    aria-label="Goresan minimal"
-                  >
-                    <option value="">Goresan min</option>
-                    {Array.from({ length: 20 }, (_, i) => i + 1).map((value) => (
-                      <option key={value} value={value}>
-                        ≥ {value}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={strokesMax}
-                    onChange={(event) => {
-                      setStrokesMax(event.target.value);
-                      setPage(1);
-                    }}
-                    className="select side-select"
-                    aria-label="Goresan maksimal"
-                  >
-                    <option value="">Goresan maks</option>
-                    {Array.from({ length: 20 }, (_, i) => i + 1).map((value) => (
-                      <option key={value} value={value}>
-                        ≤ {value}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-          </aside>
-        )}
-
         <section className="content">
-          {activeTab === "stats" ? (
-            <StatsPanel />
-          ) : activeTab === "kanji" ? (
-            <div className="kanji-panel animate-rise">
-              <div className="kanji-head">
-                <button
-                  type="button"
-                  className="kanji-head__back"
-                  onClick={() => setActiveTab("all")}
-                  aria-label="Kembali ke daftar kosakata"
-                >
-                  ←
-                </button>
-                <h2 className="kanji-head__title">Daftar Kanji (漢字一覧)</h2>
-              </div>
-
-              <div className="kanji-search">
-                <span className="kanji-search__icon" aria-hidden="true">
-                  🔍
-                </span>
-                <input
-                  type="text"
-                  className="input kanji-search__input"
-                  placeholder="Cari kanji, cara baca, arti..."
-                  value={kanjiQuery}
-                  onChange={(e) => setKanjiQuery(e.target.value)}
-                  aria-label="Cari kanji, cara baca, arti"
-                />
-              </div>
-
-              <div className="kanji-levels" role="group" aria-label="Filter level JLPT kanji">
-                {["", "N5", "N4", "N3", "N2", "N1"].map((lvl) => (
-                  <button
-                    key={lvl || "semua"}
-                    type="button"
-                    className={`kanji-level-chip${kanjiLevel === lvl ? " is-active" : ""}`}
-                    onClick={() => setKanjiLevel(lvl)}
-                    aria-pressed={kanjiLevel === lvl}
-                  >
-                    {lvl || "Semua"}
-                  </button>
-                ))}
-              </div>
-
-              <p className="kanji-count">{kanjiTersaring.length} Kanji ditemukan</p>
-
-              {kanjiLoading ? (
-                <div className="empty">Memuat daftar kanji...</div>
-              ) : kanjiIndex.length === 0 ? (
-                <div className="empty">
-                  <div className="empty__icon">漢</div>
-                  Belum ada kosakata berkanji di database.
+          {wordOfTheDay && !query && !posFilter && activeTab === "all" && (
+            <div className="wotd">
+              <div>
+                <span className="wotd__label">✨ Kata Sorotan Hari Ini</span>
+                <div className="wotd__word">
+                  {wordOfTheDay.kanji || wordOfTheDay.kana}
+                  <span className="wotd__kana">({wordOfTheDay.kana})</span>
                 </div>
-              ) : kanjiTersaring.length === 0 ? (
-                <div className="empty">
-                  <div className="empty__icon">🔎</div>
-                  Tidak ada kanji yang cocok. Coba kata kunci atau level lain.
-                </div>
-              ) : (
-                <div className="kanji-list">
-                  {kanjiTersaring.map((item) => (
-                    <button
-                      key={item.kanji}
-                      type="button"
-                      className="kanji-card"
-                      onClick={() => openKanjiDetail(item.kanji)}
-                      title={`${item.count} kosakata memuat kanji ${item.kanji}`}
-                    >
-                      <span className="kanji-card__char">{item.kanji}</span>
-                      <span className="kanji-card__body">
-                        <span className="kanji-card__arti">{item.arti || "—"}</span>
-                        <span className="kanji-card__read">
-                          <b>Onyomi:</b> {item.onyomi?.length ? item.onyomi.join("、") : "—"}
-                        </span>
-                        <span className="kanji-card__read">
-                          <b>Kunyomi:</b> {item.kunyomi?.length ? item.kunyomi.join("、") : "—"}
-                        </span>
-                      </span>
-                      {item.jlpt_level && item.jlpt_level !== "Umum" && (
-                        <span className="kanji-card__badge">{item.jlpt_level}</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
+              </div>
+              <div className="wotd__meaning">{wordOfTheDay.meaning_id}</div>
             </div>
-          ) : activeTab === "kanji-detail" ? (
-            <>
-              <div className="kanji-detail__head">
-                <div className="kanji-detail__title">
-                  <span className="kanji-detail__char">{selectedKanji}</span>
-                  <span>
-                    {kanjiWords.length} kosakata memuat kanji ini
-                    <span style={{ display: "block", fontWeight: 500, color: "var(--ink-400)" }}>
-                      klik kanji pada kartu untuk melihat urutan goresan
-                    </span>
-                  </span>
-                </div>
-                <button type="button" onClick={openKanjiIndex} className="btn btn--sm">
-                  ← Semua kanji
-                </button>
-              </div>
-
-              {kanjiWordsLoading ? (
-                Array.from({ length: 2 }).map((_, i) => (
-                  <div className="skeleton" key={i}>
-                    <div className="sk-line sk-line--sm" />
-                    <div className="sk-line sk-line--lg" />
-                    <div className="sk-line" />
-                  </div>
-                ))
-              ) : kanjiWords.length === 0 ? (
-                <div className="empty">
-                  <div className="empty__icon">🔎</div>
-                  Tidak ada kosakata untuk kanji ini.
-                </div>
-              ) : (
-                kanjiWords.map((word) => (
-                  <WordCard
-                    key={word.id}
-                    word={word}
-                    isBookmarked={bookmarkedIds.has(word.id)}
-                    onToggleBookmark={handleToggleBookmark}
-                    isLoggedIn={Boolean(user)}
-                    onLihatKelompok={openKanjiDetail}
-                  />
-                ))
-              )}
-            </>
-          ) : (
-            <>
-              {wordOfTheDay && !query && !posFilter && activeTab === "all" && (
-                <div className="wotd">
-                  <div>
-                    <span className="wotd__label">✨ Kata Sorotan Hari Ini</span>
-                    <div className="wotd__word">
-                      {wordOfTheDay.kanji || wordOfTheDay.kana}
-                      <span className="wotd__kana">({wordOfTheDay.kana})</span>
-                    </div>
-                  </div>
-                  <div className="wotd__meaning">{wordOfTheDay.meaning_id}</div>
-                </div>
-              )}
-
-              {activeTab === "jlpt" && (
-                <div className="level-head">
-                  <div>
-                    <div className="level-head__title">{activeJlptLabel}</div>
-                    <div className="level-head__desc">
-                      {bookmarkedForLevel} dari {total} kata tersimpan di hafalanmu
-                    </div>
-                    <div className="level-head__bar">
-                      <div
-                        style={{
-                          width: `${total ? Math.round((bookmarkedForLevel / total) * 100) : 0}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <button type="button" onClick={openQuiz} className="btn btn--primary btn--sm">
-                    🎯 Kuis kata tersimpan
-                  </button>
-                </div>
-              )}
-
-              <div className="list-head">
-                <h2 className="list-title">
-                  {activeTab === "bookmarks"
-                    ? `Hafalan Saya (${displayedList.length})`
-                    : activeTab === "jlpt"
-                    ? `Kosakata ${activeJlptLabel} (${total})`
-                    : `Daftar Kosakata (${total})`}
-                </h2>
-                {!loading && displayedList.length > 0 && (
-                  <span className="list-sub">
-                    {activeTab === "all"
-                      ? `halaman ${page} · ${limit} kata per halaman`
-                      : activeTab === "jlpt"
-                      ? "urut sesuai pilihanmu"
-                      : "kosakata yang kamu simpan"}
-                  </span>
-                )}
-              </div>
-
-              {renderWordList()}
-
-              {(activeTab === "all" || activeTab === "jlpt") && renderPager()}
-            </>
           )}
+
+          {activeTab === "jlpt" && (
+            <div className="level-head">
+              <div>
+                <div className="level-head__title">{activeJlptLabel}</div>
+                <div className="level-head__desc">
+                  {bookmarkedForLevel} dari {total} kata tersimpan di hafalanmu
+                </div>
+                <div className="level-head__bar">
+                  <div
+                    style={{
+                      width: `${total ? Math.round((bookmarkedForLevel / total) * 100) : 0}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="list-head">
+            <h2 className="list-title">
+              {activeTab === "jlpt"
+                ? `Kosakata ${activeJlptLabel} (${total})`
+                : `Daftar Kosakata (${total})`}
+            </h2>
+            {!loading && words.length > 0 && (
+              <span className="list-sub">
+                {activeTab === "all"
+                  ? `halaman ${page} · ${limit} kata per halaman`
+                  : "urut sesuai level JLPT"}
+              </span>
+            )}
+          </div>
+
+          {renderWordList()}
+          {renderPager()}
         </section>
       </div>
-
-      {showQuiz && (
-        <QuizModal
-          words={bookmarkedWords}
-          jlptLevel={jlpt || null}
-          onClose={() => setShowQuiz(false)}
-          onSubmitSession={submitQuizSession}
-        />
-      )}
     </div>
   );
 }

@@ -118,7 +118,7 @@ function SimpulFolder({ node, aktifId, terbuka, onToggle, onPilih, onAksi, pilih
   );
 }
 
-export default function CollectionPage() {
+export default function CollectionPage({ embedded = false }) {
   const fileRef = useRef(null);
   const [pohon, setPohon] = useState([]);
   const [ringkas, setRingkas] = useState({ total_words: 0, words_without_folder: 0 });
@@ -499,7 +499,7 @@ export default function CollectionPage() {
   };
 
   return (
-    <div className="page">
+    <div className={embedded ? "collection-embedded" : "page"}>
       <div className="admin__head">
         <div>
           <h1 className="admin__title">Koleksi Pribadi</h1>

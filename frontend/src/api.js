@@ -57,7 +57,8 @@ async function authFetch(endpoint, options = {}) {
       ...options,
       headers,
     });
-  } catch {
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
     const offline = new Error(
       "Tidak bisa terhubung ke server. Pastikan backend jalan di port 8000 dan buka situs lewat http://localhost:5173"
     );
@@ -165,6 +166,7 @@ export async function searchWords({
   strokesMax = null,
   page = 1,
   limit = 20,
+  signal,
 } = {}) {
   const params = new URLSearchParams();
   if (q) params.append("q", q);
@@ -177,7 +179,7 @@ export async function searchWords({
   params.append("page", String(page));
   params.append("limit", String(limit));
 
-  return authFetch(`/words/?${params.toString()}`);
+  return authFetch(`/words/?${params.toString()}`, { signal });
 }
 
 export async function getWordDetail(wordId) {
